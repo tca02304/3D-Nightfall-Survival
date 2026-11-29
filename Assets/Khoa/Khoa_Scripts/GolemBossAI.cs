@@ -8,7 +8,7 @@ using UnityEngine.AI;
 ///  Spawn  : khi xuất hiện chạy anim Spawn (trồi lên từ đất), đứng yên tới khi xong.
 ///  Chase  : đuổi theo Player gần nhất (Blend Tree Idle/Walk theo tham số Speed).
 ///  Melee  : Player trong meleeRange (tầm tay đập tới) -> anim Attack. Animation Event SpawnFx (t=0.75s):
-///           bật hitbox ở tay + bắn vòng stoneCount viên đá phẳng từ tâm tay ra mọi hướng.
+///           bật hitbox ở tay + spawn sóng chấn động TitanGroundAttack ở mặt đất dưới tay (gây sát thương vùng).
 ///  Ranged : Player ngoài meleeRange (trong rangedMaxDistance) -> anim GoelmRangedAttack. Tảng đá xuất hiện giữa 2 tay,
 ///           Animation Event SpawnProjectilePredictionTrajectory (t=1.03s) ném theo quỹ đạo cong tới vị trí dự đoán của Player.
 /// Mọi đòn: chạy hết animation, sau đó chờ attackCooldown (3s) mới được ra đòn tiếp.
@@ -53,15 +53,15 @@ public class GolemBossAI : MonoBehaviour
     public ParticleSystem attackFx;         // "GolemAttack (1)"
     public ParticleSystem holdRockFx;       // "SpawnRock"
 
-    [Header("Đánh gần: hitbox tay + vòng đá")]
+    [Header("Đánh gần: hitbox tay + sóng chấn động mặt đất")]
     public float meleeHitWindow = 0.25f;
-    public int stoneCount = 8;
-    public float stoneSpeed = 18f;
-    public float stoneRange = 12f;
-    public float stoneSize = 0.6f;
-    public float stoneDamage = 10f;
-    [Tooltip("Nâng điểm bắn lên khỏi mặt đất (m) để đá không chạm đất ngay")]
-    public float stoneHeight = 0.8f;
+    [Tooltip("FX đập đất (TitanGroundAttack). Spawn ở mặt đất ngay dưới tay lúc tay đập xuống")]
+    public GameObject groundAttackPrefab;
+    [Tooltip("Sát thương vùng của sóng chấn động, dùng SphereCollider 'Hitbox' trong prefab FX làm vùng trúng")]
+    public float groundAttackDamage = 20f;
+    [Tooltip("Bán kính dự phòng (m) nếu prefab FX không có SphereCollider")]
+    public float groundAttackRadius = 20f;
+    public float groundAttackLifetime = 6f;
 
     [Header("Đánh xa: tảng đá khổng lồ")]
     public float boulderSize = 2.5f;
@@ -74,9 +74,12 @@ public class GolemBossAI : MonoBehaviour
     public bool leadTarget = true;
     [Tooltip("Ném vào độ cao này so với chân Player (ngang ngực)")]
     public float aimHeight = 1f;
+    [Tooltip("Chạm đất thì lăn tiếp (TitanRockRoll) thay vì vỡ ngay")]
+    public bool boulderRollOnLand = true;
+    public float boulderRollSpeed = 25f;
+    public float boulderRollDistance = 60f;
 
-    [Header("Đá (để trống = dùng khối Cube)")]
-    public GameObject stonePrefab;
+    [Header("Tảng đá (để trống = dùng khối Cube)")]
     public GameObject boulderPrefab;
     public Material stoneMaterial;
     public GameObject breakFx;
@@ -269,24 +272,53 @@ public class GolemBossAI : MonoBehaviour
             attackFx.transform.position = hand;
             attackFx.Play(true);
         }
-        FireStoneRing(hand);
+        SpawnGroundAttack(hand);
     }
 
-    void FireStoneRing(Vector3 origin)
+    /// Sóng chấn động khi tay đập đất: spawn TitanGroundAttack tại mặt đất dưới tay và gây sát thương vùng 1 lần.
+    void SpawnGroundAttack(Vector3 hand)
     {
-        origin += Vector3.up * stoneHeight;
-        int n = Mathf.Max(1, stoneCount);
-        float offset = transform.eulerAngles.y;
-        for (int i = 0; i < n; i++)
+        Vector3 at = GroundBelow(hand);
+        Vector3 center = at; float radius = groundAttackRadius;
+
+        if (groundAttackPrefab)
         {
-            Vector3 dir = Quaternion.Euler(0f, offset + i * 360f / n, 0f) * Vector3.forward;
-            var s = GolemStone.Spawn(stonePrefab, origin + dir * 0.5f, stoneSize, transform, stoneMaterial);
-            s.damage = stoneDamage;
-            s.maxRange = stoneRange;
-            s.targetTag = playerTag;
-            s.breakFx = breakFx;
-            s.Launch(dir * stoneSpeed, 0f);
+            // giữ góc xoay gốc của prefab FX, chỉ xoay theo hướng mặt golem
+            Quaternion rot = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * groundAttackPrefab.transform.rotation;
+            GameObject fx = Instantiate(groundAttackPrefab, at, rot);
+            Destroy(fx, groundAttackLifetime);
+
+            var zone = fx.GetComponentInChildren<SphereCollider>();
+            if (zone)
+            {
+                Vector3 s = zone.transform.lossyScale;
+                center = zone.transform.TransformPoint(zone.center);
+                radius = zone.radius * Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
+                zone.enabled = false; // chỉ dùng làm vùng trúng, không để trigger va chạm vật khác
+            }
         }
+        else WarnOnce("nogroundfx", "Chưa gán Ground Attack Prefab (TitanGroundAttack).");
+
+        var hit = new HashSet<GameObject>();
+        foreach (var c in Physics.OverlapSphere(center, radius, ~0, QueryTriggerInteraction.Collide))
+        {
+            if (c.transform.IsChildOf(transform)) continue;
+            GameObject go = c.attachedRigidbody ? c.attachedRigidbody.gameObject : c.gameObject;
+            if (!go.CompareTag(playerTag) && !c.CompareTag(playerTag)) continue;
+            if (hit.Add(go)) GronkDamage.Apply(go, groundAttackDamage);
+        }
+    }
+
+    /// Điểm mặt đất ngay dưới p (bỏ qua collider của golem, trigger và Player).
+    Vector3 GroundBelow(Vector3 p)
+    {
+        float best = float.MaxValue; Vector3 result = new Vector3(p.x, transform.position.y, p.z);
+        foreach (var h in Physics.RaycastAll(p + Vector3.up * 5f, Vector3.down, 100f, ~0, QueryTriggerInteraction.Ignore))
+        {
+            if (h.collider.transform.IsChildOf(transform) || h.collider.CompareTag(playerTag)) continue;
+            if (h.distance < best) { best = h.distance; result = h.point; }
+        }
+        return result;
     }
 
     // ---------- Animation Event: GoelmRangedAttack.anim (t = 1.03s) ----------
@@ -303,6 +335,9 @@ public class GolemBossAI : MonoBehaviour
         heldBoulder.launched = false;
         heldBoulder.damage = boulderDamage;
         heldBoulder.maxRange = 0f;
+        heldBoulder.rollOnLand = boulderRollOnLand;
+        heldBoulder.rollSpeed = boulderRollSpeed;
+        heldBoulder.rollDistance = boulderRollDistance;
         heldBoulder.targetTag = playerTag;
         heldBoulder.breakFx = breakFx;
         if (holdRockFx) holdRockFx.Play(true);
@@ -320,7 +355,7 @@ public class GolemBossAI : MonoBehaviour
 
         // vận tốc ballistic: start + v*t + 0.5*g*t^2 = target (g hướng xuống)
         Vector3 v = (target - start) / flightTime + Vector3.up * (0.5f * boulderGravity * flightTime);
-        heldBoulder.maxLifetime = flightTime + 4f;
+        heldBoulder.maxLifetime = flightTime + 4f + (boulderRollOnLand ? boulderRollDistance / Mathf.Max(1f, boulderRollSpeed) : 0f);
         heldBoulder.Launch(v, boulderGravity);
         heldBoulder = null;
     }

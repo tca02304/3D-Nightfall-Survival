@@ -12644,18 +12644,20 @@ MonoBehaviour:
   meleeState: Attack
   rangedState: GoelmRangedAttack
   handHitbox: {fileID: 114970000000000003}
-  stoneCount: 8
-  stoneSpeed: 30
-  stoneRange: 60
-  stoneSize: 3
-  stoneDamage: 10
+  groundAttackPrefab: {fileID: 1709254077376921, guid: d6bd877dea04dce4b852704ed36aebfb, type: 3}
+  groundAttackDamage: 20
+  groundAttackRadius: 20
+  groundAttackLifetime: 6
   boulderSize: 18
   boulderDamage: 40
   boulderSpeed: 45
   boulderGravity: 20
   maxFlightTime: 3
   aimHeight: 1.9
-  stoneHeight: 4
+  boulderRollOnLand: 0
+  boulderRollSpeed: 25
+  boulderRollDistance: 60
+  boulderPrefab: {fileID: 1709254077376921, guid: f156b9ec38c292d4aba21ab92d0fdaf1, type: 3}
 --- !u!135 &135970000000000002
 SphereCollider:
   m_ObjectHideFlags: 0
