@@ -30,7 +30,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 19.26, z: 0}
-  m_LocalScale: {x: 0.7, y: 0.7, z: 0.7}
+  m_LocalScale: {x: 1.25, y: 1.25, z: 1.25}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 180369456207174230}
@@ -158,31 +158,43 @@ MonoBehaviour:
   - itemName: 
     itemPrefab: {fileID: 2447565285039191233, guid: 1257a30879212cc45a7ccda43fa990f9, type: 3}
     rarity: 0
-    dropRate: 25
+    dropRate: 80
   - itemName: 
     itemPrefab: {fileID: 5547578224132864682, guid: 1ddd557155470fb46804ed8e9c2e959c, type: 3}
     rarity: 0
-    dropRate: 28
+    dropRate: 80
   - itemName: 
     itemPrefab: {fileID: 8413741562176928772, guid: 275773e80d2ce3d47adfce918db3b43f, type: 3}
     rarity: 0
-    dropRate: 28
+    dropRate: 80
   - itemName: 
     itemPrefab: {fileID: 436011963972917912, guid: a41bc471f0d657445a9533989f884aeb, type: 3}
     rarity: 0
-    dropRate: 29
+    dropRate: 80
   - itemName: 
     itemPrefab: {fileID: 2750180667167872728, guid: 242458e344f64b84688f828b9feb9aea, type: 3}
     rarity: 0
-    dropRate: 0
+    dropRate: 80
   - itemName: 
     itemPrefab: {fileID: 9150005475505368790, guid: 27f9af74709bd874e93e2abbc32a5b06, type: 3}
     rarity: 0
-    dropRate: 25
+    dropRate: 80
   - itemName: 
-    itemPrefab: {fileID: 9150005475505368790, guid: 27f9af74709bd874e93e2abbc32a5b06, type: 3}
+    itemPrefab: {fileID: 4770969152710899303, guid: 2e595b7212bf9bb4f9ac07123582f690, type: 3}
     rarity: 0
-    dropRate: 28
+    dropRate: 80
+  - itemName: 
+    itemPrefab: {fileID: 3523279493587924090, guid: d0ca44986b4c93d46a2e3a84a10297df, type: 3}
+    rarity: 1
+    dropRate: 15
+  - itemName: 
+    itemPrefab: {fileID: 2199949561251473804, guid: f90929525b8153240a2ecc275a2a79e0, type: 3}
+    rarity: 1
+    dropRate: 15
+  - itemName: 
+    itemPrefab: {fileID: 775674846993740843, guid: 3bae88223be77454988988c5eb49893e, type: 3}
+    rarity: 1
+    dropRate: 15
 --- !u!1 &5809616500985057439
 GameObject:
   m_ObjectHideFlags: 0
