@@ -3033,7 +3033,6 @@ ParticleSystemRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: d4ec2a8108b237f43956bbaaa9f9cd2b, type: 2}
-  - {fileID: 0}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3552,6 +3551,9 @@ GameObject:
   - component: {fileID: 4320256170494724}
   - component: {fileID: 195733206282342372}
   - component: {fileID: 95217368724061974}
+  - component: {fileID: 114999100000000001}
+  - component: {fileID: 114999100000000002}
+  - component: {fileID: 114999100000000003}
   m_Layer: 13
   m_Name: Gronk
   m_TagString: NoHpBar
@@ -3619,6 +3621,105 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &114999100000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1709254077376921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72947873c75943ccb26d28af4e8fc997, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  player: {fileID: 0}
+  playerTag: Player
+  retargetInterval: 1
+  meleeRange: 5
+  rangedMinDistance: 20
+  meleeCountToUnlockRanged: 2
+  resetMeleeCountAfterRanged: 0
+  attackCooldown: 1.5
+  meleeCooldown: 2
+  rangedCooldown: 5
+  turnSpeed: 540
+  locomotionState: Blend Tree
+  speedParameter: Speed
+  runBlendValue: 1
+  blendDamp: 0.1
+  meleeState: Attack1_hogblin
+  rangedState: Ranged_Hogoblin
+  groundSlashState: Ranged_Hogoblin1
+  groundSlashMaxDistance: 16
+  groundSlashCooldown: 8
+  crossFade: 0.1
+  state: 0
+  meleeCount: 0
+  cooldownLeft: 0
+  status: 
+  playerDistance: 0
+--- !u!114 &114999100000000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1709254077376921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e502477790984b578c671ca634485216, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  swords:
+  - {fileID: 4499726237547504}
+  - {fileID: 4009931292380359}
+  throwTimes:
+  - 0.3
+  - 0.55
+  useAnimationEvents: 0
+  range: 20
+  speed: 30
+  spinSpeed: 900
+  gravity: 40
+  maxLifetime: 6
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  onlyTerrainCollider: 1
+  stuckTime: 2
+  impactFx: {fileID: 0}
+  targetTag: Player
+  hitRadius: 1.5
+  onHitTarget:
+    m_PersistentCalls:
+      m_Calls: []
+  reappearDuration: 0.25
+--- !u!114 &114999100000000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1709254077376921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73c15acf4c94401b9b001c45c19873da, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  origin: {fileID: 0}
+  startOffset: 2
+  length: 18
+  travelSpeed: 28
+  segment: 0.8
+  jagged: 0.35
+  crackWidth: 0.5
+  crackLifetime: 1.5
+  targetTag: Player
+  damage: 35
+  hitRadius: 1.5
+  chargeDuration: 2.2
+  chargeLightIntensity: 6
 --- !u!1 &1709867586078768
 GameObject:
   m_ObjectHideFlags: 0
