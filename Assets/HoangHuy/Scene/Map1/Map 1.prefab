@@ -63,6 +63,12 @@ MonoBehaviour:
   countGold: 20
   chestMediumPrefab: {fileID: 8317799187935064827, guid: 8e7dd5005b058b7489bc2680c3cbc262, type: 3}
   countMedium: 25
+  player: {fileID: 0}
+  playerTag: Player
+  visibleSpawnRadius: 35
+  visibleDespawnRadius: 45
+  checkInterval: 0.25
+  prewarmPerType: 4
 --- !u!1 &1349149682404563308
 GameObject:
   m_ObjectHideFlags: 0
@@ -349,6 +355,12 @@ MonoBehaviour:
   - oreName: Obanium
     orePrefab: {fileID: 7665964216826654402, guid: 111a8f330f6c80f4e9b58421631d3858, type: 3}
     spawnCount: 25
+  player: {fileID: 0}
+  playerTag: Player
+  visibleSpawnRadius: 35
+  visibleDespawnRadius: 45
+  checkInterval: 0.25
+  prewarmPerType: 4
 --- !u!1 &3421500832876803380
 GameObject:
   m_ObjectHideFlags: 0
