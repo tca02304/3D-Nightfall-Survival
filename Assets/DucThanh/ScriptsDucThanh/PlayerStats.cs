@@ -1,4 +1,5 @@
 using UnityEngine;
+using Nightfall.Stats;
 
 namespace DucThanh
 {
@@ -34,6 +35,7 @@ namespace DucThanh
         private float staminaCooldownTimer = 0f;
 
         private PlayerController playerController;
+        private PlayerStatProvider derivedStats;
         private bool isDead = false;
 
         // Getters
@@ -59,6 +61,7 @@ namespace DucThanh
         private void Awake()
         {
             playerController = GetComponent<PlayerController>();
+            derivedStats = GetComponent<PlayerStatProvider>();
 
             currentHealth = maxHealth;
             currentHunger = maxHunger;
@@ -97,7 +100,8 @@ namespace DucThanh
             // 1. Trừ điểm đói theo khoảng thời gian hungerInterval
             if (currentHunger > 0f)
             {
-                hungerTimer += Time.deltaTime;
+                hungerTimer += Time.deltaTime * (derivedStats != null ?
+                    derivedStats.GetStat(StatType.HungerDrainMultiplier) : 1f);
                 if (hungerTimer >= hungerInterval)
                 {
                     hungerTimer = 0f;
@@ -122,7 +126,8 @@ namespace DucThanh
             // Kiểm tra PlayerController đang di chuyển VÀ đang bấm Sprint
             if (playerController.IsMoving && playerController.IsSprinting)
             {
-                currentStamina = Mathf.Clamp(currentStamina - sprintDrainRate * Time.deltaTime, 0f, maxStamina);
+                float costMultiplier = derivedStats != null ? derivedStats.GetStat(StatType.StaminaCostMultiplier) : 1f;
+                currentStamina = Mathf.Clamp(currentStamina - sprintDrainRate * costMultiplier * Time.deltaTime, 0f, maxStamina);
                 staminaCooldownTimer = regenDelay;
                 OnStatsChanged?.Invoke();
             }
@@ -156,6 +161,42 @@ namespace DucThanh
             {
                 Revive();
             }
+        }
+
+        // Heal the existing health pool without creating a second source of player HP.
+        public void ApplyHealing(float amount)
+        {
+            if (isDead || float.IsNaN(amount) || float.IsInfinity(amount) || amount <= 0f) return;
+            ModifyHealth(amount);
+        }
+
+        // Apply derived stat caps while keeping existing health, hunger, and stamina within their new limits.
+        public void ApplyDerivedCaps(float healthCap, float hungerCap, float staminaCap)
+        {
+            if (float.IsNaN(healthCap) || float.IsInfinity(healthCap) ||
+                float.IsNaN(hungerCap) || float.IsInfinity(hungerCap) ||
+                float.IsNaN(staminaCap) || float.IsInfinity(staminaCap)) return;
+
+            healthCap = Mathf.Max(1f, healthCap);
+            hungerCap = Mathf.Max(1f, hungerCap);
+            staminaCap = Mathf.Max(1f, staminaCap);
+
+            if (Mathf.Approximately(maxHealth, healthCap) &&
+                Mathf.Approximately(maxHunger, hungerCap) &&
+                Mathf.Approximately(maxStamina, staminaCap)) return;
+
+            float healthRatio = maxHealth > 0f ? Mathf.Clamp01(currentHealth / maxHealth) : 1f;
+            float hungerRatio = maxHunger > 0f ? Mathf.Clamp01(currentHunger / maxHunger) : 1f;
+            float staminaRatio = maxStamina > 0f ? Mathf.Clamp01(currentStamina / maxStamina) : 1f;
+
+            maxHealth = healthCap;
+            maxHunger = hungerCap;
+            maxStamina = staminaCap;
+
+            currentHealth = isDead ? 0f : maxHealth * healthRatio;
+            currentHunger = maxHunger * hungerRatio;
+            currentStamina = maxStamina * staminaRatio;
+            OnStatsChanged?.Invoke();
         }
 
         public void ModifyHealths(float amount)
