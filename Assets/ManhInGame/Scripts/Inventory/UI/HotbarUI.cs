@@ -1,158 +1,189 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
-public class HotbarUI : MonoBehaviour
+public sealed class HotbarUI : MonoBehaviour
 {
     [SerializeField] private Transform hotbarGrid;
 
     private readonly List<ItemSlot> hotbarSlots = new();
     private readonly List<GameObject> selectionHighlights = new();
 
-    private bool isSubscibed;
+    private InventoryManager subscribedInventory;
+    private HotbarManager subscribedHotbar;
+    private bool cacheReady;
 
-    private void Awake()
-    {
-        CacheHotbarSlots();
-    }
-
+    // Bind scene-local Hotbar UI to persistent gameplay managers whenever the panel opens.
     private void OnEnable()
     {
-        SubscribeEvents();
+        CacheHotbarSlots();
+        TryBindAndRefresh();
+    }
 
-        if (InventoryManager.Instance != null)
-        {
-            RefreshHotbar();
-        }
+    // Retry the initial binding after other Managers finish their initialization.
+    private void Start()
+    {
+        TryBindAndRefresh();
+    }
 
-        if(HotbarManager.Instance != null)
+    // Recover subscriptions if a manager becomes available or is replaced after scene loading.
+    private void LateUpdate()
+    {
+        if (subscribedInventory != InventoryManager.Instance ||
+            subscribedHotbar != HotbarManager.Instance ||
+            subscribedInventory == null || subscribedHotbar == null)
         {
-            RefreshSelection(HotbarManager.Instance.CurrentSlot);
+            TryBindAndRefresh();
         }
     }
 
+    // Disconnect inactive panels to avoid stale UI event handlers.
     private void OnDisable()
     {
         UnsubscribeEvents();
     }
 
+    // Disconnect event handlers before Unity destroys this scene-specific UI.
+    private void OnDestroy()
+    {
+        UnsubscribeEvents();
+    }
+
+    // Collect all seven visual slots and assign their shared InventoryManager indices.
     private void CacheHotbarSlots()
     {
         hotbarSlots.Clear();
         selectionHighlights.Clear();
+        cacheReady = false;
 
-        if (InventoryManager.Instance == null)
+        InventoryManager inventory = InventoryManager.Instance;
+        if (inventory == null || hotbarGrid == null)
             return;
 
-        int inventorySize = InventoryManager.Instance.InventorySize;
-
-        for (int i = 0; i < hotbarGrid.childCount; i++)
+        for (int i = 0; i < hotbarGrid.childCount && hotbarSlots.Count < inventory.HotbarSize; i++)
         {
             Transform child = hotbarGrid.GetChild(i);
-
-            ItemSlot itemSlot = child.GetComponent<ItemSlot>();
-
-            if (itemSlot == null)
+            ItemSlot slot = child.GetComponent<ItemSlot>();
+            if (slot == null)
                 continue;
 
-            int dataIndex = inventorySize + hotbarSlots.Count;
-
-            itemSlot.SetIndex(dataIndex);
-
-            hotbarSlots.Add(itemSlot);
+            slot.SetIndex(inventory.InventorySize + hotbarSlots.Count);
+            hotbarSlots.Add(slot);
 
             Transform highlight = child.Find("SelectionHighlight");
+            GameObject highlightObject = highlight != null ? highlight.gameObject : null;
+            selectionHighlights.Add(highlightObject);
 
-            if(highlight != null)
+            if (highlightObject != null)
             {
-                selectionHighlights.Add(highlight.gameObject);
-            }
-            else
-            {
-                selectionHighlights.Add(null);
+                foreach (Graphic graphic in highlightObject.GetComponentsInChildren<Graphic>(true))
+                    graphic.raycastTarget = false;
             }
         }
 
-        Debug.Log("Hotbar UI found: " + hotbarSlots.Count + " slots");
+        cacheReady = hotbarSlots.Count == inventory.HotbarSize;
+        if (!cacheReady)
+            Debug.LogWarning($"[HotbarUI] Found {hotbarSlots.Count}/{inventory.HotbarSize} slots on {name}.", this);
     }
 
-    private void SubscribeEvents()
+    // Subscribe to the current manager instances and force the panel to repaint immediately.
+    private void TryBindAndRefresh()
     {
-        if (isSubscibed)
+        InventoryManager inventory = InventoryManager.Instance;
+        HotbarManager hotbar = HotbarManager.Instance;
+
+        if (inventory == null || hotbar == null)
             return;
 
-        if(InventoryManager.Instance != null)
+        if (!cacheReady)
+            CacheHotbarSlots();
+
+        if (subscribedInventory != inventory || subscribedHotbar != hotbar)
         {
-            InventoryManager.Instance.OnInventoryChanged += RefreshHotbar;
+            UnsubscribeEvents();
+            subscribedInventory = inventory;
+            subscribedHotbar = hotbar;
+            subscribedInventory.OnInventoryChanged += RefreshHotbar;
+            subscribedHotbar.OnItemSelected += RefreshSelection;
         }
 
-        if(HotbarManager.Instance != null)
-        {
-            HotbarManager.Instance.OnItemSelected += RefreshSelection;
-        }
-
-        isSubscibed = true;
+        RefreshHotbar();
+        RefreshSelection(hotbar.CurrentSlot);
     }
 
+    // Unsubscribe from the same manager instances that supplied the event handlers.
     private void UnsubscribeEvents()
     {
-        if (!isSubscibed)
-            return;
+        if (subscribedInventory != null)
+            subscribedInventory.OnInventoryChanged -= RefreshHotbar;
 
-        if (InventoryManager.Instance != null)
-        {
-            InventoryManager.Instance.OnInventoryChanged -= RefreshHotbar;
-        }
+        if (subscribedHotbar != null)
+            subscribedHotbar.OnItemSelected -= RefreshSelection;
 
-        if (HotbarManager.Instance != null)
-        {
-            HotbarManager.Instance.OnItemSelected -= RefreshSelection;
-        }
-
-        isSubscibed = false;
+        subscribedInventory = null;
+        subscribedHotbar = null;
     }
 
+    // Repaint the visual Hotbar from the authoritative 7 slots in InventoryManager.
     private void RefreshHotbar()
     {
-        if (InventoryManager.Instance == null)
+        InventoryManager inventory = InventoryManager.Instance;
+        ItemDatabase database = ItemDatabase.Instance;
+        if (inventory == null || database == null)
             return;
 
-        for(int i = 0; i < hotbarSlots.Count; i++)
+        for (int i = 0; i < hotbarSlots.Count; i++)
         {
             ItemSlot slot = hotbarSlots[i];
-
-            ItemUI itemUI = slot.GetComponentInChildren<ItemUI>(true);
-
-            if (itemUI == null)
+            if (slot == null)
                 continue;
 
-            GameObject itemIcon = itemUI.gameObject;
+            int index = inventory.InventorySize + i;
+            slot.SetIndex(index);
 
-            int dataIndex = InventoryManager.Instance.InventorySize + i;
+            ItemUI itemUI = slot.GetComponent<ItemUI>();
+            if (itemUI == null)
+                itemUI = slot.GetComponentInChildren<ItemUI>(true);
 
-            InventorySlotData data = InventoryManager.Instance.Slots[dataIndex];
-
-            if (data.isEmpty())
+            if (itemUI == null)
             {
-                itemIcon.SetActive(false);
+                Debug.LogWarning($"[HotbarUI] ItemUI missing: {slot.name}", slot);
                 continue;
             }
 
-            itemIcon.SetActive(true);
+            if (index >= inventory.Slots.Count)
+            {
+                itemUI.ClearItem();
+                continue;
+            }
 
-            itemUI.SetAmount(data.Amount);
+            InventorySlotData data = inventory.Slots[index];
+            if (data == null || data.isEmpty())
+            {
+                itemUI.ClearItem();
+                continue;
+            }
+
+            ItemData item = database.GetItemById(data.ItemId);
+            if (item == null)
+            {
+                Debug.LogWarning($"[HotbarUI] Unknown ItemId={data.ItemId} in slot {index}", slot);
+                itemUI.ClearItem();
+                continue;
+            }
+
+            itemUI.SetItem(item, data.Amount);
         }
     }
 
+    // Show the selected Hotbar slot without blocking pointer events on item icons.
     private void RefreshSelection(int selectedIndex)
     {
-        for(int i = 0; i < selectionHighlights.Count; i++)
+        for (int i = 0; i < selectionHighlights.Count; i++)
         {
             GameObject highlight = selectionHighlights[i];
-
-            if (highlight == null)
-                continue;
-
-            highlight.SetActive(i == selectedIndex);
+            if (highlight != null)
+                highlight.SetActive(i == selectedIndex);
         }
     }
 }

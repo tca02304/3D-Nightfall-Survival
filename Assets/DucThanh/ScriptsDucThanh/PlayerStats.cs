@@ -1,46 +1,34 @@
+using System;
 using UnityEngine;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 namespace DucThanh
 {
     public class PlayerStats : MonoBehaviour
     {
-        [Header("Health Settings")]
+        [Header("Health")]
         [SerializeField] private float maxHealth = 100f;
         [SerializeField] private float currentHealth;
 
-        // Tắt cảnh báo CS0414/CS0169 cho các biến thiết lập chưa dùng đến trong Update
-#pragma warning disable 0414, 0169
-        [Header("Hunger Settings")]
-        [Tooltip("Tổng điểm đói tối đa")]
+        [Header("Hunger")]
         [SerializeField] private float maxHunger = 100f;
         [SerializeField] private float currentHunger;
-        [Tooltip("Thời gian để giảm 1 điểm đói (mặc định 10s)")]
-        [SerializeField] private float hungerInterval = 10f;
-        [Tooltip("Khi đói về 0 thì có trừ máu dần theo thời gian không")]
+        [Tooltip("Số phút trong game để giảm 1 điểm đói")]
+        [SerializeField] private float hungerInGameMinutesInterval = 30f;
         [SerializeField] private bool takeDamageWhenStarving = true;
-        [SerializeField] private float starvingDamageRate = 2f; // Trừ 2 máu / giây khi đói cạn kiệt
+        [SerializeField] private float starvingDamageRate = 2f;
 
-        [Header("Stamina Settings")]
+        [Header("Stamina")]
         [SerializeField] private float maxStamina = 100f;
         [SerializeField] private float currentStamina;
-        [Tooltip("Tốc độ trừ thể lực khi đi bộ (/giây)")]
-        [SerializeField] private float walkDrainRate = 1.5f;
-        [Tooltip("Tốc độ trừ thể lực khi chạy sprint (/giây)")]
-        [SerializeField] private float sprintDrainRate = 12f;
-        [Tooltip("Tốc độ hồi thể lực khi đứng yên (/giây)")]
-        [SerializeField] private float staminaRegenRate = 8f;
-        [Tooltip("Thời gian chờ trước khi bắt đầu hồi thể lực sau khi dừng dùng")]
-        [SerializeField] private float regenDelay = 1.5f;
-
-        private float hungerTimer = 0f;
-        private float staminaCooldownTimer = 0f;
-#pragma warning restore 0414, 0169
+        [SerializeField] private float sprintDrainRate = 15f;
+        [SerializeField] private float staminaRegenRate = 10f;
+        [SerializeField] private float regenDelay = 1.0f;
 
         private PlayerController playerController;
-        private bool isDead = false;
+        private float hungerTimer;
+        private double lastTotalInGameHours = -1.0;
+        private float staminaCooldownTimer;
+        private bool isDead;
 
         // Getters
         public float MaxHealth => maxHealth;
@@ -55,10 +43,12 @@ namespace DucThanh
         public float CurrentStamina => currentStamina;
         public float StaminaPercent => Mathf.Clamp01(currentStamina / maxStamina);
 
-        public bool CanSprint => !isDead;
+        public bool CanSprint => !isDead && currentStamina > 0.1f;
         public bool IsDead => isDead;
 
-        public event System.Action OnPlayerDied;
+        // Events
+        public event Action OnPlayerDied;
+        public event Action OnStatsChanged;
 
         private void Awake()
         {
@@ -70,31 +60,97 @@ namespace DucThanh
             isDead = false;
         }
 
+        private void Start()
+        {
+            if (playerController == null)
+                playerController = GetComponentInParent<PlayerController>();
+
+            OnStatsChanged?.Invoke();
+        }
+
         private void Update()
         {
             if (isDead) return;
 
-            // Tính năng tự trừ đói/thể lực theo thời gian đang tắt theo yêu cầu
+            if (currentHealth <= 0f)
+            {
+                Die();
+                return;
+            }
+
+            HandleHunger();
+            HandleStamina();
         }
 
-        /// <summary>
-        /// Thay đổi máu của Player (Hỗ trợ cả sát thương lẫn hồi máu + Tự kích hoạt Die/Revive)
-        /// </summary>
+        private void HandleHunger()
+        {
+            var dayNight = DayNightController.Instance;
+            if (dayNight == null) return;
+
+            double currentTotalInGameHours = dayNight.CurrentDay * 24.0 + dayNight.CurrentHour;
+
+            if (lastTotalInGameHours < 0.0)
+            {
+                lastTotalInGameHours = currentTotalInGameHours;
+                return;
+            }
+
+            double deltaInGameHours = currentTotalInGameHours - lastTotalInGameHours;
+            lastTotalInGameHours = currentTotalInGameHours;
+
+            if (deltaInGameHours <= 0.0) return;
+
+            float deltaInGameMinutes = (float)(deltaInGameHours * 60.0);
+
+            if (currentHunger > 0f && hungerInGameMinutesInterval > 0f)
+            {
+                hungerTimer += deltaInGameMinutes;
+                if (hungerTimer >= hungerInGameMinutesInterval)
+                {
+                    int hungerToLose = Mathf.FloorToInt(hungerTimer / hungerInGameMinutesInterval);
+                    hungerTimer -= hungerToLose * hungerInGameMinutesInterval;
+
+                    currentHunger = Mathf.Clamp(currentHunger - hungerToLose, 0f, maxHunger);
+                    OnStatsChanged?.Invoke();
+                }
+            }
+            else if (currentHunger <= 0f && takeDamageWhenStarving && currentHealth > 0f)
+            {
+                hungerTimer = 0f;
+                ModifyHealth(-starvingDamageRate * Time.deltaTime);
+            }
+        }
+
+        private void HandleStamina()
+        {
+            if (playerController == null) return;
+
+            if (playerController.IsMoving && playerController.IsSprinting)
+            {
+                currentStamina = Mathf.Clamp(currentStamina - sprintDrainRate * Time.deltaTime, 0f, maxStamina);
+                staminaCooldownTimer = regenDelay;
+                OnStatsChanged?.Invoke();
+            }
+            else
+            {
+                if (staminaCooldownTimer > 0f)
+                {
+                    staminaCooldownTimer -= Time.deltaTime;
+                }
+                else if (currentStamina < maxStamina)
+                {
+                    currentStamina = Mathf.Clamp(currentStamina + staminaRegenRate * Time.deltaTime, 0f, maxStamina);
+                    OnStatsChanged?.Invoke();
+                }
+            }
+        }
+
         public void ModifyHealth(float amount)
         {
             if (isDead && amount <= 0f) return;
 
             currentHealth = Mathf.Clamp(currentHealth + amount, 0f, maxHealth);
-
-            // In log thông báo
-            if (amount < 0f)
-            {
-                Debug.Log($"<color=red><b>[Player Health]</b> Player bị đánh trúng! Mất {-amount:F1} máu. <b>Máu hiện tại: {currentHealth:F0} / {maxHealth:F0} HP</b></color>");
-            }
-            else if (amount > 0f)
-            {
-                Debug.Log($"<color=green><b>[Player Health]</b> Player được hồi {amount:F1} máu. Máu hiện tại: {currentHealth:F0} / {maxHealth:F0} HP</color>");
-            }
+            OnStatsChanged?.Invoke();
 
             if (!isDead && currentHealth <= 0f)
             {
@@ -105,27 +161,21 @@ namespace DucThanh
                 Revive();
             }
         }
-            
-        public void ModifyHealths(float amount)
-        {
-            ModifyHealth(amount);
-        }
 
         public void ModifyHunger(float amount)
         {
             if (isDead) return;
             currentHunger = Mathf.Clamp(currentHunger + amount, 0f, maxHunger);
+            OnStatsChanged?.Invoke();
         }
 
         public void ModifyStamina(float amount)
         {
             if (isDead) return;
             currentStamina = Mathf.Clamp(currentStamina + amount, 0f, maxStamina);
+            OnStatsChanged?.Invoke();
         }
 
-        /// <summary>
-        /// Tiêu hao thể lực (stamina). Trả về true nếu đủ thể lực và tiêu hao thành công.
-        /// </summary>
         public bool ConsumeStamina(float amount)
         {
             if (isDead) return false;
@@ -134,14 +184,18 @@ namespace DucThanh
 
             currentStamina = Mathf.Clamp(currentStamina - amount, 0f, maxStamina);
             staminaCooldownTimer = regenDelay;
+            OnStatsChanged?.Invoke();
             return true;
         }
 
         private void Die()
         {
+            if (isDead) return;
+
             isDead = true;
             currentHealth = 0f;
-            Debug.Log("<color=red><b>[Player] Player đã chết!</b></color>");
+
+            OnStatsChanged?.Invoke();
             OnPlayerDied?.Invoke();
         }
 
@@ -149,7 +203,7 @@ namespace DucThanh
         {
             isDead = false;
             currentHealth = Mathf.Clamp(maxHealth * healthPercent, 1f, maxHealth);
-            Debug.Log($"[Player] Player đã hồi sinh với {currentHealth} máu!");
+            OnStatsChanged?.Invoke();
         }
     }
 }

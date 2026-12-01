@@ -1,58 +1,50 @@
+
 using GameBackend.Data;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<GameDbContext>(options=>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection")
-        ));
+// Controllers
+builder.Services.AddControllers();
 
-// Add services to the container.
-builder.Services.AddControllersWithViews();
+// PostgreSQL + Entity Framework Core
+builder.Services.AddDbContext<GameDbContext>(options =>
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString(
+            "DefaultConnection")));
+
+// OpenAPI
+builder.Services.AddOpenApi();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
-{
-    var context = scope.ServiceProvider
-        .GetRequiredService<GameDbContext>();
-
-    await context.Database.MigrateAsync();
-
-    await ItemDataSeeder.SeedAsync(context);
-}
-
+// Development
 if (app.Environment.IsDevelopment())
 {
+    app.MapOpenApi();
+
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-// Configure the HTTP request pipeline.
-if (!app.Environment.IsDevelopment())
+// Database migrations
+using (var scope = app.Services.CreateScope())
 {
-    app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-    app.UseHsts();
+    var db = scope.ServiceProvider
+        .GetRequiredService<GameDbContext>();
+
+    await db.Database.MigrateAsync();
+
+    // Thêm lại ItemDataSeeder.SeedAsync(db)
+    // sau khi xác nhận namespace và chữ ký hàm.
 }
 
-//app.UseHttpsRedirection();
-app.UseRouting();
+app.UseHttpsRedirection();
 
-app.UseAuthorization();
-
-app.MapStaticAssets();
-
+// Đăng ký các API Controller
 app.MapControllers();
-
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
-
 
 app.Run();
