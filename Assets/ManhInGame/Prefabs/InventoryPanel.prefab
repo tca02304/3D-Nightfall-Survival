@@ -1845,6 +1845,7 @@ GameObject:
   - component: {fileID: 3593066586219113462}
   - component: {fileID: 4459922376724994001}
   - component: {fileID: 5218772393024052825}
+  - component: {fileID: 2800331334396941291}
   m_Layer: 5
   m_Name: InventoryPanel
   m_TagString: Untagged
@@ -1945,6 +1946,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   hotbarGrid: {fileID: 4547528148206245123}
+--- !u!114 &2800331334396941291
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4463550312671201426}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b3e3833f131e3499c1bafbcd5067d5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &4787588104362842966
 GameObject:
   m_ObjectHideFlags: 0

@@ -71,7 +71,7 @@ public class HotbarManager : MonoBehaviour
 
     private void Update()
     {
-        if(subscribedInventory != InventoryManager.Instance)
+        if (subscribedInventory != InventoryManager.Instance)
         {
             TrySubscribeInventory();
         }
@@ -81,6 +81,8 @@ public class HotbarManager : MonoBehaviour
 
     private void HandleKeyboardInput()
     {
+        // Do not change equipped items when typing or interacting with gameplay menus.
+        if (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked) return;
         Keyboard keyboard = Keyboard.current;
 
         if (keyboard == null)
@@ -124,7 +126,7 @@ public class HotbarManager : MonoBehaviour
 
     private void UnsubscribeInventory()
     {
-        if(subscribedInventory != null)
+        if (subscribedInventory != null)
         {
             subscribedInventory.OnInventoryChanged -= HandleInventoryChanged;
         }
@@ -139,7 +141,7 @@ public class HotbarManager : MonoBehaviour
 
     private void OnEnable()
     {
-        if(Instance == this)
+        if (Instance == this)
         {
             TrySubscribeInventory();
         }

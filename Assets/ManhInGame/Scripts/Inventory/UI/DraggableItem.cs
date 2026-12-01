@@ -27,7 +27,7 @@ public class DraggableItem : MonoBehaviour,
         itemUI = GetComponentInParent<ItemUI>();
         worldDropHandler = GetComponentInParent<InventoryWorldDropHandler>();
     }
-    
+
     // Start dragging immediately without Unity's default movement threshold
     public void OnInitializePotentialDrag(PointerEventData eventData)
     {
@@ -57,7 +57,7 @@ public class DraggableItem : MonoBehaviour,
         worldDropHandler = GetComponentInParent<InventoryWorldDropHandler>();
 
         CreateDragGhost();
-        if(dragGhost == null)
+        if (dragGhost == null)
         {
             sourceSlot = null;
             dragAmount = 0;
@@ -74,7 +74,7 @@ public class DraggableItem : MonoBehaviour,
     // Follow the pointer while an active drag is in progress
     public void OnDrag(PointerEventData eventData)
     {
-        if(ActiveDrag == this)
+        if (ActiveDrag == this)
         {
             UpdateGhostPosition(eventData);
         }
@@ -146,7 +146,7 @@ public class DraggableItem : MonoBehaviour,
         }
 
         CanvasGroup ghostGroup = dragGhost.GetComponent<CanvasGroup>();
-        if(ghostGroup != null)
+        if (ghostGroup != null)
         {
             ghostGroup.alpha = 1f;
             ghostGroup.interactable = false;
@@ -187,6 +187,15 @@ public class DraggableItem : MonoBehaviour,
         InventoryManager inventory = InventoryManager.Instance;
         if (inventory != null)
             inventory.MoveItemAmount(sourceIndex, targetSlotIndex, amount);
+    }
+
+    // Finish a successful external workstation transfer without triggering a world drop on mouse release.
+    public void CompleteExternalDrop()
+    {
+        if (ActiveDrag != this) return;
+        CleanupDrag();
+        sourceSlot = null;
+        dragAmount = 0;
     }
 
     // Transfer exactly one Item into an empty Slot or a compatible stack

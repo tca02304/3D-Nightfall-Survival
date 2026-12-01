@@ -19,9 +19,9 @@ public class UiCraftingManager : UiBase
     private void OnDisable()
     {
         // Hủy đăng ký
-        if (inventoryTabButton != null) inventoryTabButton.onClick.RemoveAllListeners();
-        if (recipeTabButton != null) recipeTabButton.onClick.RemoveAllListeners();
-        if (closeButton != null) closeButton.onClick.RemoveAllListeners();
+        if (inventoryTabButton != null) inventoryTabButton.onClick.RemoveListener(RequestInventory);
+        if (recipeTabButton != null) recipeTabButton.onClick.RemoveListener(RequestCrafting);
+        if (closeButton != null) closeButton.onClick.RemoveListener(CloseUI);
     }
 
     // --- CÁC HÀM PHÁT TÍN HIỆU ---
