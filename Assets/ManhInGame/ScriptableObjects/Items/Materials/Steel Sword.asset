@@ -26,7 +26,7 @@ MonoBehaviour:
   weaponStat:
     itemId: 46
     damage: 18
-    attackSpeed: 1.0
+    attackSpeed: 1
     attackRange: 2.2
     durability: 180
     criticalChance: 0.05
@@ -34,8 +34,12 @@ MonoBehaviour:
     itemId: 0
     toolType: 
     toolPower: 0
+    toolTier: 0
+    actionSpeed: 1
+    durability: 0
   consumableStat:
     itemId: 0
     healHP: 0
     restoreStamina: 0
   worldPrefab: {fileID: 5984582325165033426, guid: 3702cf888a02c8c42b41e1718e343126, type: 3}
+  heldVisualPrefab: {fileID: 5936827144239716797, guid: 3702cf888a02c8c42b41e1718e343126, type: 3}
