@@ -15,12 +15,13 @@ MonoBehaviour:
   powerupCode: red_pill
   displayName: Red Pill
   icon: {fileID: 21300000, guid: 2aa98bc5a859d8d4296a1790c6b48f79, type: 3}
+  worldVisualPrefab: {fileID: 2013453944825674, guid: b40e8a01b88b9e343b7086ddea370821, type: 3}
   rarity: 0
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Max health +10 per stack."
+  description: Max health +10 per stack.
   runtimeEffects:
   - stat: 0
     mode: 0

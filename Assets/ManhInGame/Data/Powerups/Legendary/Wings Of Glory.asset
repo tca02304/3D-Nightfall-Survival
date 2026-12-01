@@ -15,12 +15,13 @@ MonoBehaviour:
   powerupCode: wings_of_glory
   displayName: Wings Of Glory
   icon: {fileID: 0}
+  worldVisualPrefab: {fileID: 5650150100445884789, guid: 34b1966cf149dd54a817e0552c44bc26, type: 3}
   rarity: 4
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Gain damage bonus while falling."
+  description: Gain damage bonus while falling.
   runtimeEffects:
   - stat: 3
     mode: 1

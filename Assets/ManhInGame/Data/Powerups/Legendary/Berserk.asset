@@ -15,12 +15,14 @@ MonoBehaviour:
   powerupCode: berserk
   displayName: Berserk
   icon: {fileID: 0}
+  worldVisualPrefab: {fileID: 5594769592241488237, guid: d6dc08bf17b6cb44dbc05164f81ab45a, type: 3}
   rarity: 4
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Bonus attack scales with missing health; up to +100 percent per stack before cap."
+  description: Bonus attack scales with missing health; up to +100 percent per stack
+    before cap.
   runtimeEffects:
   - stat: 3
     mode: 1

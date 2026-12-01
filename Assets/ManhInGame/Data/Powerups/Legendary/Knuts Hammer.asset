@@ -15,12 +15,14 @@ MonoBehaviour:
   powerupCode: knuts_hammer
   displayName: Knuts Hammer
   icon: {fileID: 0}
-  rarity: 5
+  worldVisualPrefab: {fileID: 2108747568352016577, guid: c2af52bf6b135a140943e5986978567c, type: 3}
+  rarity: 4
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Lightning damage proc, up to 40 percent chance and 100 percent extra base damage."
+  description: Lightning damage proc, up to 40 percent chance and 100 percent extra
+    base damage.
   runtimeEffects:
   - stat: 20
     mode: 0

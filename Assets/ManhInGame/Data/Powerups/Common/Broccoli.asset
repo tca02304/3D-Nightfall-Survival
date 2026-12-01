@@ -15,12 +15,13 @@ MonoBehaviour:
   powerupCode: broccoli
   displayName: Broccoli
   icon: {fileID: 21300000, guid: 6eef57e7fafcf5044bccf29717f9d48a, type: 3}
+  worldVisualPrefab: {fileID: 2615453620762398195, guid: 643100e40b3bdbd46945aae077abcf72, type: 3}
   rarity: 0
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Health regeneration +0.25 HP per second per stack."
+  description: Health regeneration +0.25 HP per second per stack.
   runtimeEffects:
   - stat: 11
     mode: 0

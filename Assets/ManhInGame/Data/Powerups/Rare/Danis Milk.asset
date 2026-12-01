@@ -15,12 +15,13 @@ MonoBehaviour:
   powerupCode: danis_milk
   displayName: Danis Milk
   icon: {fileID: 21300000, guid: e17508d9dd347d64c857842c9216c1ce, type: 3}
+  worldVisualPrefab: {fileID: 4638787143698280130, guid: 8223290d1adb4804db08e2f21f87231a, type: 3}
   rarity: 2
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Increase defense toward 40 points."
+  description: Increase defense toward 40 points.
   runtimeEffects:
   - stat: 4
     mode: 0

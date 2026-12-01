@@ -15,12 +15,13 @@ MonoBehaviour:
   powerupCode: janniks_frog
   displayName: Janniks Frog
   icon: {fileID: 0}
+  worldVisualPrefab: {fileID: 128482021342689044, guid: 648a3f5420eb501439de0e96d64b5295, type: 3}
   rarity: 2
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Gain one additional midair jump per stack."
+  description: Gain one additional midair jump per stack.
   runtimeEffects:
   - stat: 18
     mode: 0

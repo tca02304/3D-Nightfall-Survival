@@ -15,12 +15,14 @@ MonoBehaviour:
   powerupCode: dracula
   displayName: Dracula
   icon: {fileID: 0}
-  rarity: 3
+  worldVisualPrefab: {fileID: 2311022730606199910, guid: 392d7eb2a19fa3d4f90a77cc38538753, type: 3}
+  rarity: 2
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Gain +1 permanent maximum health per stack after each confirmed enemy kill."
+  description: Gain +1 permanent maximum health per stack after each confirmed enemy
+    kill.
   runtimeEffects:
   - stat: 0
     mode: 0

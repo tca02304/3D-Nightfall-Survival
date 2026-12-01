@@ -15,12 +15,13 @@ MonoBehaviour:
   powerupCode: piggy_bank
   displayName: Piggy Bank
   icon: {fileID: 21300000, guid: a1d99f5a318e5024a96eac8426094ca4, type: 3}
+  worldVisualPrefab: {fileID: 1469686012429405094, guid: dbc52c2a0efe01246a0fca8682b793f6, type: 3}
   rarity: 2
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Increase loot quantity multiplier toward 2.25x. Drop chances unchanged."
+  description: Increase loot quantity multiplier toward 2.25x. Drop chances unchanged.
   runtimeEffects:
   - stat: 10
     mode: 1
