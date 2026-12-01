@@ -64,9 +64,9 @@ GameObject:
   - component: {fileID: 8508842717710095542}
   - component: {fileID: 2671657213213868}
   - component: {fileID: 8554003778156475737}
-  - component: {fileID: 6709164454169635512}
   - component: {fileID: -739963754867864908}
   - component: {fileID: 5211797108675593958}
+  - component: {fileID: 3484308943565650268}
   m_Layer: 0
   m_Name: adamantite_axe
   m_TagString: Tools
@@ -143,27 +143,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &6709164454169635512
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4521921006740493362}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.516528, y: 0.15098803, z: 1.5855668}
-  m_Center: {x: 0.1356639, y: 0, z: 0.062791675}
 --- !u!54 &-739963754867864908
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -203,8 +182,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 539b51ee805417f4a944ed4e168f3257, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  pickupCollider: {fileID: 0}
   itemId: 0
   amount: 1
-  pickupDelay: 0.5
+  pickupRadius: 1.2
+  ownerPickupCooldown: 0.65
   retryInterval: 0.35
+--- !u!64 &3484308943565650268
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4521921006740493362}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: 4b5bf4e19bc94a049a74a5bebddf7972, type: 2}

@@ -11,9 +11,9 @@ GameObject:
   - component: {fileID: 7791491190791062876}
   - component: {fileID: 4680850229510618763}
   - component: {fileID: 2557260815409320767}
-  - component: {fileID: 5252789199174905680}
   - component: {fileID: 4867191118190387704}
   - component: {fileID: -953013792591267647}
+  - component: {fileID: -8713346145968266896}
   m_Layer: 0
   m_Name: steel_pickaxe
   m_TagString: Tools
@@ -90,27 +90,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &5252789199174905680
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4697001058145311444}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1.0903606, y: 0.14194092, z: 1.6701679}
-  m_Center: {x: -0.011117578, y: 0, z: 0.09362391}
 --- !u!54 &4867191118190387704
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -152,8 +131,31 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: 0
   amount: 1
-  pickupDelay: 0.5
+  pickupRadius: 1.2
+  ownerPickupCooldown: 0.65
   retryInterval: 0.35
+--- !u!64 &-8713346145968266896
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4697001058145311444}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: 4002fb6882678e149a36d9fb7c68c6bb, type: 2}
 --- !u!1 &5228072130983252184
 GameObject:
   m_ObjectHideFlags: 0

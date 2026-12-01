@@ -211,8 +211,8 @@ GameObject:
   - component: {fileID: 2933437096103699437}
   - component: {fileID: 6711389065952663062}
   - component: {fileID: 793538725778101434}
-  - component: {fileID: 8794407763326360370}
   - component: {fileID: 1514632259413838034}
+  - component: {fileID: 2351155763842165995}
   m_Layer: 0
   m_Name: Oak
   m_TagString: Untagged
@@ -290,29 +290,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!136 &8794407763326360370
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6505055122990299065}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 1.4717002
-  m_Height: 15.87581
-  m_Direction: 1
-  m_Center: {x: 0.07, y: 7.9404197, z: 0.20000005}
 --- !u!114 &1514632259413838034
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -329,6 +306,28 @@ MonoBehaviour:
   currentHealth: 0
   hpUI: {fileID: 2108918578531940143}
   dropSpawnPoint: {fileID: 5368793980208109032}
+--- !u!64 &2351155763842165995
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6505055122990299065}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: -2969581950451696975, guid: 9f794ad82c4b34a49b83e1bec82e94c7, type: 3}
 --- !u!1 &6826372935734528973
 GameObject:
   m_ObjectHideFlags: 0

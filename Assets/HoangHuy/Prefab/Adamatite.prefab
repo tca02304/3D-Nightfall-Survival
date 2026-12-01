@@ -79,8 +79,8 @@ GameObject:
   - component: {fileID: 4274583843252140884}
   - component: {fileID: 5277152497044863024}
   - component: {fileID: 390435133883479983}
-  - component: {fileID: 673042565053805093}
   - component: {fileID: 6510699560184687880}
+  - component: {fileID: 147527862016317884}
   m_Layer: 0
   m_Name: Adamatite
   m_TagString: Untagged
@@ -158,29 +158,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!136 &673042565053805093
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1683578858311753510}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.7295532
-  m_Height: 1.4929292
-  m_Direction: 1
-  m_Center: {x: -0.0072393417, y: -0.06274112, z: 0.025024414}
 --- !u!114 &6510699560184687880
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -197,6 +174,28 @@ MonoBehaviour:
   currentHealth: 0
   hpUI: {fileID: 0}
   dropSpawnPoint: {fileID: 0}
+--- !u!64 &147527862016317884
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1683578858311753510}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: 51c30863fc1453e47bf57c1e9d1b2748, type: 2}
 --- !u!1 &1903204031898043210
 GameObject:
   m_ObjectHideFlags: 0

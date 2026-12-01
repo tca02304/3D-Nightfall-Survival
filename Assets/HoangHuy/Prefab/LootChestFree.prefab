@@ -11,8 +11,8 @@ GameObject:
   - component: {fileID: 9115472281443279026}
   - component: {fileID: 2787357200861239279}
   - component: {fileID: 5782769695977894380}
-  - component: {fileID: 4120319037819122160}
   - component: {fileID: 8564474778086709193}
+  - component: {fileID: 1967366129320823809}
   m_Layer: 0
   m_Name: LootChestFree
   m_TagString: Untagged
@@ -118,27 +118,6 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!65 &4120319037819122160
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4601779885014458569}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 3.4981835, y: 3.4161997, z: 2.819973}
-  m_Center: {x: 0.0000039339066, y: 1.6986619, z: 0.10084212}
 --- !u!114 &8564474778086709193
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -154,6 +133,7 @@ MonoBehaviour:
   interactDistance: 3
   isOpen: 0
   lidTransform: {fileID: 6790901614369618072}
+  detachRewardAfterSpawn: 1
   possibleRewards:
   - itemName: 
     itemPrefab: {fileID: 2447565285039191233, guid: 1257a30879212cc45a7ccda43fa990f9, type: 3}
@@ -195,6 +175,28 @@ MonoBehaviour:
     itemPrefab: {fileID: 775674846993740843, guid: 3bae88223be77454988988c5eb49893e, type: 3}
     rarity: 1
     dropRate: 15
+--- !u!64 &1967366129320823809
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4601779885014458569}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: a25ec86a0e695814fb094ae76ff1dd4f, type: 2}
 --- !u!1 &5809616500985057439
 GameObject:
   m_ObjectHideFlags: 0
@@ -252,7 +254,7 @@ Transform:
   m_GameObject: {fileID: 5832163095312368295}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: -1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -304,7 +306,7 @@ Transform:
   m_GameObject: {fileID: 7512504525735282841}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.2, z: 0}
+  m_LocalPosition: {x: 0, y: -1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

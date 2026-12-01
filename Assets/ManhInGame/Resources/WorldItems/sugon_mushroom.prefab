@@ -64,9 +64,9 @@ GameObject:
   - component: {fileID: 8841102486377846718}
   - component: {fileID: 6250866544639003931}
   - component: {fileID: 1075879413980172004}
-  - component: {fileID: -1452317027208659794}
   - component: {fileID: 3229710109059437619}
   - component: {fileID: 8237007640937979342}
+  - component: {fileID: 3225370541110245227}
   m_Layer: 0
   m_Name: sugon_mushroom
   m_TagString: Untagged
@@ -143,27 +143,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!135 &-1452317027208659794
-SphereCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8157303352218805143}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Radius: 0.42
-  m_Center: {x: -0.0001643002, y: 0.35508415, z: 0.0006340146}
 --- !u!54 &3229710109059437619
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -205,5 +184,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: 0
   amount: 1
-  pickupDelay: 0.5
+  pickupRadius: 1.2
+  ownerPickupCooldown: 0.65
   retryInterval: 0.35
+--- !u!64 &3225370541110245227
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8157303352218805143}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: af9e5f9b84bac954da099a7d36822652, type: 2}

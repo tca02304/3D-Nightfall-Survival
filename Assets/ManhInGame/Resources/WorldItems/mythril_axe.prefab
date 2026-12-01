@@ -64,9 +64,9 @@ GameObject:
   - component: {fileID: 5484163534538187198}
   - component: {fileID: 2711847028470280923}
   - component: {fileID: 3525440627442378592}
-  - component: {fileID: 3398949319375971800}
   - component: {fileID: -238264331234475432}
   - component: {fileID: 1553810266785769816}
+  - component: {fileID: 8446581688803498890}
   m_Layer: 0
   m_Name: mythril_axe
   m_TagString: Tools
@@ -143,27 +143,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &3398949319375971800
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6591883115155847663}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.5242876, y: 0.15098803, z: 1.5761377}
-  m_Center: {x: 0.1266067, y: 0, z: 0.08640581}
 --- !u!54 &-238264331234475432
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -205,5 +184,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: 0
   amount: 1
-  pickupDelay: 0.5
+  pickupRadius: 1.2
+  ownerPickupCooldown: 0.65
   retryInterval: 0.35
+--- !u!64 &8446581688803498890
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6591883115155847663}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: 4b5bf4e19bc94a049a74a5bebddf7972, type: 2}

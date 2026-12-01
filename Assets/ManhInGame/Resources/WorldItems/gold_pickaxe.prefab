@@ -11,9 +11,9 @@ GameObject:
   - component: {fileID: 7846824284755954843}
   - component: {fileID: 2029852265330518642}
   - component: {fileID: 3855517487080367045}
-  - component: {fileID: 5741112753001629784}
   - component: {fileID: -4357307644336264024}
   - component: {fileID: 8833188051111830873}
+  - component: {fileID: 4782114702003905112}
   m_Layer: 0
   m_Name: gold_pickaxe
   m_TagString: Tools
@@ -90,27 +90,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &5741112753001629784
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4570899955101654042}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1.0676005, y: 0.14194092, z: 1.7104385}
-  m_Center: {x: 0.020351171, y: 0, z: 0.07290164}
 --- !u!54 &-4357307644336264024
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -152,8 +131,31 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: 0
   amount: 1
-  pickupDelay: 0.5
+  pickupRadius: 1.2
+  ownerPickupCooldown: 0.65
   retryInterval: 0.35
+--- !u!64 &4782114702003905112
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4570899955101654042}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: 4002fb6882678e149a36d9fb7c68c6bb, type: 2}
 --- !u!1 &4992808608705176871
 GameObject:
   m_ObjectHideFlags: 0

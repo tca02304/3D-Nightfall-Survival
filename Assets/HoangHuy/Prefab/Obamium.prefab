@@ -317,8 +317,8 @@ GameObject:
   - component: {fileID: 872411063366068301}
   - component: {fileID: 1720305323304322132}
   - component: {fileID: 7161116433403241749}
-  - component: {fileID: 1226362112498088328}
   - component: {fileID: 8651160287408235088}
+  - component: {fileID: 1759537492736229400}
   m_Layer: 0
   m_Name: Obamium
   m_TagString: Untagged
@@ -396,29 +396,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!136 &1226362112498088328
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7665964216826654402}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.97835195
-  m_Height: 1.8524921
-  m_Direction: 1
-  m_Center: {x: -0.009049147, y: -0.033154845, z: 0.029182792}
 --- !u!114 &8651160287408235088
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -435,6 +412,28 @@ MonoBehaviour:
   currentHealth: 0
   hpUI: {fileID: 0}
   dropSpawnPoint: {fileID: 2731355257910098411}
+--- !u!64 &1759537492736229400
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7665964216826654402}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: 85023a562c1be254e8c94617c039fe00, type: 2}
 --- !u!1 &9068328305516168966
 GameObject:
   m_ObjectHideFlags: 0

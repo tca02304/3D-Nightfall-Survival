@@ -254,8 +254,8 @@ GameObject:
   - component: {fileID: 2296565147991411383}
   - component: {fileID: 8290650884590208905}
   - component: {fileID: 7690030146189077824}
-  - component: {fileID: 8060104505100843988}
   - component: {fileID: 3988671162082673521}
+  - component: {fileID: 7718877738613683308}
   m_Layer: 0
   m_Name: Gold
   m_TagString: Untagged
@@ -333,29 +333,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!136 &8060104505100843988
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3152817669455467464}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.7067566
-  m_Height: 1.4135132
-  m_Direction: 1
-  m_Center: {x: -0.0072393417, y: -0.08503978, z: 0.018747967}
 --- !u!114 &3988671162082673521
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -372,6 +349,28 @@ MonoBehaviour:
   currentHealth: 0
   hpUI: {fileID: 0}
   dropSpawnPoint: {fileID: 0}
+--- !u!64 &7718877738613683308
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3152817669455467464}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: 51c30863fc1453e47bf57c1e9d1b2748, type: 2}
 --- !u!1 &4937919142403441429
 GameObject:
   m_ObjectHideFlags: 0

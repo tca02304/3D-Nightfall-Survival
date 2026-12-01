@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 6577071631004952200}
   - component: {fileID: 2037145070628691047}
   - component: {fileID: 9165001965244273543}
-  - component: {fileID: 4839685993813292171}
+  - component: {fileID: 2514610879712161467}
   m_Layer: 0
   m_Name: wood
   m_TagString: Untagged
@@ -131,10 +131,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: 0
   amount: 1
-  pickupDelay: 0.5
+  pickupRadius: 1.2
+  ownerPickupCooldown: 0.65
   retryInterval: 0.35
---- !u!65 &4839685993813292171
-BoxCollider:
+--- !u!64 &2514610879712161467
+MeshCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -151,9 +152,10 @@ BoxCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.2952635, y: 0.67130244, z: 2.5983787}
-  m_Center: {x: 0.0013955384, y: 0.0009174347, z: 0.03503108}
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: a8840b1a4cf856c4c82ab7c760136157, type: 2}
 --- !u!1 &6330420831651658950
 GameObject:
   m_ObjectHideFlags: 0

@@ -334,14 +334,14 @@ CapsuleCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 2
-  m_Radius: 0.6909375
+  m_Radius: 0.2
   m_Height: 6.4785075
   m_Direction: 1
-  m_Center: {x: 0.01, y: 3.2350147, z: -0.03}
+  m_Center: {x: 0.010000025, y: 3.2350147, z: 0}
 --- !u!114 &9131433257145136173
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -11,9 +11,9 @@ GameObject:
   - component: {fileID: 124020205975948380}
   - component: {fileID: 8896194851289126999}
   - component: {fileID: 1053683722125249120}
-  - component: {fileID: 7840874857425072654}
   - component: {fileID: 2884695306859626610}
   - component: {fileID: 7328617153194780738}
+  - component: {fileID: 1619741104842683256}
   m_Layer: 0
   m_Name: LootChestOrange
   m_TagString: Untagged
@@ -119,27 +119,6 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!65 &7840874857425072654
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 496491796432881587}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 3.4981835, y: 3.4161997, z: 2.819973}
-  m_Center: {x: 0.0000039339066, y: 1.6986619, z: 0.10084212}
 --- !u!82 &2884695306859626610
 AudioSource:
   m_ObjectHideFlags: 0
@@ -310,6 +289,28 @@ MonoBehaviour:
     itemPrefab: {fileID: 4077693557674868549, guid: 4877a410fd9d23c4db189747008a1673, type: 3}
     rarity: 2
     dropRate: 15
+--- !u!64 &1619741104842683256
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 496491796432881587}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: fe20d7cb5869d6f4181d2b8958ea2602, type: 2}
 --- !u!1 &669023298785008477
 GameObject:
   m_ObjectHideFlags: 0
@@ -367,7 +368,7 @@ Transform:
   m_GameObject: {fileID: 1833093594785023017}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: -1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -451,7 +452,7 @@ Transform:
   m_GameObject: {fileID: 3790117789312543677}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.2, z: 0}
+  m_LocalPosition: {x: 0, y: -1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

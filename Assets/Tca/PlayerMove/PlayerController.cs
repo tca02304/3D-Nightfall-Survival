@@ -65,7 +65,10 @@ namespace DucThanh
             playerStats = GetComponent<PlayerStats>();
             if (animator == null) animator = GetComponentInChildren<Animator>();
 
-            // Khóa Rigidbody nếu có gắn kèm để tránh xung đột kéo nhân vật xuyên map
+            // Ngăn Animator tự ý dịch chuyển nhân vật bỏ qua va chạm
+            if (animator != null)
+                animator.applyRootMotion = false;
+
             if (TryGetComponent<Rigidbody>(out var rb))
             {
                 rb.isKinematic = true;
@@ -186,10 +189,11 @@ namespace DucThanh
                 verticalVelocity = -groundStickForce;
                 motionY = verticalVelocity;
 
-                if (groundNormal.y > 0.01f)
+                // Chỉ bù dốc khi độ dốc hợp lý và giới hạn lực kéo xuống
+                if (groundNormal.y > 0.5f)
                 {
                     float slopeY = -(groundNormal.x * horizontalVelocity.x + groundNormal.z * horizontalVelocity.z) / groundNormal.y;
-                    if (slopeY < 0f) motionY += slopeY;
+                    if (slopeY < 0f) motionY += Mathf.Max(slopeY, -10f);
                 }
             }
             else
@@ -204,6 +208,9 @@ namespace DucThanh
 
             Vector3 motion = new Vector3(horizontalVelocity.x, motionY, horizontalVelocity.z) * dt;
             CollisionFlags flags = characterController.Move(motion);
+
+            if ((flags & CollisionFlags.Below) != 0 && verticalVelocity < 0f)
+                verticalVelocity = -groundStickForce;
 
             if ((flags & CollisionFlags.Sides) != 0)
             {
