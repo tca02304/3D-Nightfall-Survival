@@ -1,7 +1,17 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
 public class ChestManager : MonoBehaviour
 {
+    private class ChestSpot
+    {
+        public Vector3 position;
+        public Quaternion rotation;
+        public GameObject prefab;
+        public GameObject activeObj;
+        public bool opened;
+    }
+
     [Header("Terrain & Cấu hình vùng")]
     public Terrain terrain;
     [Tooltip("Tâm khu vực spawn rương (Nếu trống sẽ lấy vị trí của GameObject này)")]
@@ -29,36 +39,100 @@ public class ChestManager : MonoBehaviour
     public GameObject chestMediumPrefab;
     public int countMedium = 35;
 
-    void Start()
+    [Header("Pool & Ẩn/Hiện theo khoảng cách Player")]
+    [SerializeField] private Transform player;
+    [SerializeField] private string playerTag = "Player";
+    [SerializeField] private float visibleSpawnRadius = 35f;
+    [SerializeField] private float visibleDespawnRadius = 45f;
+    [SerializeField] private float checkInterval = 0.25f;
+    [SerializeField] private int prewarmPerType = 4;
+
+    private readonly List<ChestSpot> spots = new List<ChestSpot>();
+    private readonly Dictionary<GameObject, Queue<GameObject>> pools = new Dictionary<GameObject, Queue<GameObject>>();
+    private readonly Dictionary<GameObject, ChestSpot> objToSpot = new Dictionary<GameObject, ChestSpot>();
+    private float timer;
+
+    private void Start()
     {
-        SpawnAllChests();
+        if (visibleDespawnRadius < visibleSpawnRadius)
+        {
+            visibleDespawnRadius = visibleSpawnRadius + 8f;
+        }
+
+        PrewarmAllPools();
+        GenerateAllChestSpots();
     }
 
-    void SpawnAllChests()
+    private void Update()
     {
+        if (spots.Count == 0) return;
+        if (!EnsurePlayer()) return;
+
+        timer += Time.deltaTime;
+        if (timer >= checkInterval)
+        {
+            timer = 0f;
+            RefreshChests();
+        }
+    }
+
+    private void EnsurePool(GameObject prefab)
+    {
+        if (prefab != null && !pools.ContainsKey(prefab))
+        {
+            pools[prefab] = new Queue<GameObject>();
+        }
+    }
+
+    private void PrewarmType(GameObject prefab, int count)
+    {
+        if (prefab == null || prewarmPerType <= 0 || count <= 0) return;
+        EnsurePool(prefab);
+
+        int toCreate = Mathf.Min(prewarmPerType, count);
+        for (int i = 0; i < toCreate; i++)
+        {
+            GameObject obj = Instantiate(prefab, transform);
+            obj.SetActive(false);
+            pools[prefab].Enqueue(obj);
+        }
+    }
+
+    private void PrewarmAllPools()
+    {
+        PrewarmType(chestBeginningPrefab, countBeginning);
+        PrewarmType(chestFreePrefab, countFree);
+        PrewarmType(chestGoldPrefab, countGold);
+        PrewarmType(chestMediumPrefab, countMedium);
+    }
+
+    private void GenerateAllChestSpots()
+    {
+        spots.Clear();
+
         if (terrain == null)
         {
             Debug.LogError("Chưa gán Terrain vào ChestManager!");
             return;
         }
 
-        // Tiến hành spawn từng loại rương theo đúng số lượng yêu cầu
-        SpawnChestType(chestBeginningPrefab, countBeginning);
-        SpawnChestType(chestFreePrefab, countFree);
-        SpawnChestType(chestGoldPrefab, countGold);
-        SpawnChestType(chestMediumPrefab, countMedium);
+        GenerateChestSpotsForType(chestBeginningPrefab, countBeginning);
+        GenerateChestSpotsForType(chestFreePrefab, countFree);
+        GenerateChestSpotsForType(chestGoldPrefab, countGold);
+        GenerateChestSpotsForType(chestMediumPrefab, countMedium);
     }
 
-    void SpawnChestType(GameObject prefab, int totalCount)
+    private void GenerateChestSpotsForType(GameObject prefab, int totalCount)
     {
         if (prefab == null || totalCount <= 0) return;
 
+        EnsurePool(prefab);
         Vector3 spawnCenter = centerPoint != null ? centerPoint.position : transform.position;
-        int spawned = 0;
-        int maxAttempts = totalCount * 10; // Giới hạn vòng lặp tránh bị treo game
+        int created = 0;
+        int maxAttempts = totalCount * 10;
         int attempts = 0;
 
-        while (spawned < totalCount && attempts < maxAttempts)
+        while (created < totalCount && attempts < maxAttempts)
         {
             attempts++;
 
@@ -73,27 +147,141 @@ public class ChestManager : MonoBehaviour
 
             if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, Mathf.Infinity, groundLayers))
             {
-                // Chỉ spawn nếu mặt đất không quá dốc (góc nhỏ hơn 30 độ)
+                // Chỉ nhận điểm nếu mặt đất không quá dốc (góc nhỏ hơn 30 độ)
                 if (Vector3.Angle(hit.normal, Vector3.up) < 30f)
                 {
-                    Vector3 spawnPosition = hit.point + new Vector3(0, spawnOffsetY, 0);
+                    Vector3 spawnPosition = hit.point + new Vector3(0f, spawnOffsetY, 0f);
 
-                    // 3. KIỂM TRA: Nếu vị trí này không bị vướng nhà cửa/làng (Layer Village) thì mới cho spawn
+                    // 3. KIỂM TRA: Nếu vị trí này không bị vướng nhà cửa/làng (Layer Village) thì mới nhận điểm
                     if (!Physics.CheckSphere(spawnPosition, checkOverlapRadius, obstacleLayers))
                     {
-                        // Xoay ngẫu nhiên hướng của rương quanh trục Y cho tự nhiên
-                        Quaternion randomRotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
+                        Quaternion randomRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
 
-                        // Khởi tạo rương và đặt làm con của Manager này cho gọn Hierarchy
-                        Instantiate(prefab, spawnPosition, randomRotation, transform);
+                        spots.Add(new ChestSpot
+                        {
+                            position = spawnPosition,
+                            rotation = randomRotation,
+                            prefab = prefab
+                        });
 
-                        spawned++;
+                        created++;
                     }
                 }
             }
         }
 
-        Debug.Log($"Đã sinh thành công {spawned}/{totalCount} rương loại: {prefab.name}");
+        Debug.Log($"Đã tạo thành công {created}/{totalCount} điểm rương loại: {prefab.name}");
+    }
+
+    private bool EnsurePlayer()
+    {
+        if (player != null && player.gameObject.activeInHierarchy)
+        {
+            return true;
+        }
+
+        if (!string.IsNullOrEmpty(playerTag))
+        {
+            GameObject found = GameObject.FindGameObjectWithTag(playerTag);
+            if (found != null)
+            {
+                player = found.transform;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void RefreshChests()
+    {
+        float spawnSqr = visibleSpawnRadius * visibleSpawnRadius;
+        float despawnSqr = visibleDespawnRadius * visibleDespawnRadius;
+        Vector3 pPos = player.position;
+
+        foreach (ChestSpot spot in spots)
+        {
+            if (spot.opened) continue;
+
+            if (spot.activeObj == null && objToSpot.Count > 0)
+            {
+                List<GameObject> staleKeys = null;
+                foreach (var pair in objToSpot)
+                {
+                    if (pair.Value == spot || pair.Key == null)
+                    {
+                        if (staleKeys == null) staleKeys = new List<GameObject>();
+                        staleKeys.Add(pair.Key);
+                    }
+                }
+                if (staleKeys != null)
+                {
+                    foreach (var key in staleKeys) objToSpot.Remove(key);
+                }
+            }
+
+            float distSqr = (spot.position - pPos).sqrMagnitude;
+
+            if (spot.activeObj == null && distSqr <= spawnSqr)
+            {
+                GameObject obj = GetFromPool(spot.prefab);
+                if (obj == null) continue;
+
+                obj.transform.SetPositionAndRotation(spot.position, spot.rotation);
+                obj.SetActive(true);
+                spot.activeObj = obj;
+                objToSpot[obj] = spot;
+            }
+            else if (spot.activeObj != null && distSqr > despawnSqr)
+            {
+                ReleaseSpot(spot);
+            }
+        }
+    }
+
+    private GameObject GetFromPool(GameObject prefab)
+    {
+        if (prefab == null) return null;
+        EnsurePool(prefab);
+        Queue<GameObject> queue = pools[prefab];
+
+        while (queue.Count > 0)
+        {
+            GameObject item = queue.Dequeue();
+            if (item != null) return item;
+        }
+
+        return Instantiate(prefab, transform);
+    }
+
+    private void ReleaseSpot(ChestSpot spot)
+    {
+        if (spot.activeObj != null)
+        {
+            GameObject obj = spot.activeObj;
+            obj.SetActive(false);
+            objToSpot.Remove(obj);
+            spot.activeObj = null;
+
+            if (spot.prefab != null)
+            {
+                EnsurePool(spot.prefab);
+                pools[spot.prefab].Enqueue(obj);
+            }
+            else
+            {
+                Destroy(obj);
+            }
+        }
+    }
+
+    public void MarkChestOpened(GameObject chestInstance)
+    {
+        if (chestInstance != null && objToSpot.TryGetValue(chestInstance, out ChestSpot spot))
+        {
+            spot.opened = true;
+            ReleaseSpot(spot);
+        }
     }
 
     // Vẽ vòng tròn khu vực spawn trên Scene View để dễ nhận biết

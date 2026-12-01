@@ -63,6 +63,12 @@ MonoBehaviour:
   countGold: 20
   chestMediumPrefab: {fileID: 8317799187935064827, guid: 8e7dd5005b058b7489bc2680c3cbc262, type: 3}
   countMedium: 25
+  player: {fileID: 0}
+  playerTag: Player
+  visibleSpawnRadius: 35
+  visibleDespawnRadius: 45
+  checkInterval: 0.25
+  prewarmPerType: 4
 --- !u!1 &1349149682404563308
 GameObject:
   m_ObjectHideFlags: 0
@@ -349,6 +355,12 @@ MonoBehaviour:
   - oreName: Obanium
     orePrefab: {fileID: 7665964216826654402, guid: 111a8f330f6c80f4e9b58421631d3858, type: 3}
     spawnCount: 25
+  player: {fileID: 0}
+  playerTag: Player
+  visibleSpawnRadius: 35
+  visibleDespawnRadius: 45
+  checkInterval: 0.25
+  prewarmPerType: 4
 --- !u!1 &3421500832876803380
 GameObject:
   m_ObjectHideFlags: 0
@@ -937,7 +949,6 @@ Transform:
   - {fileID: 2358527283802251915}
   - {fileID: 995967623059124789}
   - {fileID: 1602286626708604547}
-  - {fileID: 752105224243848102}
   m_Father: {fileID: 4100277766448275394}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8614892474797067153
@@ -1342,72 +1353,6 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 4319736411339349761, guid: 5edc87c740f1d7847a416c5b53d2f557, type: 3}
   m_PrefabInstance: {fileID: 3900304364686372148}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &4549317026004652454
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 9127727318261194185}
-    m_Modifications:
-    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -6.551697
-      objectReference: {fileID: 0}
-    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -5.9682693
-      objectReference: {fileID: 0}
-    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 20.468994
-      objectReference: {fileID: 0}
-    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6448793885165370054, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
-      propertyPath: m_Name
-      value: Campfire
-      objectReference: {fileID: 0}
-    - target: {fileID: 6448793885165370054, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
-      propertyPath: m_Layer
-      value: 6
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
---- !u!4 &752105224243848102 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
-  m_PrefabInstance: {fileID: 4549317026004652454}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &5262801167110444501
 PrefabInstance:

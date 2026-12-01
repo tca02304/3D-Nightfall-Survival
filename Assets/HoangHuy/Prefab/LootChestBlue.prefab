@@ -63,6 +63,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1837492928669242479}
   m_LocalEulerAnglesHint: {x: 0, y: -0, z: 0}
+--- !u!1 &3323985468655946507
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9024161447206702372}
+  m_Layer: 0
+  m_Name: Point
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9024161447206702372
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3323985468655946507}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.2, z: 0}
+  m_LocalScale: {x: 0.8, y: 0.8, z: 0.8}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5747725136010745168}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5432555664913820162
 GameObject:
   m_ObjectHideFlags: 0
@@ -93,11 +124,12 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 19.26, z: 0}
-  m_LocalScale: {x: 0.7, y: 0.7, z: 0.7}
+  m_LocalScale: {x: 1.25, y: 1.25, z: 1.25}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3928597642503923159}
   - {fileID: 788395019973763966}
+  - {fileID: 9024161447206702372}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: -0, z: -0}
 --- !u!137 &2272201840106924801
@@ -215,12 +247,61 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   interactDistance: 3
   isOpen: 0
-  lidTransform: {fileID: 3928597642503923159}
+  lidTransform: {fileID: 9024161447206702372}
+  detachRewardAfterSpawn: 1
   possibleRewards:
-  - itemName: aa
-    itemPrefab: {fileID: 301687698143526247, guid: 7d7fe0c83e43fc94ab75184cb83822f8, type: 3}
+  - itemName: 
+    itemPrefab: {fileID: 4770969152710899303, guid: 2e595b7212bf9bb4f9ac07123582f690, type: 3}
     rarity: 0
-    dropRate: 0
+    dropRate: 50
+  - itemName: 
+    itemPrefab: {fileID: 3523279493587924090, guid: d0ca44986b4c93d46a2e3a84a10297df, type: 3}
+    rarity: 1
+    dropRate: 40
+  - itemName: 
+    itemPrefab: {fileID: 5547578224132864682, guid: 1ddd557155470fb46804ed8e9c2e959c, type: 3}
+    rarity: 0
+    dropRate: 50
+  - itemName: 
+    itemPrefab: {fileID: 2447565285039191233, guid: 1257a30879212cc45a7ccda43fa990f9, type: 3}
+    rarity: 0
+    dropRate: 50
+  - itemName: 
+    itemPrefab: {fileID: 8413741562176928772, guid: 275773e80d2ce3d47adfce918db3b43f, type: 3}
+    rarity: 0
+    dropRate: 50
+  - itemName: 
+    itemPrefab: {fileID: 2199949561251473804, guid: f90929525b8153240a2ecc275a2a79e0, type: 3}
+    rarity: 1
+    dropRate: 40
+  - itemName: 
+    itemPrefab: {fileID: 775674846993740843, guid: 3bae88223be77454988988c5eb49893e, type: 3}
+    rarity: 1
+    dropRate: 40
+  - itemName: 
+    itemPrefab: {fileID: 2750180667167872728, guid: 242458e344f64b84688f828b9feb9aea, type: 3}
+    rarity: 0
+    dropRate: 50
+  - itemName: 
+    itemPrefab: {fileID: 1961107702575992328, guid: 4e822d762ad0f9745a77b05ba4a394e2, type: 3}
+    rarity: 0
+    dropRate: 50
+  - itemName: 
+    itemPrefab: {fileID: 9150005475505368790, guid: 27f9af74709bd874e93e2abbc32a5b06, type: 3}
+    rarity: 0
+    dropRate: 50
+  - itemName: 
+    itemPrefab: {fileID: 2293723518102404272, guid: 1d82409e4737e1d4680ca5808c1ef253, type: 3}
+    rarity: 0
+    dropRate: 50
+  - itemName: 
+    itemPrefab: {fileID: 436011963972917912, guid: a41bc471f0d657445a9533989f884aeb, type: 3}
+    rarity: 1
+    dropRate: 40
+  - itemName: 
+    itemPrefab: {fileID: 4077693557674868549, guid: 4877a410fd9d23c4db189747008a1673, type: 3}
+    rarity: 2
+    dropRate: 5
 --- !u!1 &6891989018106569988
 GameObject:
   m_ObjectHideFlags: 0
@@ -299,7 +380,7 @@ Transform:
   m_GameObject: {fileID: 8076602238181023105}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.2, z: 0}
+  m_LocalPosition: {x: 0, y: -0.19, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
