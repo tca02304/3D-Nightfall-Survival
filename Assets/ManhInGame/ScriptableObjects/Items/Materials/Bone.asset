@@ -29,12 +29,17 @@ MonoBehaviour:
     attackSpeed: 0
     attackRange: 0
     durability: 0
+    criticalChance: 0
   toolStat:
     itemId: 0
     toolType: 
     toolPower: 0
+    toolTier: 0
+    actionSpeed: 1
+    durability: 0
   consumableStat:
     itemId: 0
     healHP: 0
     restoreStamina: 0
-  worldPrefab: {fileID: 0}
+  worldPrefab: {fileID: 3797151073913054521, guid: bf9fc8952df942e4581957b29f3f3b9b, type: 3}
+  heldVisualPrefab: {fileID: 1698770534304268836, guid: bf9fc8952df942e4581957b29f3f3b9b, type: 3}

@@ -15,12 +15,13 @@ MonoBehaviour:
   powerupCode: adrenaline
   displayName: Adrenaline
   icon: {fileID: 0}
+  worldVisualPrefab: {fileID: 627471050626302266, guid: 70bad1fe62d974f46b4376081988af13, type: 3}
   rarity: 4
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "At or below 30 percent HP increase speed and reduce stamina use."
+  description: At or below 30 percent HP increase speed and reduce stamina use.
   runtimeEffects:
   - stat: 6
     mode: 1

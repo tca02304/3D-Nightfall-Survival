@@ -1,0 +1,123 @@
+using System;
+using System.Collections;
+using System.IO;
+using UnityEngine;
+
+namespace Nightfall.Stats
+{
+    [Serializable]
+    public sealed class PlayerProgressSnapshot
+    {
+        public int version = 1;
+        public int gold;
+        public PlayerStatSnapshot stats;
+    }
+
+    [DisallowMultipleComponent]
+    public sealed class PlayerProgressPersistence : MonoBehaviour
+    {
+        [SerializeField, Min(1)] private int playerId = 1;
+        [SerializeField, Min(0.5f)] private float saveDelay = 2f;
+        [SerializeField] private GoldWallet wallet;
+        [SerializeField] private PlayerStatProvider stats;
+        private bool initialized, dirty, saving;
+        private float nextSaveTime;
+        private string SavePath => Path.Combine(Application.persistentDataPath, $"nightfall_player_{playerId}_progress_v1.json");
+
+        // Resolve the two authoritative player-data components without creating extra state.
+        private void Awake()
+        {
+            if (wallet == null) wallet = GetComponent<GoldWallet>();
+            if (stats == null) stats = GetComponent<PlayerStatProvider>();
+        }
+
+        // Restore the Player's progress after all Awake methods have initialized their runtimes.
+        private IEnumerator Start()
+        {
+            yield return null;
+            if (wallet == null || stats == null || stats.Powerups == null)
+            { Debug.LogError("[PlayerProgress] Missing wallet or powerup catalog.", this); yield break; }
+            Load();
+            wallet.GoldChanged += OnGoldChanged;
+            stats.Powerups.Changed += MarkDirty;
+            stats.Buffs.Changed += MarkDirty;
+            initialized = true;
+        }
+
+        // Coalesce rapid gold and powerup changes into a single local disk write.
+        private void Update()
+        {
+            if (initialized && dirty && Time.unscaledTime >= nextSaveTime) Save();
+        }
+
+        // Mark a valid wallet change without writing a file for every individual reward.
+        private void OnGoldChanged(int _) => MarkDirty();
+
+        // Schedule a deferred save after a persistent-state change.
+        private void MarkDirty()
+        {
+            if (!initialized || saving) return;
+            dirty = true;
+            nextSaveTime = Time.unscaledTime + saveDelay;
+        }
+
+        // Load and validate a matching player snapshot without modifying current state on parse errors.
+        public bool Load()
+        {
+            if (wallet == null || stats == null || !File.Exists(SavePath)) return false;
+            try
+            {
+                var snapshot = JsonUtility.FromJson<PlayerProgressSnapshot>(File.ReadAllText(SavePath));
+                if (snapshot == null || snapshot.version != 1 || snapshot.gold < 0 || snapshot.stats == null) return false;
+                if (!stats.TryRestore(snapshot.stats)) return false;
+                return wallet.TryRestore(snapshot.gold);
+            }
+            catch (Exception e) { Debug.LogError("[PlayerProgress] Load failed: " + e.Message, this); return false; }
+        }
+
+        // Store the current wallet and powerup/buff state; inventory keeps its own existing persistence.
+        public bool Save()
+        {
+            if (!initialized || wallet == null || stats == null) return false;
+            string temp = SavePath + ".tmp";
+            saving = true;
+            try
+            {
+                var snapshot = new PlayerProgressSnapshot { gold = wallet.CurrentGold, stats = stats.Capture() };
+                Directory.CreateDirectory(Application.persistentDataPath);
+                File.WriteAllText(temp, JsonUtility.ToJson(snapshot, true));
+                if (File.Exists(SavePath))
+                {
+                    try { File.Replace(temp, SavePath, null); }
+                    catch (PlatformNotSupportedException) { File.Copy(temp, SavePath, true); File.Delete(temp); }
+                }
+                else File.Move(temp, SavePath);
+                dirty = false;
+                return true;
+            }
+            catch (Exception e) { Debug.LogError("[PlayerProgress] Save failed: " + e.Message, this); return false; }
+            finally { saving = false; }
+        }
+
+        // Allow a manual Inspector context-menu save during Play Mode.
+        [ContextMenu("Save Player Progress Now")]
+        private void SaveFromInspector() => Save();
+
+        // Flush the last pending change and release all observers on scene/player teardown.
+        private void OnDisable()
+        {
+            if (!initialized) return;
+            if (wallet != null) wallet.GoldChanged -= OnGoldChanged;
+            if (stats != null && stats.Powerups != null) stats.Powerups.Changed -= MarkDirty;
+            if (stats != null) stats.Buffs.Changed -= MarkDirty;
+            if (dirty) Save();
+            initialized = false;
+        }
+
+        // Persist data when the application is suspended or closed without waiting for debounce.
+        private void OnApplicationPause(bool paused) { if (paused && dirty) Save(); }
+
+        // Persist pending progress before runtime shutdown.
+        private void OnApplicationQuit() { if (dirty) Save(); }
+    }
+}

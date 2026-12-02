@@ -29,6 +29,7 @@ MonoBehaviour:
     attackSpeed: 0
     attackRange: 0
     durability: 0
+    criticalChance: 0
   toolStat:
     itemId: 45
     toolType: Pickaxe
@@ -41,3 +42,4 @@ MonoBehaviour:
     healHP: 0
     restoreStamina: 0
   worldPrefab: {fileID: 2016646888043379802, guid: 284db1ea3629f5d4a968c0f8fbe5b4cb, type: 3}
+  heldVisualPrefab: {fileID: 1694861581348763447, guid: 284db1ea3629f5d4a968c0f8fbe5b4cb, type: 3}

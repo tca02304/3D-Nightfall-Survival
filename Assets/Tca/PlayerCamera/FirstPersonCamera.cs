@@ -96,7 +96,8 @@ public class FirstPersonCamera : MonoBehaviour
     private void Start()
     {
         SetFOV(fieldOfView);
-        // Chỉ khóa chuột nếu game không ở trạng thái pause
+        // UIManager is the sole cursor owner when it is present.
+        if (UIManager.Instance != null && UIManager.Instance.OwnsGameplayCursor) return;
         if (Time.timeScale > 0f)
         {
             LockCursor();
@@ -311,6 +312,8 @@ public class FirstPersonCamera : MonoBehaviour
 
     private void HandleCursor()
     {
+        // The click-to-lock fallback is disabled while the central UI controller exists.
+        if (UIManager.Instance != null && UIManager.Instance.OwnsGameplayCursor) return;
         // 1. Khi game đang pause (Time.timeScale == 0), LUÔN LUÔN mở khóa chuột và không can thiệp
         if (Time.timeScale == 0f)
         {

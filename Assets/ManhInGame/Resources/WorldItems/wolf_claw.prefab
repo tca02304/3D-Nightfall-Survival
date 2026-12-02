@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 833027807031583256}
   - component: {fileID: 9000283955140394873}
   m_Layer: 0
-  m_Name: GameObject
+  m_Name: PickupCollider
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -205,5 +205,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: 0
   amount: 1
-  pickupDelay: 0.5
+  pickupRadius: 1.2
+  ownerPickupCooldown: 0.65
   retryInterval: 0.35

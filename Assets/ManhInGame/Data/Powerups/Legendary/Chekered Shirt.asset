@@ -15,12 +15,14 @@ MonoBehaviour:
   powerupCode: checkered_shirt
   displayName: Chekered Shirt
   icon: {fileID: 0}
-  rarity: 3
+  worldVisualPrefab: {fileID: 6223351306783560612, guid: 3d597dbb4613e1f4f909d3bc5aabfae1, type: 3}
+  rarity: 4
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Increase gathering damage toward +400 percent; cannot bypass tool tier gate."
+  description: Increase gathering damage toward +400 percent; cannot bypass tool
+    tier gate.
   runtimeEffects:
   - stat: 25
     mode: 1

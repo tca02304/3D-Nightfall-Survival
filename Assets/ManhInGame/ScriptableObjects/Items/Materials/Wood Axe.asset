@@ -29,6 +29,7 @@ MonoBehaviour:
     attackSpeed: 0
     attackRange: 0
     durability: 0
+    criticalChance: 0
   toolStat:
     itemId: 36
     toolType: Axe
@@ -41,3 +42,4 @@ MonoBehaviour:
     healHP: 0
     restoreStamina: 0
   worldPrefab: {fileID: 7658247925053926246, guid: db151e127504ebb4f9e17347784f3bd4, type: 3}
+  heldVisualPrefab: {fileID: 7556745662051601336, guid: db151e127504ebb4f9e17347784f3bd4, type: 3}

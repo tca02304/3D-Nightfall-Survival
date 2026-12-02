@@ -15,12 +15,13 @@ MonoBehaviour:
   powerupCode: peanut_butter
   displayName: Peanut Butter
   icon: {fileID: 21300000, guid: 0abfb51c983c5d847a5f5ad9a3ad9eb6, type: 3}
+  worldVisualPrefab: {fileID: 2476167361754005436, guid: eb14c28e779756a47bdec61983e4376c, type: 3}
   rarity: 0
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Reduce stamina usage; diminishing returns, minimum 10 percent."
+  description: Reduce stamina usage; diminishing returns, minimum 10 percent.
   runtimeEffects:
   - stat: 16
     mode: 1

@@ -12,7 +12,7 @@ namespace Nightfall.Stats
         ChunkyDamageMultiplier, AttackRange, ResourceDamageMultiplier
     }
     public enum StatModifierMode { Flat, AdditivePercent, MultiplicativePercent }
-    public enum PowerupRarity { Common, Uncommon, Rare, Epic, Legendary, Mythic }
+    public enum PowerupRarity { Common = 0, Rare = 2, Legendary = 4 }
     public enum PowerupEffectKind { StatModifier, LowHealthDamage, CriticalProc, LightningProc, KillHealthGrowth }
     // Basic is appended to preserve existing Wooden/Iron/Crystal/Aether assets.
     public enum ChestTier { Wooden, Iron, Crystal, Aether, Basic }

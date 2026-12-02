@@ -15,12 +15,13 @@ MonoBehaviour:
   powerupCode: horseshoe
   displayName: Horseshoe
   icon: {fileID: 0}
+  worldVisualPrefab: {fileID: 6832673554981482079, guid: e9a1efcee137b0a4b94d4e320cec309f, type: 3}
   rarity: 2
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Increase critical chance toward 90 percent bonus."
+  description: Increase critical chance toward 90 percent bonus.
   runtimeEffects:
   - stat: 7
     mode: 0

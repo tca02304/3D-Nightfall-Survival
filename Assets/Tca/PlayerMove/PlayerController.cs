@@ -1,4 +1,11 @@
+
+using System;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
+using Nightfall.Stats;
+using DucThanh;
+
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -8,79 +15,200 @@ namespace DucThanh
     [RequireComponent(typeof(CharacterController))]
     public class PlayerController : MonoBehaviour
     {
+        // =========================================================
+        // MOVEMENT SETTINGS
+        // =========================================================
+
         [Header("Movement")]
         [SerializeField] private float walkSpeed = 5f;
         [SerializeField] private float sprintSpeed = 8f;
         [SerializeField] private float groundAcceleration = 45f;
         [SerializeField] private float groundDeceleration = 55f;
         [SerializeField] private float airAcceleration = 12f;
-        [Tooltip("Bật nếu chỉ muốn cho phép di chuyển khi chuột đã bị khóa (CursorLockMode.Locked)")]
-        [SerializeField] private bool requireCursorLocked = false;
+
+        [Range(0f, 1f)]
+        [SerializeField] private float moveSpeedWhileAttacking = 1f;
+
+        // =========================================================
+        // JUMP & GRAVITY
+        // =========================================================
 
         [Header("Jump & Gravity")]
-        [SerializeField] private float jumpHeight = 2.2f;
-        [SerializeField] private float gravity = -25f;
-        [SerializeField] private float fallGravityMultiplier = 2.2f;
-        [SerializeField] private float maxFallSpeed = 40f;
+        [SerializeField] private float jumpHeight = 1.5f;
+        [SerializeField] private float gravity = -19.62f;
         [SerializeField] private float coyoteTime = 0.12f;
         [SerializeField] private float jumpBufferTime = 0.12f;
         [SerializeField] private float groundStickForce = 2f;
+
+        // =========================================================
+        // ANIMATION
+        // =========================================================
 
         [Header("Animation")]
         [SerializeField] private Animator animator;
         [SerializeField] private bool freezeAnimationOnDeath = true;
 
-        // Components
+        // =========================================================
+        // COMBAT
+        // =========================================================
+
+        [Header("Combat")]
+        [SerializeField] private AttackRateLimiter attackLimiter;
+        [SerializeField] private float attackStaminaCost = 0f;
+        [SerializeField] private float attackDamage = 25f;
+        [SerializeField] private float attackRange = 2.2f;
+        [SerializeField] private float attackRadius = 1.2f;
+        [SerializeField] private float attackOriginHeight = 1f;
+        [SerializeField] private LayerMask targetLayer = ~0;
+
+        [SerializeField] private bool useAnimationEventForHit = false;
+        [SerializeField] private float attackHitDelay = 0.15f;
+
+        // =========================================================
+        // WEAPON
+        // =========================================================
+
+        [Header("Weapon")]
+        [SerializeField] private bool hasWeapon = false;
+        [SerializeField] private bool requireWeapon = false;
+        [SerializeField] private bool autoSetupKatana = true;
+
+        // =========================================================
+        // COMPONENTS
+        // =========================================================
+
         private CharacterController characterController;
         private PlayerStats playerStats;
+        private PlayerStatProvider statProvider;
+        private float moveSpeedMultiplier = 1f;
+        private float jumpPowerMultiplier = 1f;
 
-        // Movement State
+        // =========================================================
+        // MOVEMENT STATE
+        // =========================================================
+
         private Vector2 moveInput;
         private Vector3 horizontalVelocity;
-        private Vector3 groundNormal = Vector3.up;
+
         private float verticalVelocity;
         private float lastGroundedTime = -999f;
         private float lastJumpPressedTime = -999f;
+
+        private Vector3 groundNormal = Vector3.up;
+
         private bool isSprinting;
 
-        // Animator Hashes
-        private static readonly int SpeedHash = Animator.StringToHash("Speed");
-        private static readonly int GroundedHash = Animator.StringToHash("Grounded");
-        private static readonly int JumpingHash = Animator.StringToHash("Jumping");
-        private static readonly int FallSpeedHash = Animator.StringToHash("FallSpeed");
-        private static readonly int AnimationSpeedHash = Animator.StringToHash("AnimationSpeed");
+        // =========================================================
+        // COMBAT STATE
+        // =========================================================
 
-        // Public API
+        private float attackEndTime;
+
+        private WaitForSeconds hitDelayWait;
+
+        private readonly HashSet<GameObject> hitThisSwing = new();
+
+        private readonly Collider[] hitBuffer = new Collider[32];
+
+        // =========================================================
+        // ANIMATOR HASHES
+        // =========================================================
+
+        private static readonly int SpeedHash =
+            Animator.StringToHash("Speed");
+
+        private static readonly int GroundedHash =
+            Animator.StringToHash("Grounded");
+
+        private static readonly int JumpingHash =
+            Animator.StringToHash("Jumping");
+
+        private static readonly int FallSpeedHash =
+            Animator.StringToHash("FallSpeed");
+
+        private static readonly int AnimationSpeedHash =
+            Animator.StringToHash("AnimationSpeed");
+
+        private static readonly int AttackHash =
+            Animator.StringToHash("Attack");
+
+        // =========================================================
+        // PUBLIC API
+        // =========================================================
+
         public CharacterController CharacterController => characterController;
-        public Animator Animator => animator;
-        public bool IsGrounded => characterController != null && characterController.isGrounded;
-        public Vector3 Velocity => characterController != null ? characterController.velocity : Vector3.zero;
+
+        public bool IsGrounded =>
+            characterController != null && characterController.isGrounded;
+
+        public Vector3 Velocity =>
+            characterController != null ? characterController.velocity : Vector3.zero;
+
         public bool IsMoving => moveInput.sqrMagnitude > 0.01f;
+
         public bool IsSprinting => isSprinting;
-        private bool IsDead => playerStats != null && playerStats.IsDead;
+
+        public bool IsAttacking => Time.time < attackEndTime;
+
+        public bool HasWeapon => hasWeapon;
+
+        public Animator Animator => animator;
+
+        public event Action OnAttack;
+
+        private bool IsDead =>
+            playerStats != null && playerStats.IsDead;
+
+        // Receive multiplicative movement and jump values from the ManhInGame stat bridge.
+        public void ApplyStatMultipliers(float moveMultiplier, float jumpMultiplier)
+        {
+            moveSpeedMultiplier = Mathf.Max(0.05f, moveMultiplier);
+            jumpPowerMultiplier = Mathf.Max(0.05f, jumpMultiplier);
+        }
+
+        public void SetHasWeapon(bool value)
+        {
+            hasWeapon = value;
+        }
+
+        // =========================================================
+        // UNITY LIFECYCLE
+        // =========================================================
 
         private void Awake()
         {
             characterController = GetComponent<CharacterController>();
             playerStats = GetComponent<PlayerStats>();
-            if (animator == null) animator = GetComponentInChildren<Animator>();
+            statProvider = GetComponent<PlayerStatProvider>();
 
-            // Khóa Rigidbody nếu có gắn kèm để tránh xung đột kéo nhân vật xuyên map
-            if (TryGetComponent<Rigidbody>(out var rb))
-            {
-                rb.isKinematic = true;
-                rb.useGravity = false;
-            }
+            if (attackLimiter == null)
+                attackLimiter = GetComponent<AttackRateLimiter>();
+
+            if (attackLimiter == null)
+                attackLimiter = gameObject.AddComponent<AttackRateLimiter>();
+
+            if (animator == null)
+                animator = GetComponentInChildren<Animator>();
+
+            hitDelayWait = new WaitForSeconds(attackHitDelay);
         }
 
         private void OnEnable()
         {
-            if (playerStats != null) playerStats.OnPlayerDied += HandlePlayerDied;
+            if (playerStats != null)
+                playerStats.OnPlayerDied += HandlePlayerDied;
         }
 
         private void OnDisable()
         {
-            if (playerStats != null) playerStats.OnPlayerDied -= HandlePlayerDied;
+            if (playerStats != null)
+                playerStats.OnPlayerDied -= HandlePlayerDied;
+        }
+
+        private void Start()
+        {
+            if (autoSetupKatana)
+                EnsureKatanaSetup();
         }
 
         private void Update()
@@ -90,94 +218,157 @@ namespace DucThanh
             UpdateAnimation();
         }
 
+        // =========================================================
+        // INPUT
+        // =========================================================
+
         private void GatherInput()
         {
             moveInput = Vector2.zero;
             isSprinting = false;
-
-            if (IsDead || Time.timeScale == 0f)
-                return;
-
-            if (requireCursorLocked && Cursor.lockState != CursorLockMode.Locked)
+            if (IsDead || Time.timeScale == 0f || Cursor.lockState != CursorLockMode.Locked ||
+                (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked))
                 return;
 
             float horizontal = 0f;
             float vertical = 0f;
+
             bool sprintHeld = false;
             bool jumpPressed = false;
+            bool attackPressed = false;
 
 #if ENABLE_INPUT_SYSTEM
+
             Keyboard kb = Keyboard.current;
+
             if (kb != null)
             {
-                if (kb.wKey.isPressed || kb.upArrowKey.isPressed) vertical += 1f;
-                if (kb.sKey.isPressed || kb.downArrowKey.isPressed) vertical -= 1f;
-                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) horizontal -= 1f;
-                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) horizontal += 1f;
+                if (kb.wKey.isPressed || kb.upArrowKey.isPressed)
+                    vertical += 1f;
 
-                sprintHeld = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+                if (kb.sKey.isPressed || kb.downArrowKey.isPressed)
+                    vertical -= 1f;
+
+                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed)
+                    horizontal -= 1f;
+
+                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed)
+                    horizontal += 1f;
+
+                sprintHeld =
+                    kb.leftShiftKey.isPressed ||
+                    kb.rightShiftKey.isPressed;
+
                 jumpPressed = kb.spaceKey.wasPressedThisFrame;
             }
+
+            Mouse mouse = Mouse.current;
+
+            if (mouse != null)
+                attackPressed = mouse.leftButton.wasPressedThisFrame;
+
+#elif ENABLE_LEGACY_INPUT_MANAGER
+
+            horizontal = Input.GetAxisRaw("Horizontal");
+            vertical = Input.GetAxisRaw("Vertical");
+
+            sprintHeld =
+                Input.GetKey(KeyCode.LeftShift) ||
+                Input.GetKey(KeyCode.RightShift);
+
+            jumpPressed = Input.GetButtonDown("Jump");
+            attackPressed = Input.GetMouseButtonDown(0);
+
 #endif
 
-#if ENABLE_LEGACY_INPUT_MANAGER
-            if (Mathf.Approximately(horizontal, 0f) && Mathf.Approximately(vertical, 0f))
-            {
-                horizontal = Input.GetAxisRaw("Horizontal");
-                vertical = Input.GetAxisRaw("Vertical");
-            }
-            if (!sprintHeld)
-                sprintHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-            if (!jumpPressed)
-                jumpPressed = Input.GetKeyDown(KeyCode.Space);
-#endif
+            moveInput = new Vector2(horizontal, vertical);
 
-            moveInput = Vector2.ClampMagnitude(new Vector2(horizontal, vertical), 1f);
-            isSprinting = sprintHeld && IsMoving && (playerStats == null || playerStats.CanSprint);
+            if (moveInput.sqrMagnitude > 1f)
+                moveInput.Normalize();
 
-            if (jumpPressed) lastJumpPressedTime = Time.time;
+            isSprinting =
+                sprintHeld &&
+                IsMoving &&
+                (playerStats == null || playerStats.CanSprint);
+
+            if (jumpPressed)
+                lastJumpPressedTime = Time.time;
+
+            if (attackPressed)
+                TryAttack();
         }
+
+        // =========================================================
+        // MOVEMENT
+        // =========================================================
+
 
         private void HandleMovement()
         {
-            if (characterController == null || !characterController.enabled) return;
+            if (characterController == null)
+                return;
 
-            // Giới hạn dt tối đa 0.05s để tránh giật frame đầu làm nhân vật lún xuyên đất
-            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            float dt = Time.deltaTime;
             bool grounded = characterController.isGrounded;
-            if (grounded) lastGroundedTime = Time.time;
 
-            grounded = TryJump(grounded);
+            if (grounded)
+                lastGroundedTime = Time.time;
 
-            Vector3 wishDir = Vector3.ClampMagnitude(transform.right * moveInput.x + transform.forward * moveInput.y, 1f);
-            float targetSpeed = isSprinting ? sprintSpeed : walkSpeed;
-            Vector3 targetVelocity = wishDir * targetSpeed;
+            grounded = HandleJump(grounded);
+
+            Vector3 wishDir =
+                transform.right * moveInput.x +
+                transform.forward * moveInput.y;
+
+            if (wishDir.sqrMagnitude > 1f)
+                wishDir.Normalize();
+
+            float speed = (isSprinting ? sprintSpeed : walkSpeed) * moveSpeedMultiplier;
+
+            if (IsAttacking)
+                speed *= moveSpeedWhileAttacking;
+
+            Vector3 targetVelocity = wishDir * speed;
 
             float acceleration = !grounded
                 ? airAcceleration
-                : (targetVelocity.sqrMagnitude > 0.0001f ? groundAcceleration : groundDeceleration);
+                : targetVelocity.sqrMagnitude > 0.0001f
+                    ? groundAcceleration
+                    : groundDeceleration;
 
-            horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, targetVelocity, acceleration * dt);
-            ApplyGravityAndMove(grounded, dt);
+            horizontalVelocity = Vector3.MoveTowards(
+                horizontalVelocity,
+                targetVelocity,
+                acceleration * dt
+            );
+
+            HandleGravity(grounded, dt);
         }
 
-        private bool TryJump(bool grounded)
+        private bool HandleJump(bool grounded)
         {
-            bool jumpBuffered = Time.time - lastJumpPressedTime <= jumpBufferTime;
-            bool canJump = Time.time - lastGroundedTime <= coyoteTime;
+            bool jumpBuffered =
+                Time.time - lastJumpPressedTime <= jumpBufferTime;
+
+            bool canJump =
+                Time.time - lastGroundedTime <= coyoteTime;
 
             if (jumpBuffered && canJump && !IsDead)
             {
-                verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                verticalVelocity = Mathf.Sqrt(
+                    jumpHeight * jumpPowerMultiplier * -2f * gravity
+                );
+
                 lastJumpPressedTime = -999f;
                 lastGroundedTime = -999f;
+
                 return false;
             }
 
             return grounded;
         }
 
-        private void ApplyGravityAndMove(bool grounded, float dt)
+        private void HandleGravity(bool grounded, float dt)
         {
             float motionY;
 
@@ -186,43 +377,67 @@ namespace DucThanh
                 verticalVelocity = -groundStickForce;
                 motionY = verticalVelocity;
 
-                if (groundNormal.y > 0.01f)
+                Vector3 normal = groundNormal;
+
+                if (normal.y > 0.01f)
                 {
-                    float slopeY = -(groundNormal.x * horizontalVelocity.x + groundNormal.z * horizontalVelocity.z) / groundNormal.y;
-                    if (slopeY < 0f) motionY += slopeY;
+                    float slopeY =
+                        -(normal.x * horizontalVelocity.x +
+                          normal.z * horizontalVelocity.z) / normal.y;
+
+                    if (slopeY < 0f)
+                        motionY += slopeY;
                 }
             }
             else
             {
-                float prevVelocity = verticalVelocity;
-                float currentGravity = verticalVelocity < 0f ? gravity * fallGravityMultiplier : gravity;
-                verticalVelocity = Mathf.Max(verticalVelocity + currentGravity * dt, -maxFallSpeed);
-                motionY = (prevVelocity + verticalVelocity) * 0.5f;
+                float previousVelocity = verticalVelocity;
+
+                verticalVelocity += gravity * dt;
+
+                motionY = (previousVelocity + verticalVelocity) * 0.5f;
             }
 
             groundNormal = Vector3.up;
 
-            Vector3 motion = new Vector3(horizontalVelocity.x, motionY, horizontalVelocity.z) * dt;
+            Vector3 motion = new Vector3(
+                horizontalVelocity.x,
+                motionY,
+                horizontalVelocity.z
+            ) * dt;
+
             CollisionFlags flags = characterController.Move(motion);
 
             if ((flags & CollisionFlags.Sides) != 0)
             {
                 Vector3 actual = characterController.velocity;
-                horizontalVelocity = new Vector3(actual.x, 0f, actual.z);
+
+                horizontalVelocity = new Vector3(
+                    actual.x, 0f, actual.z
+                );
             }
 
-            if ((flags & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
+            if ((flags & CollisionFlags.Above) != 0 &&
+                verticalVelocity > 0f)
+            {
                 verticalVelocity = 0f;
+            }
         }
 
         private void OnControllerColliderHit(ControllerColliderHit hit)
         {
-            if (hit.normal.y > 0.2f) groundNormal = hit.normal;
+            if (hit.normal.y > 0.2f)
+                groundNormal = hit.normal;
         }
+
+        // =========================================================
+        // ANIMATION
+        // =========================================================
 
         private void UpdateAnimation()
         {
-            if (animator == null) return;
+            if (animator == null)
+                return;
 
             if (IsDead && freezeAnimationOnDeath)
             {
@@ -230,16 +445,35 @@ namespace DucThanh
                 return;
             }
 
-            if (animator.speed == 0f) animator.speed = 1f;
+            if (animator.speed == 0f)
+                animator.speed = 1f;
 
-            float animSpeed = Mathf.Clamp(horizontalVelocity.magnitude / Mathf.Max(0.01f, walkSpeed), 0f, 1.5f);
+            float animSpeed = Mathf.Clamp(
+                horizontalVelocity.magnitude /
+                Mathf.Max(0.01f, walkSpeed),
+                0f,
+                1.5f
+            );
+
             bool grounded = Time.time - lastGroundedTime <= 0.08f;
 
-            animator.SetFloat(SpeedHash, animSpeed, 0.05f, Time.deltaTime);
+            animator.SetFloat(
+                SpeedHash, animSpeed, 0.05f, Time.deltaTime
+            );
+
             animator.SetBool(GroundedHash, grounded);
-            animator.SetBool(JumpingHash, !grounded && verticalVelocity > 0f);
+
+            animator.SetBool(
+                JumpingHash,
+                !grounded && verticalVelocity > 0f
+            );
+
             animator.SetFloat(FallSpeedHash, verticalVelocity);
-            animator.SetFloat(AnimationSpeedHash, isSprinting ? 1.3f : 1f);
+
+            animator.SetFloat(
+                AnimationSpeedHash,
+                isSprinting ? 1.3f : 1f
+            );
         }
 
         private void HandlePlayerDied()
@@ -248,10 +482,178 @@ namespace DucThanh
                 animator.speed = 0f;
         }
 
-        // Animation Events
+        // =========================================================
+        // COMBAT
+        // =========================================================
+
+        private void TryAttack()
+        {
+            if (IsDead || (requireWeapon && !hasWeapon))
+                return;
+
+            if (attackLimiter != null && !attackLimiter.TryAttack())
+                return;
+
+            if (attackStaminaCost > 0f &&
+                playerStats != null &&
+                !playerStats.ConsumeStamina(attackStaminaCost))
+                return;
+
+            float cooldown = attackLimiter != null
+                ? attackLimiter.AttackCooldown
+                : 0.8f;
+
+            attackEndTime = Time.time + cooldown;
+
+            hitThisSwing.Clear();
+
+            if (animator != null)
+                animator.SetTrigger(AttackHash);
+
+            if (!useAnimationEventForHit)
+                StartCoroutine(HitAfterDelay());
+
+
+            OnAttack?.Invoke();
+        }
+
+        private IEnumerator HitAfterDelay()
+        {
+            if (attackHitDelay > 0f)
+                yield return hitDelayWait;
+
+            CheckHitAndDamageEnemies();
+        }
+
+        private void CheckHitAndDamageEnemies()
+        {
+            if (IsDead || Time.timeScale == 0f || Cursor.lockState != CursorLockMode.Locked ||
+                (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked))
+                return;
+
+            float effectiveRange = statProvider != null ?
+                Mathf.Max(0.1f, attackRange + statProvider.GetStat(StatType.AttackRange) - statProvider.GetBase(StatType.AttackRange)) : attackRange;
+            Vector3 origin = transform.position + Vector3.up * attackOriginHeight;
+            Vector3 center = origin + transform.forward * (effectiveRange * 0.5f);
+
+            int count = Physics.OverlapSphereNonAlloc(
+                center,
+                attackRadius,
+                hitBuffer,
+                targetLayer,
+                QueryTriggerInteraction.Ignore
+            );
+
+            for (int i = 0; i < count; i++)
+            {
+                Collider col = hitBuffer[i];
+
+                if (col == null || col.transform.IsChildOf(transform))
+                    continue;
+
+                var enemy = col.GetComponentInParent<EnemyStats>();
+                var fallbackEnemy = col.GetComponentInParent<EnemyTest>();
+                GameObject key = enemy != null ? enemy.gameObject :
+                    fallbackEnemy != null ? fallbackEnemy.gameObject :
+                    col.attachedRigidbody != null ? col.attachedRigidbody.gameObject : col.gameObject;
+
+                if (!hitThisSwing.Add(key))
+                    continue;
+
+                // Roll one final hit using held weapon, buffs and critical modifiers.
+                AttackRoll roll = statProvider != null ? statProvider.RollCombatHit() : new AttackRoll { damage = attackDamage };
+                ApplyDamage(col, roll);
+            }
+        }
+
+        // Route combat through the existing enemy HP owner and reward only confirmed kills.
+        private void ApplyDamage(Collider target, AttackRoll roll)
+        {
+            if (roll.damage <= 0f) return;
+            EnemyStats enemy = target.GetComponentInParent<EnemyStats>();
+            if (enemy != null)
+            {
+                if (enemy.IsDead) return;
+                var reward = EnemyLootAutoBinder.EnsureFor(enemy);
+                float before = enemy.CurrentHealth;
+                enemy.TakeDamage(roll.damage);
+                float applied = Mathf.Max(0f, before - enemy.CurrentHealth);
+                if (applied > 0f && statProvider != null) statProvider.NotifyHitApplied(roll, applied);
+                if (enemy.IsDead && statProvider != null)
+                {
+                    if (reward == null || !reward.TryRewardDeath(statProvider))
+                    {
+                        if (reward == null) Debug.LogWarning("[Loot] No table for " + enemy.name, enemy);
+                        if (reward == null || !reward.Rewarded) statProvider.NotifyEnemyKilled();
+                    }
+                }
+                return;
+            }
+            // Other teammate health implementations remain supported without altering their API.
+            target.SendMessageUpwards("TakeDamage", roll.damage, SendMessageOptions.DontRequireReceiver);
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            Vector3 origin =
+                transform.position +
+                Vector3.up * attackOriginHeight;
+
+            Vector3 center =
+                origin +
+                transform.forward * (attackRange * 0.5f);
+
+            Gizmos.color = Color.red;
+            Gizmos.DrawWireSphere(center, attackRadius);
+        }
+
+        // =========================================================
+        // WEAPON SETUP
+        // =========================================================
+
+        private void EnsureKatanaSetup()
+        {
+            if (FindAnyObjectByType<KatanaPickup>() != null)
+                return;
+
+            GameObject katanaObj = GameObject.Find("Katana");
+
+            if (katanaObj == null)
+            {
+                foreach (Transform child in
+                         GetComponentsInChildren<Transform>(true))
+                {
+                    if (child.name == "Katana")
+                    {
+                        katanaObj = child.gameObject;
+                        break;
+                    }
+                }
+            }
+
+            if (katanaObj != null &&
+                katanaObj.GetComponent<KatanaPickup>() == null)
+            {
+                katanaObj.AddComponent<KatanaPickup>();
+            }
+        }
+
+        // =========================================================
+        // ANIMATION EVENTS
+        // =========================================================
+
         public void SpawnSmoke() { }
+
         public void SpawnFx() { }
+
         public void LeftStep() { }
+
         public void RightStep() { }
+
+        public void UseHitbox()
+        {
+            if (useAnimationEventForHit)
+                CheckHitAndDamageEnemies();
+        }
     }
 }

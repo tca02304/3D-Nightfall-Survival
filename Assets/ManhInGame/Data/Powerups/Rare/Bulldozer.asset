@@ -15,12 +15,13 @@ MonoBehaviour:
   powerupCode: bulldozer
   displayName: Bulldozer
   icon: {fileID: 21300000, guid: ab117eb261514fc48b1749f5ab029ec4, type: 3}
+  worldVisualPrefab: {fileID: 4145781384076742472, guid: f95684b733a4e9743a2a4ae51d7347f7, type: 3}
   rarity: 2
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Increase knockback proc chance."
+  description: Increase knockback proc chance.
   runtimeEffects:
   - stat: 19
     mode: 0

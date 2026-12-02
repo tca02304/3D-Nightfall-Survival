@@ -1705,6 +1705,7 @@ GameObject:
   - component: {fileID: 1323933911267617467}
   - component: {fileID: 4004334612731550393}
   - component: {fileID: 2840915818276222278}
+  - component: {fileID: 7986503791429102587}
   m_Layer: 5
   m_Name: CraftingPanel
   m_TagString: Untagged
@@ -1818,6 +1819,18 @@ MonoBehaviour:
   ingredientsGrid: {fileID: 73645837479924670}
   resultProductIcon: {fileID: 4686013779958003456}
   resultAmountText: {fileID: 2395599629209313863}
+--- !u!114 &7986503791429102587
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8815073979117573412}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b3e3833f131e3499c1bafbcd5067d5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &8862169251604337209
 GameObject:
   m_ObjectHideFlags: 0
