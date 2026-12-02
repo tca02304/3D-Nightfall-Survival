@@ -440,10 +440,10 @@ MonoBehaviour:
   currentState: 0
   patrolDistance: 50
   chaseDistance: 49
-  attackReach: 0.5
-  attackExitMargin: 0.4
+  attackReach: 0.25
+  attackExitMargin: 0.25
   attackAngle: 50
-  attackPoint: {fileID: 0}
+  attackPoint: {fileID: 7100000000000000022}
   patrolRadius: 5
   patrolSpeed: 2.5
   angularSpeed: 1.2
@@ -515,7 +515,23 @@ MonoBehaviour:
   hitDelay: 0.15
   maxAttackRange: 2.5
   playerTag: Player
-  autoDealDamageInRange: 1
+  autoDealDamageInRange: 0
+  weaponHitboxes:
+  - {fileID: 7100000000000000025}
+  bodyColliderOnly: 1
+  oneHitPerSwingWindow: 1
+  attackStateNames:
+  - Attack
+  - Attack2_hogoblin
+  - GoblinMelee
+  - AttackMelee
+  - WolfAttack
+  - Bite
+  - AttackRange
+  requireAttackAnimation: 1
+  useNormalizedTimeFallback: 0
+  fallbackWindowStart: 0.25
+  fallbackWindowEnd: 0.6
   useArmorMitigation: 0
   targetArmor: 0
 --- !u!114 &-8483838499073522916
@@ -584,6 +600,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2541346182211565996}
+  - {fileID: 7100000000000000022}
   m_Father: {fileID: 6248689149286585499}
   m_LocalEulerAnglesHint: {x: -33.97323, y: 11.312982, z: 16.231726}
 --- !u!1 &4292648341844939786
@@ -1108,3 +1125,100 @@ Transform:
   - {fileID: 7194265879140433472}
   m_Father: {fileID: 6580594085147660144}
   m_LocalEulerAnglesHint: {x: 86.95948, y: -88.48888, z: -90.74587}
+--- !u!1 &7100000000000000021
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7100000000000000022}
+  - component: {fileID: 7100000000000000023}
+  - component: {fileID: 7100000000000000024}
+  - component: {fileID: 7100000000000000025}
+  m_Layer: 0
+  m_Name: WeaponHitbox
+  m_TagString: NoHpBar
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7100000000000000022
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7100000000000000021}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.65, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4894251583304642376}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!135 &7100000000000000023
+SphereCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7100000000000000021}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 0
+  serializedVersion: 3
+  m_Radius: 0.85
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!54 &7100000000000000024
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7100000000000000021}
+  serializedVersion: 4
+  m_Mass: 1
+  m_Drag: 0
+  m_AngularDrag: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!114 &7100000000000000025
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7100000000000000021}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90dfc271937d4e0b90527d0b86792982, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  owner: {fileID: 4922324480778330255}
+  hitboxCollider: {fileID: 7100000000000000023}
+  drawDebugGizmo: 1
