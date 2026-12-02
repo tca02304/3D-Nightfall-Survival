@@ -721,7 +721,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.35, y: 0.35, z: 0.35}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1567512299754376371}
@@ -891,8 +891,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.7646172, y: 3.2038918, z: 0.6274844}
-  m_Center: {x: 0.0005463064, y: 1.5182838, z: 0.07948157}
+  m_Size: {x: 2.1846, y: 9.154, z: 1.7928}
+  m_Center: {x: 0.0016, y: 4.338, z: 0.2271}
 --- !u!95 &5000369477723597087
 Animator:
   serializedVersion: 7
@@ -924,7 +924,7 @@ NavMeshAgent:
   m_GameObject: {fileID: 7823557862899870471}
   m_Enabled: 1
   m_AgentTypeID: 0
-  m_Radius: 0.5
+  m_Radius: 1
   m_Speed: 3.5
   m_Acceleration: 12
   avoidancePriority: 50
@@ -933,7 +933,7 @@ NavMeshAgent:
   m_AutoTraverseOffMeshLink: 1
   m_AutoBraking: 1
   m_AutoRepath: 1
-  m_Height: 2
+  m_Height: 9.15
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
@@ -952,11 +952,11 @@ MonoBehaviour:
   currentState: 0
   patrolDistance: 50
   chaseDistance: 49
-  attackReach: 0.8
-  attackExitMargin: 0.4
+  attackReach: 2.3
+  attackExitMargin: 1.1
   attackAngle: 50
   attackPoint: {fileID: 7135665686540074525}
-  stoppingDistance: 1
+  stoppingDistance: 2.9
   patrolRadius: 5
   patrolSpeed: 2.5
   angularSpeed: 1.2
@@ -973,17 +973,22 @@ MonoBehaviour:
   groundOffset: 0
   attackCooldown: 1.5
   attackStateName: GoblinMelee
+  attackHitRadius: 1.7
+  meleeDamage: 15
+  hitWindowStart: 0.35
+  hitWindowEnd: 0.7
+  fallbackAttackDuration: 1
   fxPrefab: {fileID: 0}
   fxPoint: {fileID: 0}
   fxLifeTime: 2
   spawnFxAtHitPoint: 1
-  hitOriginHeight: 1
+  hitOriginHeight: 2.9
   hitPointPullBack: 0.1
   useAnimationEvent: 1
   playerTarget: {fileID: 0}
   playerTag: Player
   useTriggerForAttack: 0
-  triggerRadius: 2.5
+  triggerRadius: 7.1
   bodyColliderOnly: 1
   dieTriggerName: Die
   deathStateNames:
@@ -1010,8 +1015,8 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 2
-  m_Center: {x: 0, y: 1, z: 0}
+  m_Radius: 5.7
+  m_Center: {x: 0, y: 2.9, z: 0}
 --- !u!114 &7986577684026736831
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -3571,7 +3571,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -17.53, y: 19.53, z: -278.94473}
-  m_LocalScale: {x: 0.5, y: 0.5, z: 0.5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4967328832014496}
@@ -3638,11 +3638,13 @@ MonoBehaviour:
   retargetInterval: 1
   meleeRange: 5
   rangedMinDistance: 20
+  groundSlashMaxDistance: 16
   meleeCountToUnlockRanged: 2
   resetMeleeCountAfterRanged: 0
   attackCooldown: 1.5
   meleeCooldown: 2
   rangedCooldown: 5
+  groundSlashCooldown: 8
   turnSpeed: 540
   locomotionState: Blend Tree
   speedParameter: Speed
@@ -3651,8 +3653,6 @@ MonoBehaviour:
   meleeState: Attack1_hogblin
   rangedState: Ranged_Hogoblin
   groundSlashState: Ranged_Hogoblin1
-  groundSlashMaxDistance: 16
-  groundSlashCooldown: 8
   crossFade: 0.1
   state: 0
   meleeCount: 0
@@ -3679,6 +3679,7 @@ MonoBehaviour:
   - 0.55
   useAnimationEvents: 0
   range: 20
+  rangeOvershoot: 5
   speed: 30
   spinSpeed: 900
   gravity: 40
@@ -3691,6 +3692,7 @@ MonoBehaviour:
   impactFx: {fileID: 0}
   targetTag: Player
   hitRadius: 1.5
+  damage: 25
   onHitTarget:
     m_PersistentCalls:
       m_Calls: []
@@ -3705,8 +3707,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 73c15acf4c94401b9b001c45c19873da, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   origin: {fileID: 0}
   startOffset: 2
   length: 18
@@ -3715,11 +3717,26 @@ MonoBehaviour:
   jagged: 0.35
   crackWidth: 0.5
   crackLifetime: 1.5
+  crackColor: {r: 1, g: 0.45, b: 0.1, a: 1}
+  debrisColor: {r: 0.35, g: 0.27, b: 0.2, a: 1}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  groundProbe: 6
   targetTag: Player
   damage: 35
   hitRadius: 1.5
+  onHitTarget:
+    m_PersistentCalls:
+      m_Calls: []
+  chargePoints: []
+  chargeColor: {r: 1, g: 0.3, b: 0.05, a: 1}
   chargeDuration: 2.2
   chargeLightIntensity: 6
+  chargeFxPrefab: {fileID: 0}
+  impactFxPrefab: {fileID: 0}
+  glowMaterial: {fileID: 0}
+  dustMaterial: {fileID: 0}
 --- !u!1 &1709867586078768
 GameObject:
   m_ObjectHideFlags: 0

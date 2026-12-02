@@ -376,8 +376,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.816254, y: 2.0996304, z: 2.7874832}
-  m_Center: {x: 0.0005463064, y: 0.96615314, z: 0.14015579}
+  m_Size: {x: 1.1661, y: 2.9995, z: 3.9821}
+  m_Center: {x: 0.0008, y: 1.3802, z: 0.2002}
 --- !u!95 &8064612311529048004
 Animator:
   serializedVersion: 7
@@ -409,7 +409,7 @@ NavMeshAgent:
   m_GameObject: {fileID: 2643771054221018191}
   m_Enabled: 1
   m_AgentTypeID: 0
-  m_Radius: 0.5
+  m_Radius: 0.8
   m_Speed: 3.5
   m_Acceleration: 12
   avoidancePriority: 50
@@ -418,10 +418,69 @@ NavMeshAgent:
   m_AutoTraverseOffMeshLink: 1
   m_AutoBraking: 1
   m_AutoRepath: 1
-  m_Height: 2
+  m_Height: 3
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
+--- !u!114 &5318840828100787764
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2643771054221018191}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fd7385733e18234083879fbaece204f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  currentState: 0
+  patrolDistance: 50
+  chaseDistance: 49
+  attackReach: 0.71
+  attackExitMargin: 0.57
+  attackAngle: 50
+  attackPoint: {fileID: 2541346182211565996}
+  stoppingDistance: 1.43
+  patrolRadius: 5
+  patrolSpeed: 2.5
+  angularSpeed: 1.2
+  chaseSpeed: 5.5
+  speedDampTime: 0.1
+  maxSlopeAngle: 35
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  slopeSampleStep: 1
+  navSampleDistance: 3
+  navSampleDistanceFar: 15
+  repathInterval: 0.25
+  groundOffset: 0
+  attackCooldown: 1.5
+  attackStateName: WolfAttack
+  attackHitRadius: 0.86
+  meleeDamage: 10
+  hitWindowStart: 0.35
+  hitWindowEnd: 0.7
+  fallbackAttackDuration: 1
+  fxPrefab: {fileID: 0}
+  fxPoint: {fileID: 0}
+  fxLifeTime: 2
+  spawnFxAtHitPoint: 1
+  hitOriginHeight: 1.43
+  hitPointPullBack: 0.1
+  useAnimationEvent: 1
+  playerTarget: {fileID: 0}
+  playerTag: Player
+  useTriggerForAttack: 0
+  triggerRadius: 3.57
+  bodyColliderOnly: 1
+  dieTriggerName: Die
+  deathStateNames:
+  - Death
+  - Die
+  - LilDave_Death
+  corpseLifetime: 0
 --- !u!135 &7042791466316255934
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -441,8 +500,8 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 2
-  m_Center: {x: 0, y: 1, z: 0}
+  m_Radius: 2.86
+  m_Center: {x: 0, y: 1.43, z: 0}
 --- !u!1 &2969330090403016072
 GameObject:
   m_ObjectHideFlags: 0
@@ -518,7 +577,7 @@ GameObject:
   - component: {fileID: 3078670050145298548}
   m_Layer: 0
   m_Name: WolfRender
-  m_TagString: Untagged
+  m_TagString: Enemy
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -533,7 +592,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: -0, z: -0, w: 0.7071067}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.7, y: 0.7, z: 0.7}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7509159490298177919}
@@ -997,27 +1056,3 @@ Transform:
   - {fileID: 7194265879140433472}
   m_Father: {fileID: 6580594085147660144}
   m_LocalEulerAnglesHint: {x: 86.95948, y: -88.48888, z: -90.74587}
---- !u!114 &5318840828100787764
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2643771054221018191}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6fd7385733e18234083879fbaece204f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  currentState: 0
-  patrolDistance: 50
-  chaseDistance: 49
-  patrolRadius: 5
-  patrolSpeed: 2.5
-  angularSpeed: 1.2
-  chaseSpeed: 5.5
-  attackPoint: {fileID: 2541346182211565996}
-  attackCooldown: 1.5
-  attackStateName: WolfAttack
-  playerTarget: {fileID: 0}
-  playerTag: Player

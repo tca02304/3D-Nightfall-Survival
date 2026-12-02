@@ -76,28 +76,28 @@ namespace DucThanh
                     enemy.currentState = NavMeshEnemyAI.AIState.Patrol;
                     StopAgent(enemy.GetComponent<NavMeshAgent>());
                 }
+                //Đã xóa scripts WolfAI,GoblinAI,NavmeshGoblinAI do trùng tác vụ
+                // foreach (var goblin in Object.FindObjectsByType<NavMeshGoblinAI>(FindObjectsSortMode.None))
+                // {
+                //     if (goblin == null) continue;
+                //     goblin.playerTarget = null;
+                //     goblin.currentState = NavMeshGoblinAI.AIState.Patrol;
+                //     StopAgent(goblin.GetComponent<NavMeshAgent>());
+                // }
 
-                foreach (var goblin in Object.FindObjectsByType<NavMeshGoblinAI>(FindObjectsSortMode.None))
-                {
-                    if (goblin == null) continue;
-                    goblin.playerTarget = null;
-                    goblin.currentState = NavMeshGoblinAI.AIState.Patrol;
-                    StopAgent(goblin.GetComponent<NavMeshAgent>());
-                }
+                // foreach (var wolf in Object.FindObjectsByType<WolfAI>(FindObjectsSortMode.None))
+                // {
+                //     if (wolf == null) continue;
+                //     wolf.playerTarget = null;
+                //     StopAgent(wolf.GetComponent<NavMeshAgent>());
+                // }
 
-                foreach (var wolf in Object.FindObjectsByType<WolfAI>(FindObjectsSortMode.None))
-                {
-                    if (wolf == null) continue;
-                    wolf.playerTarget = null;
-                    StopAgent(wolf.GetComponent<NavMeshAgent>());
-                }
-
-                foreach (var goblin in Object.FindObjectsByType<GoblinAI>(FindObjectsSortMode.None))
-                {
-                    if (goblin == null) continue;
-                    goblin.playerTarget = null;
-                    StopAgent(goblin.GetComponent<NavMeshAgent>());
-                }
+                // foreach (var goblin in Object.FindObjectsByType<GoblinAI>(FindObjectsSortMode.None))
+                // {
+                //     if (goblin == null) continue;
+                //     goblin.playerTarget = null;
+                //     StopAgent(goblin.GetComponent<NavMeshAgent>());
+                // }
 
                 // Quét thêm các script quái khác (Boss, Gronk...)
                 foreach (var mb in Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
