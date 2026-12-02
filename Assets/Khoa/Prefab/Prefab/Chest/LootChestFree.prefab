@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4372920208702427}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Lid_end
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -41,7 +41,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4025901758691103}
   - component: {fileID: 135705390221481576}
-  m_Layer: 15
+  m_Layer: 7
   m_Name: Interract
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -96,7 +96,8 @@ GameObject:
   - component: {fileID: 137099118695303065}
   - component: {fileID: 95243736805655561}
   - component: {fileID: 65061268324235159}
-  m_Layer: 10
+  - component: {fileID: 1052727003563446163}
+  m_Layer: 7
   m_Name: LootChestFree
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -221,6 +222,28 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 3.4981835, y: 3.4161997, z: 2.819973}
   m_Center: {x: 0.0000039339066, y: 1.6986619, z: 0.10084212}
+--- !u!114 &1052727003563446163
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1709254077376921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e2b7e9c64fe39f469353bcebd00784b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  interactDistance: 3
+  isOpen: 0
+  lidTransform: {fileID: 0}
+  possibleRewards: []
+  anim: {fileID: 95243736805655561}
+  openTrigger: Use
+  useProceduralLidWhenNoAnimator: 1
+  forceProceduralLid: 0
+  lidOpenEuler: {x: -100, y: 0, z: 0}
+  lidAnimationSeconds: 0.55
 --- !u!1 &1724804207875695
 GameObject:
   m_ObjectHideFlags: 0
@@ -230,7 +253,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4589667821646929}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Lid
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -262,7 +285,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4044625135789424}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Chest
   m_TagString: Untagged
   m_Icon: {fileID: 0}

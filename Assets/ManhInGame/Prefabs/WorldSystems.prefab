@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5543029879960475040
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2513945106997381882}
+  - component: {fileID: 8488497933852438121}
+  m_Layer: 0
+  m_Name: WorldSystems
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2513945106997381882
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5543029879960475040}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8488497933852438121
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5543029879960475040}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc90d420818c7a74ab30993156b717c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  terrain: {fileID: 0}
+  centerPoint: {fileID: 0}
+  spawnRadius: 100
+  groundLayers:
+    serializedVersion: 2
+    m_Bits: 8
+  obstacleLayers:
+    serializedVersion: 2
+    m_Bits: 64
+  checkOverlapRadius: 2
+  spawnOffsetY: 0
+  chestBeginningPrefab: {fileID: 1709254077376921, guid: a92790f996c37634cbbeb526680a5bb7, type: 3}
+  countBeginning: 50
+  chestFreePrefab: {fileID: 1709254077376921, guid: b5763ba8e7d0edd4283027d0e905224f, type: 3}
+  countFree: 50
+  chestGoldPrefab: {fileID: 1709254077376921, guid: 9b4c74eeffa9f124b96cc296a28b5b76, type: 3}
+  countGold: 20
+  chestMediumPrefab: {fileID: 1709254077376921, guid: 4e9c7810cf2897748a1a262829bf5f16, type: 3}
+  countMedium: 35
+  chestAetherPrefab: {fileID: 1709254077376921, guid: 37762ff6a7441044c8542601ce25387d, type: 3}
+  countAether: 5
+  beginningDropTable: {fileID: 11400000, guid: f130341ff17053e283b36616a3d1c070, type: 2}
+  freeDropTable: {fileID: 11400000, guid: 5535dee072c05b398385c2b9869b0b21, type: 2}
+  goldDropTable: {fileID: 11400000, guid: 37756e9c5d0f5b2f994e30162ebb9f8c, type: 2}
+  mediumDropTable: {fileID: 11400000, guid: 38a4dcc3a9e15a5f8f181ed9af543f94, type: 2}
+  aetherDropTable: {fileID: 11400000, guid: 6f9a4f1ee04b5dd29ac7ef460b9c6eda, type: 2}

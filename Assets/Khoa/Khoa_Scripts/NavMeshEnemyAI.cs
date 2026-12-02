@@ -61,8 +61,29 @@ public class NavMeshEnemyAI : MonoBehaviour
     public float groundOffset = 0.0f;
 
     [Header("Attack Settings")]
-    public float attackCooldown = 1.0f;  // Thời gian giãn cách giữa các đòn đánh
+    [Tooltip("Thời gian nghỉ giữa 2 đòn (giây), tính từ khi animation đánh KẾT THÚC.")]
+    public float attackCooldown = 1.5f;
     private float nextAttackTime = 0f;
+
+    [Tooltip("Tên state animation tấn công trong Animator của con quái này (VD: Wolf = WolfAttack, LilDave = AttackMelee, Goblin = GoblinMelee). " +
+             "Chỉ animation này mới được dùng để ra đòn và tính sát thương. Để trống = tự dò theo danh sách tên mặc định.")]
+    public string attackStateName = "";
+
+    [Header("Attack Hit (Sát thương theo animation)")]
+    [Tooltip("Bán kính quét quanh Attack Point (mõm / tay) lúc ra đòn. Player nằm trong hình cầu này mới bị trúng.")]
+    public float attackHitRadius = 0.6f;
+    [Tooltip("Dự phòng cho clip KHÔNG có Animation Event 'SpawnFx'/'DealHit': đòn trúng khi normalizedTime của clip nằm trong khoảng này.")]
+    [Range(0f, 1f)] public float hitWindowStart = 0.35f;
+    [Range(0f, 1f)] public float hitWindowEnd = 0.7f;
+    [Tooltip("Dùng khi không xác định được state tấn công trong Animator: coi đòn đánh kéo dài bấy nhiêu giây.")]
+    public float fallbackAttackDuration = 1.0f;
+
+    private EnemyMeleeHit meleeHit;
+    private bool attackInProgress = false;   // đang trong một đòn đánh (từ lúc ra đòn tới khi animation kết thúc)
+    private bool hitDoneThisSwing = false;   // đòn hiện tại đã tính trúng/trượt chưa (mỗi đòn tối đa 1 lần)
+    private float attackStartTime = 0f;
+    private const float MinSwingTime = 0.15f; // chờ CrossFade kịp vào state tấn công
+    private bool warnedNoAttackState = false;
 
     [Header("Attack FX Settings")]
     public GameObject fxPrefab;              // Prefab FX sinh ra mỗi lần tấn công
@@ -85,7 +106,7 @@ public class NavMeshEnemyAI : MonoBehaviour
     public string playerTag = "Player";
 
     [Header("Trigger Collider Settings")]
-    [Tooltip("Mặc định TẮT: tầm đánh do attackReach quyết định (chính xác hơn hình cầu). Bật nếu muốn Player chạm vùng trigger cũng bị đánh.")]
+    [Tooltip("Chỉ tạo trigger collider phát hiện Player. KHÔNG còn ảnh hưởng tới việc ra đòn hay gây sát thương (sát thương chỉ tính theo animation đánh tại Attack Point).")]
     public bool useTriggerForAttack = false;
     public float triggerRadius = 2.5f;   // Bán kính Trigger Collider (chỉ dùng khi useTriggerForAttack = true)
     [Tooltip("Bật = chỉ tính collider nằm trên object gốc của Player (thân / CharacterController). " +
@@ -189,6 +210,10 @@ public class NavMeshEnemyAI : MonoBehaviour
         // 4. Điểm tính tầm đánh (mỏ/móng)
         if (attackPoint == null) attackPoint = FindDeepChild(transform, "AttackPos");
 
+        // 4b. Thành phần gây sát thương cận chiến (chỉ trừ máu khi animation ra đòn)
+        meleeHit = GetComponent<EnemyMeleeHit>();
+        if (meleeHit == null) meleeHit = gameObject.AddComponent<EnemyMeleeHit>();
+
         // 5. Trigger SphereCollider (chỉ cần khi dùng trigger để đánh)
         if (useTriggerForAttack) EnsureTriggerCollider();
     }
@@ -219,14 +244,14 @@ public class NavMeshEnemyAI : MonoBehaviour
         bool wasAttacking = currentState == AIState.Attack;
         float reach = attackReach + (wasAttacking ? attackExitMargin : 0f);
         bool inAttackRange = playerTarget != null && DistanceToPlayerSurface(GetAttackOrigin()) <= reach;
-        if (useTriggerForAttack && isPlayerInTrigger) inAttackRange = true;
 
-        // Đang chạy animation đánh thì "cam kết" ra hết đòn: đứng yên + quay mặt, không bị Chase kéo đi
-        bool attackAnimPlaying = IsPlayingAttackState();
+        // Theo dõi đòn đang ra: tính trúng trong cửa sổ animation, kết thúc đòn -> bắt đầu cooldown
+        UpdateAttackSwing();
 
         manualSpeed = 0f;
 
-        if ((inAttackRange || attackAnimPlaying) && playerTarget != null)
+        // Đang ra đòn thì "cam kết" đánh hết: đứng yên + quay mặt, không bị Chase kéo đi
+        if ((inAttackRange || attackInProgress) && playerTarget != null)
         {
             currentState = AIState.Attack;
             PerformAttack(inAttackRange);
@@ -529,18 +554,81 @@ public class NavMeshEnemyAI : MonoBehaviour
             FaceTarget(playerTarget.position, 12f);
         }
 
-        // Chỉ ra đòn mới khi: còn trong tầm, hết cooldown, animation đánh trước đã xong, và đang quay mặt về Player
+        // Chỉ ra đòn mới khi: đòn trước đã xong, hết cooldown (tính từ lúc đòn trước kết thúc),
+        // còn trong tầm và đang quay mặt về Player -> không spam animation
+        if (attackInProgress) return;
         if (!inRange) return;
         if (Time.time < nextAttackTime) return;
         if (IsPlayingAttackState()) return;
         if (!IsFacingPlayer()) return;
 
         PlayAttackAnimation();
+        attackInProgress = true;
+        hitDoneThisSwing = false;
+        attackStartTime = Time.time;
 
-        // Mỗi lần tấn công -> chạy FX (trừ khi FX do Animation Event đảm nhận)
+        // FX khi ra đòn (trừ khi FX do Animation Event đảm nhận)
         if (!useAnimationEvent) SpawnFx();
+    }
 
+    /// <summary>
+    /// Gọi mỗi frame: trong lúc animation đánh đang chạy thì tính trúng (cửa sổ normalizedTime dự phòng),
+    /// khi animation kết thúc thì đóng đòn và bắt đầu cooldown.
+    /// </summary>
+    private void UpdateAttackSwing()
+    {
+        if (!attackInProgress) return;
+
+        float elapsed = Time.time - attackStartTime;
+
+        // Không xác định được state tấn công (dùng trigger) -> dựa vào thời lượng dự phòng
+        if (animator == null || attackStateHash == 0)
+        {
+            if (!hitDoneThisSwing && elapsed >= fallbackAttackDuration * hitWindowStart) DoHit();
+            if (elapsed >= fallbackAttackDuration) EndAttackSwing();
+            return;
+        }
+
+        AnimatorStateInfo cur = animator.GetCurrentAnimatorStateInfo(attackLayer);
+        bool inAttackState = cur.shortNameHash == attackStateHash;
+        bool enteringAttackState = animator.IsInTransition(attackLayer)
+            && animator.GetNextAnimatorStateInfo(attackLayer).shortNameHash == attackStateHash;
+
+        if (inAttackState && !hitDoneThisSwing)
+        {
+            float t = cur.normalizedTime;
+            if (t >= hitWindowStart && t <= hitWindowEnd) DoHit();
+        }
+
+        // Animation đã chạy hết (state đã chuyển đi, hoặc clip đã chạy đủ 1 vòng) -> kết thúc đòn
+        bool finished = (!inAttackState && !enteringAttackState)
+            || (inAttackState && cur.normalizedTime >= 1f);
+
+        if (elapsed >= MinSwingTime && finished)
+        {
+            EndAttackSwing();
+        }
+    }
+
+    /// <summary>Kết thúc đòn đánh: cooldown bắt đầu tính từ lúc này.</summary>
+    private void EndAttackSwing()
+    {
+        attackInProgress = false;
         nextAttackTime = Time.time + attackCooldown;
+    }
+
+    /// <summary>Tính trúng cho đòn hiện tại (tối đa 1 lần mỗi đòn) tại Attack Point (mõm / tay).</summary>
+    private void DoHit()
+    {
+        if (IsDead || !attackInProgress || hitDoneThisSwing) return;
+        hitDoneThisSwing = true;
+        if (meleeHit != null) meleeHit.TryHitAt(GetAttackOrigin(), attackHitRadius);
+    }
+
+    /// <summary>Animation Event: đặt ở khung hình đòn đánh chạm mục tiêu.</summary>
+    public void DealHit()
+    {
+        DoHit();
     }
 
     private bool IsFacingPlayer()
@@ -606,9 +694,12 @@ public class NavMeshEnemyAI : MonoBehaviour
     /// <summary>
     /// Sinh FX tấn công. Được gọi tự động mỗi lần đánh,
     /// hoặc từ Animation Event tên "SpawnFx" nếu bật useAnimationEvent.
+    /// Event "SpawnFx" nằm đúng khung ra đòn nên cũng là thời điểm tính sát thương.
     /// </summary>
     public void SpawnFx()
     {
+        if (useAnimationEvent) DoHit();
+
         if (IsDead || fxPrefab == null) return;
 
         // Chống bắn trùng (event có thể được gọi 2 lần trong lúc crossfade giữa các clip)
@@ -683,8 +774,11 @@ public class NavMeshEnemyAI : MonoBehaviour
 
         if (HasParameter(SpeedHash)) animator.SetFloat(SpeedHash, 0f);
 
+        // Mỗi con quái dùng đúng animation tấn công riêng của nó (attackStateName); để trống thì dò danh sách mặc định
+        string[] attackNames = string.IsNullOrEmpty(attackStateName) ? AttackStateNames : new[] { attackStateName };
+
         int hash; int layer;
-        if (CrossFadeToFirstExistingState(AttackStateNames, 0.1f, out hash, out layer))
+        if (CrossFadeToFirstExistingState(attackNames, 0.1f, out hash, out layer))
         {
             // Đã vào thẳng state tấn công -> xóa trigger còn tồn đọng để không bắn thêm đòn thứ 2
             attackStateHash = hash;
@@ -695,7 +789,13 @@ public class NavMeshEnemyAI : MonoBehaviour
             return;
         }
 
-        // Không tìm thấy state theo tên -> dùng trigger như cũ
+        // Không tìm thấy state theo tên -> dùng trigger như cũ (thời lượng đòn = fallbackAttackDuration)
+        if (!warnedNoAttackState)
+        {
+            warnedNoAttackState = true;
+            Debug.LogWarning("[NavMeshEnemyAI] " + name + ": không tìm thấy state tấn công (" + string.Join(", ", attackNames) +
+                             ") trong Animator. Dùng Trigger + fallbackAttackDuration.", this);
+        }
         if (HasParameter(AttackTriggerHash)) animator.SetTrigger(AttackTriggerHash);
         if (HasParameter(MeleeTriggerHash)) animator.SetTrigger(MeleeTriggerHash);
         if (HasParameter(BiteTriggerHash)) animator.SetTrigger(BiteTriggerHash);
@@ -745,6 +845,8 @@ public class NavMeshEnemyAI : MonoBehaviour
         IsDead = true;
         currentState = AIState.Dead;
         attackStateHash = 0;
+        attackInProgress = false;
+        hitDoneThisSwing = true;
         touching.Clear();
 
         if (agent != null && agent.enabled)
@@ -890,10 +992,12 @@ public class NavMeshEnemyAI : MonoBehaviour
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(transform.position, chaseDistance);
 
-        // Tầm đánh: hình cầu quanh điểm tấn công (mỏ/móng) - Player chạm hình cầu này là bị đánh
+        // Tầm ra đòn (tím) và vùng trúng đòn lúc animation đánh (đỏ) quanh điểm tấn công (mõm / tay)
         Gizmos.color = Color.magenta;
         Vector3 ao = attackPoint != null ? attackPoint.position : transform.position + Vector3.up * hitOriginHeight;
         Gizmos.DrawWireSphere(ao, attackReach);
+        Gizmos.color = new Color(1f, 0.2f, 0.2f);
+        Gizmos.DrawWireSphere(ao, attackHitRadius);
 
         Gizmos.color = Color.green;
         Gizmos.DrawWireSphere(Application.isPlaying ? spawnPosition : transform.position, patrolRadius);

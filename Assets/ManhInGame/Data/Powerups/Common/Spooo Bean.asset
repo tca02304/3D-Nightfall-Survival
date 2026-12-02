@@ -15,12 +15,13 @@ MonoBehaviour:
   powerupCode: spooo_bean
   displayName: Spooo Bean
   icon: {fileID: 0}
+  worldVisualPrefab: {fileID: 1121091074427468860, guid: 3ec5a0aacdc39534aa5e31daa54f51a9, type: 3}
   rarity: 0
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Reduce hunger drain; diminishing returns, maximum reduction 50 percent."
+  description: Reduce hunger drain; diminishing returns, maximum reduction 50 percent.
   runtimeEffects:
   - stat: 17
     mode: 1

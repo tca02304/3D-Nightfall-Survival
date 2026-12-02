@@ -15,12 +15,13 @@ MonoBehaviour:
   powerupCode: enforcer
   displayName: Enforcer
   icon: {fileID: 0}
+  worldVisualPrefab: {fileID: 4512535783140535101, guid: 410ccd2e0d1b3e448b3d73741be2d5a3, type: 3}
   rarity: 4
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Gain damage bonus scaled by normalized movement speed."
+  description: Gain damage bonus scaled by normalized movement speed.
   runtimeEffects:
   - stat: 3
     mode: 1

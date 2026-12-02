@@ -15,12 +15,13 @@ MonoBehaviour:
   powerupCode: dumbbell
   displayName: Dumbbell
   icon: {fileID: 21300000, guid: 005473e7632545448bedec6cebbeb3d1, type: 3}
+  worldVisualPrefab: {fileID: 124280798829569928, guid: a4dbfda33a15fd140aee8b9f574e6f31, type: 3}
   rarity: 0
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Attack +10 percent per stack."
+  description: Attack +10 percent per stack.
   runtimeEffects:
   - stat: 3
     mode: 1

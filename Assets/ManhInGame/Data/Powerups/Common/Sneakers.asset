@@ -15,12 +15,13 @@ MonoBehaviour:
   powerupCode: sneakers
   displayName: Sneakers
   icon: {fileID: 21300000, guid: 6ec15115d06634642a2d88c4c4181fc3, type: 3}
-  rarity: 1
+  worldVisualPrefab: {fileID: 5927930942655266986, guid: e2117e6e024a94e4e8e47b09eb4965c8, type: 3}
+  rarity: 0
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Increase movement multiplier with diminishing returns."
+  description: Increase movement multiplier with diminishing returns.
   runtimeEffects:
   - stat: 5
     mode: 1

@@ -13,7 +13,7 @@ namespace Nightfall.Stats
             double total = 0d;
             foreach (RarityWeight entry in weights)
             {
-                if (float.IsNaN(entry.weight) || float.IsInfinity(entry.weight) || entry.weight < 0f)
+                if (!Enum.IsDefined(typeof(PowerupRarity), entry.rarity) || float.IsNaN(entry.weight) || float.IsInfinity(entry.weight) || entry.weight < 0f)
                     throw new ArgumentException("Invalid rarity weight.");
                 total += entry.weight;
             }
@@ -37,8 +37,8 @@ namespace Nightfall.Stats
             // Validate GDD tables before filtering capped or unavailable rewards.
             var seen = new HashSet<PowerupRarity>();
             double configuredTotal = 0d;
-            if (table.RarityWeights == null || table.RarityWeights.Length != 6)
-                throw new ArgumentException("Expected six rarity weights.");
+            if (table.RarityWeights == null || table.RarityWeights.Length != 3)
+                throw new ArgumentException("Expected three rarity weights. Run the migration menu.");
             foreach (var entry in table.RarityWeights)
             {
                 if (!Enum.IsDefined(typeof(PowerupRarity), entry.rarity) || !seen.Add(entry.rarity) ||

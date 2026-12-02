@@ -15,12 +15,13 @@ MonoBehaviour:
   powerupCode: orange_juice
   displayName: Orange Juice
   icon: {fileID: 21300000, guid: 8fbc3999177227f48b7b5c699bed647a, type: 3}
-  rarity: 1
+  worldVisualPrefab: {fileID: 6478163515316384244, guid: 3baf3d8eaae0cc84090e470ba05d2d8b, type: 3}
+  rarity: 0
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Increase attack speed with diminishing returns."
+  description: Increase attack speed with diminishing returns.
   runtimeEffects:
   - stat: 6
     mode: 1

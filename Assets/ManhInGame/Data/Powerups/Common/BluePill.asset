@@ -15,12 +15,13 @@ MonoBehaviour:
   powerupCode: blue_pill
   displayName: Blue Pill
   icon: {fileID: 21300000, guid: 59090aed20f9b7b4493b706a835dc6dc, type: 3}
+  worldVisualPrefab: {fileID: 4118067773601261623, guid: 61b8b559fd32bfc409b8824146c9657d, type: 3}
   rarity: 0
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "Maximum shield +10 per stack."
+  description: Maximum shield +10 per stack.
   runtimeEffects:
   - stat: 15
     mode: 0

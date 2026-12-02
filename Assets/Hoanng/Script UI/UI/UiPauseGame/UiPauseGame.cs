@@ -18,36 +18,11 @@ public class UiPauseGame : UiBase
         SetupButtonListeners();
     }
 
-    private void OnEnable()
-    {
-        SetupButtonListeners();
+    // Leave all pause and cursor state to UIManager.
+    private void OnEnable() => SetupButtonListeners();
 
-        // Đóng băng thời gian và mở con trỏ chuột
-        Time.timeScale = 0f;
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-    }
-
-    public override void Show()
-    {
-        base.Show();
-        Time.timeScale = 0f;
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-    }
-
-    private void Update()
-    {
-        // Khi bảng Pause đang hiển thị, luôn đảm bảo con trỏ chuột không bị bất kỳ script nào khác khóa lại
-        if (Cursor.lockState != CursorLockMode.None)
-        {
-            Cursor.lockState = CursorLockMode.None;
-        }
-        if (!Cursor.visible)
-        {
-            Cursor.visible = true;
-        }
-    }
+    // The panel only controls its own visibility; UIManager pauses gameplay.
+    public override void Show() => base.Show();
 
     private void SetupButtonListeners()
     {
@@ -89,21 +64,8 @@ public class UiPauseGame : UiBase
     /// </summary>
     public void ResumeGame()
     {
-        Hide();
-        Time.timeScale = 1f;
-
-        // Nếu đang trong scene gameplay thì khóa lại con trỏ chuột để người chơi điều khiển góc nhìn
-        string currentScene = SceneManager.GetActiveScene().name;
-        if (currentScene == "GamePlay")
-        {
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
-        }
-        else
-        {
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-        }
+        if (UIManager.Instance != null) UIManager.Instance.HidePauseMenu();
+        else { Hide(); Time.timeScale = 1f; }
     }
 
     /// <summary>
@@ -133,19 +95,7 @@ public class UiPauseGame : UiBase
     /// </summary>
     public void ReturnToMenu()
     {
-        Time.timeScale = 1f;
-
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-
-        Hide();
-
-        if (UIManager.Instance != null)
-        {
-            if (UIManager.Instance.uiGameOver != null) UIManager.Instance.uiGameOver.Hide();
-            if (UIManager.Instance.uiSetting != null) UIManager.Instance.uiSetting.Hide();
-        }
-
-        SceneManager.LoadScene(string.IsNullOrEmpty(homeSceneName) ? "Home" : homeSceneName);
+        if (UIManager.Instance != null) GameEvents.OnReturnToMainMenu?.Invoke();
+        else { Time.timeScale = 1f; SceneManager.LoadScene(string.IsNullOrEmpty(homeSceneName) ? "Home" : homeSceneName); }
     }
 }

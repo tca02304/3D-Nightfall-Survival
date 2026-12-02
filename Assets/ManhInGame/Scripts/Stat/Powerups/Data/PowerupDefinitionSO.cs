@@ -11,6 +11,8 @@ namespace Nightfall.Stats
         [SerializeField] private string powerupCode;
         [SerializeField] private string displayName;
         [SerializeField] private Sprite icon;
+        [Header("3D pickup visual (mesh-only prefab)")]
+        [SerializeField] private GameObject worldVisualPrefab;
         [SerializeField] private PowerupRarity rarity;
         [SerializeField, Min(0f)] private float dropWeight = 100f;
         [SerializeField, Min(1)] private int maxStacks = 20;
@@ -24,6 +26,7 @@ namespace Nightfall.Stats
         public PowerupEffectRule[] RuntimeEffects => runtimeEffects ?? Array.Empty<PowerupEffectRule>();
         public string DisplayName => displayName;
         public Sprite Icon => icon;
+        public GameObject WorldVisualPrefab => worldVisualPrefab;
         public PowerupRarity Rarity => rarity;
         public float DropWeight => dropWeight;
         public int MaxStacks => maxStacks;

@@ -15,12 +15,14 @@ MonoBehaviour:
   powerupCode: juice
   displayName: Juice
   icon: {fileID: 0}
-  rarity: 3
+  worldVisualPrefab: {fileID: 3825281504144332162, guid: cbdbfd169a005244d9cb81f355bc9141, type: 3}
+  rarity: 2
   dropWeight: 100
   maxStacks: 999
   effectKind: 0
   modifiersPerStack: []
-  description: "After a real critical hit, refresh an attack speed buff lasting five seconds."
+  description: After a real critical hit, refresh an attack speed buff lasting five
+    seconds.
   runtimeEffects:
   - stat: 6
     mode: 1

@@ -13,6 +13,9 @@ namespace Nightfall.Stats
         [SerializeField] private bool requireLockedCursor = true;
         [SerializeField] private bool autoSwingWhileHeld = true;
 
+        [Header("Combat animation synchronization")]
+        [SerializeField] private bool syncWithAcceptedAttack = true;
+        [SerializeField] private DucThanh.PlayerController combatController;
         [Header("Swing Motion")]
         [SerializeField, Min(0.05f)] private float swingDuration = 0.28f;
         [SerializeField] private Vector3 swingEuler = new Vector3(55f, -15f, 25f);
@@ -23,6 +26,28 @@ namespace Nightfall.Stats
         private Quaternion restingRotation;
         private float elapsed;
         private bool swinging;
+
+        private DucThanh.PlayerController subscribedController;
+
+        private void OnEnable()
+        {
+            if (combatController == null) combatController = GetComponentInParent<DucThanh.PlayerController>();
+            if (syncWithAcceptedAttack && combatController != null)
+            {
+                subscribedController = combatController;
+                subscribedController.OnAttack += OnAcceptedAttack;
+            }
+        }
+
+        private void OnAcceptedAttack()
+        {
+            BindTarget();
+            if (target == null || !HasVisibleItem()) return;
+            if (requireLockedCursor && Cursor.lockState != CursorLockMode.Locked) return;
+            RestorePose();
+            elapsed = 0f;
+            swinging = true;
+        }
 
         // Capture the socket's untouched pose after it becomes available.
         private void BindTarget()
@@ -55,6 +80,8 @@ namespace Nightfall.Stats
             if (requireLockedCursor && Cursor.lockState != CursorLockMode.Locked)
                 return;
 
+            if (subscribedController != null) return;
+            // Legacy input fallback when no combat controller is assigned.
             bool pressed = Input.GetMouseButtonDown(0);
             bool held = autoSwingWhileHeld && Input.GetMouseButton(0);
             if (!swinging && (pressed || held) && HasVisibleItem())
@@ -108,6 +135,8 @@ namespace Nightfall.Stats
         // Avoid leaving the held socket rotated when the component is disabled.
         private void OnDisable()
         {
+            if (subscribedController != null) subscribedController.OnAttack -= OnAcceptedAttack;
+            subscribedController = null;
             RestorePose();
             swinging = false;
             elapsed = 0f;

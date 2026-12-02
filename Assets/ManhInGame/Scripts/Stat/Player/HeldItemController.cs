@@ -34,6 +34,16 @@ namespace Nightfall.Stats
         [SerializeField] private Vector3 axeEuler = new Vector3(0f, -40f, -30f);
         [SerializeField] private Vector3 pickaxeEuler = new Vector3(0f, -45f, -25f);
         [SerializeField] private Vector3 swordEuler = new Vector3(5f, 25f, -20f);
+        [Header("Third-person hand model (animated by Player Animator)")]
+        [SerializeField] private bool showWorldModel = true;
+        [SerializeField] private Transform worldHandSocket;
+        [SerializeField] private string worldModelLayerName = "PlayerHeldItem";
+        [SerializeField, Min(.01f)] private float worldDefaultSize = .65f;
+        [SerializeField] private Vector3 worldDefaultEuler = Vector3.zero;
+        [SerializeField] private Vector3 worldDefaultOffset = Vector3.zero;
+        [SerializeField] private HeldItemPose[] worldPoses = Array.Empty<HeldItemPose>();
+        private GameObject worldVisual;
+        private ItemDatabase visualDatabase;
         private HotbarManager bound;
         private GameObject visual;
         private Transform autoSocket;
@@ -54,7 +64,8 @@ namespace Nightfall.Stats
         {
             if (bound != HotbarManager.Instance) Bind();
             if (bound != null && !ReferenceEquals(displayedItem, bound.GetSelectedItem())) Refresh();
-            if (handSocket == null && autoSocket == null && displayedItem != null && showVisual && TryGetSocket() != null) RebuildVisual();
+            if (displayedItem != null && visualDatabase != ItemDatabase.Instance && ItemDatabase.Instance != null) RebuildVisual();
+            if (handSocket == null && autoSocket == null && displayedItem != null && showVisual && renderForLocalPlayer && TryGetSocket() != null) RebuildVisual();
         }
 
         // Bind exactly once to the existing selection and inventory-change event.
@@ -74,6 +85,8 @@ namespace Nightfall.Stats
             bound = null; displayedItem = null;
             if (stats != null) stats.SetHeldItem(null);
             ClearVisual();
+            ClearWorldVisual();
+            visualDatabase = null;
         }
 
         // Release an automatically created socket; an assigned teammate socket is never destroyed.
@@ -100,7 +113,7 @@ namespace Nightfall.Stats
             if (renderForLocalPlayer == enabled) return;
             renderForLocalPlayer = enabled;
             if (!enabled) ClearVisual();
-            else RebuildVisual();
+            else RebuildFirstPersonVisual();
         }
 
         // Hide or show only the mesh; the held item remains selected when the inventory UI opens.
@@ -108,7 +121,7 @@ namespace Nightfall.Stats
         {
             showVisual = visible;
             if (visual != null) visual.SetActive(visible);
-            else if (visible) RebuildVisual();
+            else if (visible) RebuildFirstPersonVisual();
         }
 
         // Prefer an explicitly assigned hand grip; use the player's Camera for a first-person fallback.
@@ -132,6 +145,13 @@ namespace Nightfall.Stats
 
         // Build pure render geometry; never instantiate WorldItem logic, physics, pickup, or enemy scripts into the hand.
         private void RebuildVisual()
+        {
+            visualDatabase = ItemDatabase.Instance;
+            RebuildFirstPersonVisual();
+            RebuildWorldVisual();
+        }
+
+        private void RebuildFirstPersonVisual()
         {
             ClearVisual();
             if (!renderForLocalPlayer || !showVisual || displayedItem == null || ItemDatabase.Instance == null) return;
@@ -162,6 +182,72 @@ namespace Nightfall.Stats
             { size = Mathf.Max(.01f, pose.size); offset = pose.localPosition; euler = pose.localEuler; break; }
             FitSize(content.transform, size, centerWorldPrefabGeometry && definition.HeldVisualPrefab == null);
             visual.transform.localPosition = offset; visual.transform.localRotation = Quaternion.Euler(euler);
+        }
+
+        // One selected item, two independent presentations. The hand bone supplies world animation.
+        private void RebuildWorldVisual()
+        {
+            ClearWorldVisual();
+            if (!showWorldModel || displayedItem == null || ItemDatabase.Instance == null) return;
+            if (worldHandSocket == null)
+            {
+                Debug.LogWarning("[HeldItemController] Assign World Hand Socket under the animated right hand.", this);
+                return;
+            }
+            if (worldHandSocket == handSocket || (handSocket != null && worldHandSocket.IsChildOf(handSocket)))
+            {
+                Debug.LogError("[HeldItemController] World Hand Socket must not be the camera socket.", this);
+                return;
+            }
+            int layer = LayerMask.NameToLayer(worldModelLayerName);
+            if (layer < 0 || layer == LayerMask.NameToLayer(viewModelLayerName))
+            {
+                Debug.LogError("[HeldItemController] Create a separate PlayerHeldItem layer for the world model.", this);
+                return;
+            }
+            var definition = ItemDatabase.Instance.GetDefinitionById(displayedItem.id);
+            if (definition == null) return;
+            Transform source = definition.HeldVisualPrefab != null ? definition.HeldVisualPrefab.transform :
+                definition.WorldPrefab != null ? definition.WorldPrefab.transform : null;
+            if (source == null) return; // no new fallback model for Black Shard or other missing assets
+            worldVisual = new GameObject("WorldHeld_" + definition.ItemCode);
+            worldVisual.layer = layer;
+            worldVisual.transform.SetParent(worldHandSocket, false);
+            var content = new GameObject("Visual");
+            content.layer = layer;
+            content.transform.SetParent(worldVisual.transform, false);
+            if (CopyRenderTree(source, content.transform, true, layer) == 0)
+            {
+                ClearWorldVisual();
+                return;
+            }
+            float size = worldDefaultSize;
+            Vector3 offset = worldDefaultOffset;
+            Vector3 euler = worldDefaultEuler;
+            foreach (var pose in worldPoses)
+                if (pose.itemCode == definition.ItemCode)
+                {
+                    size = Mathf.Max(.01f, pose.size);
+                    offset = pose.localPosition;
+                    euler = pose.localEuler;
+                    break;
+                }
+            // Grip orientation and scale are independent of the camera viewmodel.
+            worldVisual.transform.localRotation = Quaternion.Euler(euler);
+            FitSize(content.transform, size, centerWorldPrefabGeometry && definition.HeldVisualPrefab == null);
+            worldVisual.transform.localPosition = offset;
+            foreach (var renderer in worldVisual.GetComponentsInChildren<MeshRenderer>())
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+        }
+
+        private void ClearWorldVisual()
+        {
+            if (worldVisual != null)
+            {
+                worldVisual.SetActive(false);
+                Destroy(worldVisual);
+                worldVisual = null;
+            }
         }
 
         // Pick a reasonable class pose before applying any exact per-item pose override.

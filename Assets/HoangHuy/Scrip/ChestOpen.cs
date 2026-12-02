@@ -1,12 +1,8 @@
-﻿using System.Collections.Generic;
+﻿using System.Collections;
+using Nightfall.Stats;
 using UnityEngine;
 
-public enum ItemRarity
-{
-    Common,   // Đồ phổ biến
-    Rare,     // Đồ hiếm
-    Epic      // Đồ cực hiếm
-}
+public enum ItemRarity { Common, Rare, Epic }
 
 [System.Serializable]
 public class RewardItem
@@ -14,158 +10,114 @@ public class RewardItem
     public string itemName;
     public GameObject itemPrefab;
     public ItemRarity rarity;
-
-    [Range(0f, 100f)]
-    public float dropRate = 50f;
+    [Range(0f, 100f)] public float dropRate = 50f;
 }
 
+[DisallowMultipleComponent]
 public class ChestOpen : MonoBehaviour
 {
-    [Header("Cấu hình tương tác")]
-    public float interactDistance = 3.5f;
-    public bool isOpen = false;
-
-    [Header("Animator của Rương")]
-    private Animator anim;
-
-    [Header("Điểm gắn vật phẩm (Nắp rương)")]
-    [Tooltip("Kéo đối tượng nắp rương vào đây để vật phẩm bay lên cùng nắp")]
+    [Header("Legacy fields - preserved for existing chest prefabs")]
+    public float interactDistance = 3f;
+    public bool isOpen;
     public Transform lidTransform;
-    [Tooltip("Nếu bật, vật phẩm sẽ tách khỏi nắp rương sau khi sinh để không mất khi rương ẩn/thu hồi")]
-    public bool detachRewardAfterSpawn = true;
-
-    [Header("Danh sách phần thưởng")]
     public RewardItem[] possibleRewards;
 
-    private readonly List<GameObject> spawnedRewards = new List<GameObject>();
-    private Transform cachedPlayer;
+    [Header("Chest opening animation")]
+    [SerializeField] private Animator anim;
+    [SerializeField] private string openTrigger = "Use";
+    [SerializeField] private bool useProceduralLidWhenNoAnimator = true;
+    [SerializeField] private bool forceProceduralLid;
+    [SerializeField] private Vector3 lidOpenEuler = new Vector3(-100f, 0f, 0f);
+    [SerializeField, Min(0.05f)] private float lidAnimationSeconds = 0.55f;
 
+    private ChestPowerupReward boundReward;
+    private Coroutine lidRoutine;
+
+    // Locate the original chest animator without changing serialized legacy references.
     private void Awake()
     {
-        anim = GetComponentInChildren<Animator>();
-        if (anim == null)
-        {
-            anim = GetComponent<Animator>();
-        }
+        if (anim == null) anim = GetComponentInChildren<Animator>(true);
+        if (anim == null) anim = GetComponent<Animator>();
     }
 
+    // Connect a preconfigured reward on a prefab that was placed directly in the scene.
     private void OnEnable()
     {
-        ResetChestState();
+        if (boundReward == null) BindReward(GetComponentInParent<ChestPowerupReward>());
+        if (boundReward == null) BindReward(GetComponentInChildren<ChestPowerupReward>(true));
     }
 
-    public void ResetChestState()
+    // Connect rewards added by ChestManager at runtime.
+    private void Start()
     {
-        isOpen = false;
-
-        if (anim != null)
-        {
-            anim.Rebind();
-            anim.Update(0f);
-        }
+        if (boundReward == null) BindReward(GetComponentInParent<ChestPowerupReward>());
+        if (boundReward == null) BindReward(GetComponentInChildren<ChestPowerupReward>(true));
     }
 
-    private Transform GetPlayerTransform()
+    // Unsubscribe safely when an object is disabled or recycled.
+    private void OnDisable()
     {
-        if (cachedPlayer != null && cachedPlayer.gameObject.activeInHierarchy)
-        {
-            return cachedPlayer;
-        }
-
-        GameObject found = GameObject.FindGameObjectWithTag("Player");
-        if (found != null)
-        {
-            cachedPlayer = found.transform;
-            return cachedPlayer;
-        }
-
-        return null;
+        BindReward(null);
+        if (lidRoutine != null) { StopCoroutine(lidRoutine); lidRoutine = null; }
     }
 
-    private void Update()
+    // Subscribe exactly once to the ManhInGame chest reward event.
+    public void BindReward(ChestPowerupReward reward)
+    {
+        if (boundReward == reward) return;
+        if (boundReward != null) boundReward.Opened -= OnRewardOpened;
+        boundReward = reward;
+        if (boundReward != null)
+        {
+            boundReward.Opened += OnRewardOpened;
+            isOpen = boundReward.IsOpened;
+        }
+    }
+
+    // Animate the chest once, only after gold and reward validation succeed.
+    private void OnRewardOpened(PowerupDefinitionSO definition)
     {
         if (isOpen) return;
-
-        if (Input.GetKeyDown(KeyCode.E))
-        {
-            Transform player = GetPlayerTransform();
-            if (player != null && Vector3.Distance(transform.position, player.position) <= interactDistance)
-            {
-                OpenChest();
-            }
-        }
-    }
-
-    private void OpenChest()
-    {
         isOpen = true;
-        Debug.Log("Rương đã mở bằng phím E!");
 
-        // 1. Chạy Animator mở rương
-        if (anim != null)
+        bool triggered = false;
+        if (!forceProceduralLid && anim != null && anim.runtimeAnimatorController != null)
         {
-            anim.SetTrigger("Use");
-        }
-
-        // 2. Random và sinh ra ĐÚNG 1 phần thưởng duy nhất
-        GameObject rewardToSpawn = GetRandomReward();
-        if (rewardToSpawn != null)
-        {
-            GameObject spawnedItem;
-            if (lidTransform != null)
+            foreach (AnimatorControllerParameter parameter in anim.parameters)
             {
-                spawnedItem = Instantiate(rewardToSpawn, lidTransform);
-                spawnedItem.transform.localPosition = new Vector3(0f, 0.5f, 0f);
-                spawnedItem.transform.localRotation = Quaternion.identity;
-
-                if (detachRewardAfterSpawn)
+                if (parameter.name == openTrigger && parameter.type == AnimatorControllerParameterType.Trigger)
                 {
-                    spawnedItem.transform.SetParent(null, true);
+                    anim.SetTrigger(openTrigger);
+                    triggered = true;
+                    break;
                 }
             }
-            else
-            {
-                Vector3 spawnPos = transform.position + new Vector3(0f, 1.5f, 0f);
-                spawnedItem = Instantiate(rewardToSpawn, spawnPos, Quaternion.identity);
-            }
-
-            if (spawnedItem != null)
-            {
-                spawnedRewards.Add(spawnedItem);
-            }
-
-            Debug.Log("✨ Đã rơi ra đúng 1 vật phẩm từ rương!");
         }
+
+        if (!triggered && (forceProceduralLid || useProceduralLidWhenNoAnimator))
+        {
+            if (lidTransform != null) lidRoutine = StartCoroutine(AnimateLid());
+            else Debug.LogWarning("[ChestOpen] Missing Lid Transform; assign it or configure an Animator trigger 'Use'.", this);
+        }
+        else if (!triggered)
+            Debug.LogWarning("[ChestOpen] Animator controller or trigger 'Use' is missing.", this);
     }
 
-    private GameObject GetRandomReward()
+    // Rotate the lid around its prefab hinge without moving the chest body.
+    private IEnumerator AnimateLid()
     {
-        if (possibleRewards == null || possibleRewards.Length == 0) return null;
-
-        float totalWeight = 0f;
-        foreach (var reward in possibleRewards)
+        Quaternion original = lidTransform.localRotation;
+        Quaternion target = original * Quaternion.Euler(lidOpenEuler);
+        float time = 0f;
+        while (time < lidAnimationSeconds)
         {
-            totalWeight += Mathf.Max(0f, reward.dropRate);
+            time += Time.deltaTime;
+            float t = Mathf.Clamp01(time / lidAnimationSeconds);
+            t = t * t * (3f - 2f * t);
+            lidTransform.localRotation = Quaternion.Slerp(original, target, t);
+            yield return null;
         }
-
-        if (totalWeight <= 0f)
-        {
-            return possibleRewards[0].itemPrefab;
-        }
-
-        float randomValue = Random.Range(0f, totalWeight);
-        float currentSum = 0f;
-
-        foreach (var reward in possibleRewards)
-        {
-            currentSum += Mathf.Max(0f, reward.dropRate);
-            if (randomValue <= currentSum)
-            {
-                Debug.Log($"🎉 Random trúng đồ loại [{reward.rarity}]: {reward.itemName}");
-                return reward.itemPrefab;
-            }
-        }
-
-        return possibleRewards[0].itemPrefab;
+        lidTransform.localRotation = target;
+        lidRoutine = null;
     }
 }

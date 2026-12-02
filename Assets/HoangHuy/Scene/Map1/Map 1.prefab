@@ -1,74 +1,5 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &1134388958226948347
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4142991053450524160}
-  - component: {fileID: 6813675201814578092}
-  m_Layer: 0
-  m_Name: ChestManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4142991053450524160
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1134388958226948347}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -292.23486, y: 29.714645, z: 266.86987}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 4100277766448275394}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &6813675201814578092
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1134388958226948347}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dc90d420818c7a74ab30993156b717c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  terrain: {fileID: 8261707235469248520}
-  centerPoint: {fileID: 4142991053450524160}
-  spawnRadius: 488.1
-  groundLayers:
-    serializedVersion: 2
-    m_Bits: 8
-  obstacleLayers:
-    serializedVersion: 2
-    m_Bits: 64
-  checkOverlapRadius: 2
-  spawnOffsetY: 0.3
-  chestBeginningPrefab: {fileID: 1709254077376921, guid: 37762ff6a7441044c8542601ce25387d, type: 3}
-  countBeginning: 40
-  chestFreePrefab: {fileID: 4069082287224826612, guid: 7071a5672db581441a1e80e48cfea4f3, type: 3}
-  countFree: 10
-  chestGoldPrefab: {fileID: 316592635741254761, guid: 7b60b514aa45eb44693054cac24724e7, type: 3}
-  countGold: 20
-  chestMediumPrefab: {fileID: 8317799187935064827, guid: 8e7dd5005b058b7489bc2680c3cbc262, type: 3}
-  countMedium: 25
-  player: {fileID: 0}
-  playerTag: Player
-  visibleSpawnRadius: 35
-  visibleDespawnRadius: 45
-  checkInterval: 0.25
-  prewarmPerType: 4
 --- !u!1 &1349149682404563308
 GameObject:
   m_ObjectHideFlags: 0
@@ -355,12 +286,6 @@ MonoBehaviour:
   - oreName: Obanium
     orePrefab: {fileID: 7665964216826654402, guid: 111a8f330f6c80f4e9b58421631d3858, type: 3}
     spawnCount: 25
-  player: {fileID: 0}
-  playerTag: Player
-  visibleSpawnRadius: 35
-  visibleDespawnRadius: 45
-  checkInterval: 0.25
-  prewarmPerType: 4
 --- !u!1 &3421500832876803380
 GameObject:
   m_ObjectHideFlags: 0
@@ -949,6 +874,7 @@ Transform:
   - {fileID: 2358527283802251915}
   - {fileID: 995967623059124789}
   - {fileID: 1602286626708604547}
+  - {fileID: 752105224243848102}
   m_Father: {fileID: 4100277766448275394}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8614892474797067153
@@ -1076,7 +1002,6 @@ Transform:
   - {fileID: 383208218709846190}
   - {fileID: 747830769961933439}
   - {fileID: 426099216185557625}
-  - {fileID: 4142991053450524160}
   - {fileID: 8894883833914807257}
   - {fileID: 2611317865533537672}
   - {fileID: 9127727318261194185}
@@ -1353,6 +1278,72 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 4319736411339349761, guid: 5edc87c740f1d7847a416c5b53d2f557, type: 3}
   m_PrefabInstance: {fileID: 3900304364686372148}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &4549317026004652454
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 9127727318261194185}
+    m_Modifications:
+    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -6.551697
+      objectReference: {fileID: 0}
+    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -5.9682693
+      objectReference: {fileID: 0}
+    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 20.468994
+      objectReference: {fileID: 0}
+    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6448793885165370054, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
+      propertyPath: m_Name
+      value: Campfire
+      objectReference: {fileID: 0}
+    - target: {fileID: 6448793885165370054, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
+--- !u!4 &752105224243848102 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3842247833610744320, guid: 3f37d9a84debdfb49b1c2840b0d3c169, type: 3}
+  m_PrefabInstance: {fileID: 4549317026004652454}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &5262801167110444501
 PrefabInstance:
