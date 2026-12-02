@@ -131,7 +131,7 @@ public class MobHealthBar : MonoBehaviour
         }
 
         // Tắt AI và Animator
-        var navAI = GetComponent<NavMeshEnemyAI>();
+        var navAI = GetComponent<NavMeshGoblinAI>();
         if (navAI != null) navAI.enabled = false;
 
         var gAI = GetComponent<GoblinAI>();

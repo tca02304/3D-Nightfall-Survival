@@ -540,7 +540,7 @@ public class NavMeshGoblinAI : MonoBehaviour
         Terrain terrain = GetTerrainAt(p);
         if (terrain != null)
         {
-            TerrainData td = terrain.terrainData;
+            UnityEngine.TerrainData td = terrain.terrainData; // <-- Sửa dòng này
             Vector3 local = p - terrain.transform.position;
             float nx = Mathf.Clamp01(local.x / td.size.x);
             float nz = Mathf.Clamp01(local.z / td.size.z);
@@ -548,6 +548,7 @@ public class NavMeshGoblinAI : MonoBehaviour
             groundY = terrain.SampleHeight(p) + terrain.transform.position.y;
             return true;
         }
+        // ... phần code phía dưới giữ nguyên
 
         // Không có Terrain -> Raycast xuống mặt đất (bỏ qua collider của chính quái)
         RaycastHit[] hits = Physics.RaycastAll(p + Vector3.up * 2f, Vector3.down, 6f, groundMask, QueryTriggerInteraction.Ignore);
