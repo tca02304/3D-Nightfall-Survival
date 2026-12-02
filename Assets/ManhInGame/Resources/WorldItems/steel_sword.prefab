@@ -11,9 +11,9 @@ GameObject:
   - component: {fileID: 7848949813134279758}
   - component: {fileID: 3698878184572807738}
   - component: {fileID: 476316205122784569}
-  - component: {fileID: 5134429739814321499}
   - component: {fileID: -330777440964907094}
   - component: {fileID: 5984582325165033426}
+  - component: {fileID: 2179338055923758826}
   m_Layer: 0
   m_Name: steel_sword
   m_TagString: Weapon
@@ -90,27 +90,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &5134429739814321499
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5936827144239716797}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.08153474, y: 0.2119934, z: 1.9608054}
-  m_Center: {x: 0, y: 0.0026257932, z: 0.63367593}
 --- !u!54 &-330777440964907094
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -152,8 +131,31 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: 0
   amount: 1
-  pickupDelay: 0.5
+  pickupRadius: 1.2
+  ownerPickupCooldown: 0.65
   retryInterval: 0.35
+--- !u!64 &2179338055923758826
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5936827144239716797}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: 55001a3e5db69ef4bb7e9be47dc8819e, type: 2}
 --- !u!1 &6454915651459774759
 GameObject:
   m_ObjectHideFlags: 0
@@ -201,9 +203,9 @@ SphereCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 0.9
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Radius: 1.1282752
+  m_Center: {x: 0, y: 0, z: -0.06027627}

@@ -29,6 +29,10 @@ public sealed class ItemDefinitionSO : ScriptableObject
     [SerializeField] private WorldItem worldPrefab;
     [SerializeField] private GameObject heldVisualPrefab;
 
+    [Header("Equipment (armor only)")]
+    [SerializeField] private ArmorPieceData armor;
+    public ArmorPieceData Armor => armor;
+
     public int ItemId => itemId;
     public string ItemCode => itemCode;
     public string DisplayName => displayName;

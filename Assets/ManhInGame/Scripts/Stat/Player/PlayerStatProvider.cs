@@ -25,7 +25,8 @@ namespace Nightfall.Stats
     public sealed class PlayerStatProvider : MonoBehaviour
     {
         [SerializeField] private PowerupCatalogSO catalog;
-        [SerializeField] private List<BaseStatEntry> baseStats = new List<BaseStatEntry>
+        [SerializeField]
+        private List<BaseStatEntry> baseStats = new List<BaseStatEntry>
         {
             new BaseStatEntry(StatType.MaxHealth,100f), new BaseStatEntry(StatType.MaxStamina,100f),
             new BaseStatEntry(StatType.MaxHunger,100f), new BaseStatEntry(StatType.Attack,10f),
@@ -49,7 +50,7 @@ namespace Nightfall.Stats
         // Initialize only data state; never replace the existing Player controller or health component.
         private void Awake()
         {
-            if (catalog == null) Debug.LogError("[PlayerStatProvider] Assign the migrated PowerupCatalog.",this);
+            if (catalog == null) Debug.LogError("[PlayerStatProvider] Assign the migrated PowerupCatalog.", this);
             else { runtime = new PowerupRuntime(catalog); runtime.Changed += NotifyChanged; }
             buffs.Changed += NotifyChanged;
         }
@@ -75,8 +76,12 @@ namespace Nightfall.Stats
             {
                 case StatType.MaxHealth: case StatType.MaxStamina: case StatType.MaxHunger: return 100f;
                 case StatType.Attack: return 10f;
-                case StatType.MoveSpeed: case StatType.AttackSpeed: case StatType.LootMultiplier:
-                case StatType.JumpPower: case StatType.StaminaCostMultiplier: case StatType.HungerDrainMultiplier:
+                case StatType.MoveSpeed:
+                case StatType.AttackSpeed:
+                case StatType.LootMultiplier:
+                case StatType.JumpPower:
+                case StatType.StaminaCostMultiplier:
+                case StatType.HungerDrainMultiplier:
                 case StatType.ResourceDamageMultiplier: return 1f;
                 case StatType.CriticalChance: return .05f;
                 case StatType.CriticalDamage: case StatType.AttackRange: return 1.5f;
@@ -87,7 +92,7 @@ namespace Nightfall.Stats
         // Replace the held-item reference instead of cumulatively applying its stats.
         public void SetHeldItem(ItemData item)
         {
-            if (ReferenceEquals(heldItem,item)) return;
+            if (ReferenceEquals(heldItem, item)) return;
             heldItem = item;
             NotifyChanged();
         }
@@ -102,134 +107,137 @@ namespace Nightfall.Stats
         // Supply live HP ratio, normalized movement and falling state from the existing Player systems.
         public void SetCombatContext(float currentHealth, float maxHealth, float normalizedMovement, bool isFalling)
         {
-            float h = maxHealth > 0f ? Mathf.Clamp01(currentHealth/maxHealth) : 1f;
+            float h = maxHealth > 0f ? Mathf.Clamp01(currentHealth / maxHealth) : 1f;
             float m = Mathf.Clamp01(normalizedMovement);
-            if (Mathf.Approximately(h,health01) && Mathf.Approximately(m,movement01) && falling==isFalling) return;
-            health01=h; movement01=m; falling=isFalling; NotifyChanged();
+            if (Mathf.Approximately(h, health01) && Mathf.Approximately(m, movement01) && falling == isFalling) return;
+            health01 = h; movement01 = m; falling = isFalling; NotifyChanged();
         }
 
         // Derive held-item modifiers from valid catalog metadata, ignoring unused serialized stat objects.
         private IEnumerable<StatModifier> GetHeldModifiers()
         {
-            if (ItemGameplayRules.GetKind(heldItem)==GameplayItemKind.Weapon && heldItem.weaponStat!=null)
+            if (ItemGameplayRules.GetKind(heldItem) == GameplayItemKind.Weapon && heldItem.weaponStat != null)
             {
-                var w=heldItem.weaponStat;
-                yield return new StatModifier(StatType.Attack,StatModifierMode.Flat,Mathf.Max(0,w.damage));
-                if (w.attackSpeed>0f) yield return new StatModifier(StatType.AttackSpeed,StatModifierMode.MultiplicativePercent,w.attackSpeed-1f);
-                if (w.attackRange>0f) yield return new StatModifier(StatType.AttackRange,StatModifierMode.Flat,w.attackRange-GetBase(StatType.AttackRange));
-                if (w.criticalChance>0f) yield return new StatModifier(StatType.CriticalChance,StatModifierMode.Flat,w.criticalChance-GetBase(StatType.CriticalChance));
+                var w = heldItem.weaponStat;
+                yield return new StatModifier(StatType.Attack, StatModifierMode.Flat, Mathf.Max(0, w.damage));
+                if (w.attackSpeed > 0f) yield return new StatModifier(StatType.AttackSpeed, StatModifierMode.MultiplicativePercent, w.attackSpeed - 1f);
+                if (w.attackRange > 0f) yield return new StatModifier(StatType.AttackRange, StatModifierMode.Flat, w.attackRange - GetBase(StatType.AttackRange));
+                if (w.criticalChance > 0f) yield return new StatModifier(StatType.CriticalChance, StatModifierMode.Flat, w.criticalChance - GetBase(StatType.CriticalChance));
             }
-            else if (ItemGameplayRules.GetKind(heldItem)==GameplayItemKind.Tool && heldItem.toolStat!=null)
+            else if (ItemGameplayRules.GetKind(heldItem) == GameplayItemKind.Tool && heldItem.toolStat != null)
             {
-                var t=heldItem.toolStat;
-                yield return new StatModifier(StatType.MiningPower,StatModifierMode.Flat,Mathf.Max(0,t.toolPower));
-                yield return new StatModifier(StatType.Attack,StatModifierMode.Flat,Mathf.Max(0,t.toolPower)*.1f);
-                if (t.actionSpeed>0f) yield return new StatModifier(StatType.AttackSpeed,StatModifierMode.MultiplicativePercent,t.actionSpeed-1f);
+                var t = heldItem.toolStat;
+                yield return new StatModifier(StatType.MiningPower, StatModifierMode.Flat, Mathf.Max(0, t.toolPower));
+                yield return new StatModifier(StatType.Attack, StatModifierMode.Flat, Mathf.Max(0, t.toolPower) * .1f);
+                if (t.actionSpeed > 0f) yield return new StatModifier(StatType.AttackSpeed, StatModifierMode.MultiplicativePercent, t.actionSpeed - 1f);
             }
         }
 
         // Recalculate the final stat from base, held item, equipment, powerups and active timed buffs.
-        public float GetStat(StatType stat, IEnumerable<StatModifier> equipment=null, IEnumerable<StatModifier> temporaryBuffs=null)
+        public float GetStat(StatType stat, IEnumerable<StatModifier> equipment = null, IEnumerable<StatModifier> temporaryBuffs = null)
         {
-            var modifiers=new List<StatModifier>(equipmentModifiers);
+            var modifiers = new List<StatModifier>(equipmentModifiers);
             modifiers.AddRange(GetHeldModifiers());
-            if (equipment!=null) modifiers.AddRange(equipment);
-            if (temporaryBuffs!=null) modifiers.AddRange(temporaryBuffs);
-            if (runtime!=null) modifiers.AddRange(runtime.GetStatModifiers(health01,movement01,falling));
+            if (equipment != null) modifiers.AddRange(equipment);
+            if (temporaryBuffs != null) modifiers.AddRange(temporaryBuffs);
+            if (runtime != null) modifiers.AddRange(runtime.GetStatModifiers(health01, movement01, falling));
             modifiers.AddRange(buffs.GetModifiers());
-            if (killHealthBonus>0f) modifiers.Add(new StatModifier(StatType.MaxHealth,StatModifierMode.Flat,killHealthBonus));
-            return StatCalculator.Calculate(GetBase(stat),stat,modifiers);
+            if (killHealthBonus > 0f) modifiers.Add(new StatModifier(StatType.MaxHealth, StatModifierMode.Flat, killHealthBonus));
+            return StatCalculator.Calculate(GetBase(stat), stat, modifiers);
         }
 
         // Grant a catalog powerup exactly once through the authoritative local runtime.
-        public bool TryGrantPowerup(PowerupDefinitionSO definition,int amount=1) => definition!=null && runtime!=null && runtime.TryAdd(definition.Code,amount);
+        public bool TryGrantPowerup(PowerupDefinitionSO definition, int amount = 1) => definition != null && runtime != null && runtime.TryAdd(definition.Code, amount);
 
         // Guard the resource type and tier before applying any gathering modifiers.
         public float GetGatherDamage(string resourceCode)
         {
-            float raw=ItemGameplayRules.GetBaseGatherDamage(heldItem,resourceCode);
-            if (raw<=0f) return 0f;
-            float power=heldItem.itemCode=="stone" ? raw : GetStat(StatType.MiningPower);
-            return Mathf.Max(0f,power*GetStat(StatType.ResourceDamageMultiplier));
+            float raw = ItemGameplayRules.GetBaseGatherDamage(heldItem, resourceCode);
+            if (raw <= 0f) return 0f;
+            float power = heldItem.itemCode == "stone" ? raw : GetStat(StatType.MiningPower);
+            // Attack modifiers are shared with gathering, but held weapon damage is not added.
+            var contextModifiers = runtime != null ? runtime.GetStatModifiers(health01, movement01, falling) : null;
+            float attackScale = StatCalculator.Calculate(1f, StatType.Attack, contextModifiers);
+            return Mathf.Max(0f, power * GetStat(StatType.ResourceDamageMultiplier) * attackScale);
         }
 
         // Roll a resource hit only after tier validation; even rare powerup procs cannot bypass gating.
         public AttackRoll RollGatherHit(string resourceCode)
         {
-            float damage=GetGatherDamage(resourceCode);
-            return damage>0f ? RollDamage(damage,false) : default;
+            float damage = GetGatherDamage(resourceCode);
+            return damage > 0f ? RollDamage(damage, false) : default;
         }
 
         // Roll an outgoing attack once; callers must apply its final damage only once.
-        public AttackRoll RollCombatHit() => RollDamage(GetStat(StatType.Attack),true);
+        public AttackRoll RollCombatHit() => RollDamage(GetStat(StatType.Attack), true);
 
         // Resolve common critical hits and special damage procs with a local random source.
-        private AttackRoll RollDamage(float damage,bool allowCrit)
+        private AttackRoll RollDamage(float damage, bool allowCrit)
         {
-            var result=new AttackRoll { damage=Mathf.Max(0f,damage) };
-            if (damage<=0f) return result;
-            result.critical=allowCrit && rng.NextDouble()<GetStat(StatType.CriticalChance);
-            result.lightning=allowCrit && rng.NextDouble()<GetStat(StatType.LightningChance);
-            result.chunky=rng.NextDouble()<GetStat(StatType.ChunkyChance);
-            result.knockback=allowCrit && rng.NextDouble()<GetStat(StatType.KnockbackChance);
-            if (result.critical) result.damage*=GetStat(StatType.CriticalDamage);
-            if (result.lightning) result.damage+=damage*GetStat(StatType.LightningDamageMultiplier);
-            if (result.chunky) result.damage+=damage*GetStat(StatType.ChunkyDamageMultiplier);
+            var result = new AttackRoll { damage = Mathf.Max(0f, damage) };
+            if (damage <= 0f) return result;
+            result.critical = allowCrit && rng.NextDouble() < GetStat(StatType.CriticalChance);
+            result.lightning = allowCrit && rng.NextDouble() < GetStat(StatType.LightningChance);
+            result.chunky = rng.NextDouble() < GetStat(StatType.ChunkyChance);
+            result.knockback = allowCrit && rng.NextDouble() < GetStat(StatType.KnockbackChance);
+            if (result.critical) result.damage *= GetStat(StatType.CriticalDamage);
+            if (result.lightning) result.damage += damage * GetStat(StatType.LightningDamageMultiplier);
+            if (result.chunky) result.damage += damage * GetStat(StatType.ChunkyDamageMultiplier);
             return result;
         }
 
         // Apply lifesteal and on-crit timed effects after a real hit, not when an attack merely swings.
-        public void NotifyHitApplied(AttackRoll roll,float actualDamage)
+        public void NotifyHitApplied(AttackRoll roll, float actualDamage)
         {
-            if (!(actualDamage>0f) || float.IsInfinity(actualDamage)) return;
-            float heal=actualDamage*GetStat(StatType.LifeSteal);
-            if (heal>0f) HealRequested?.Invoke(heal);
-            if (!roll.critical || runtime==null) return;
-            foreach(var effect in runtime.GetTriggeredEffects(PowerupCondition.OnCrit))
-                buffs.Apply(effect.code+":"+effect.rule.stat,new StatModifier(effect.rule.stat,effect.rule.mode,effect.value),effect.rule.duration);
+            if (!(actualDamage > 0f) || float.IsInfinity(actualDamage)) return;
+            float heal = actualDamage * GetStat(StatType.LifeSteal);
+            if (heal > 0f) HealRequested?.Invoke(heal);
+            if (!roll.critical || runtime == null) return;
+            foreach (var effect in runtime.GetTriggeredEffects(PowerupCondition.OnCrit))
+                buffs.Apply(effect.code + ":" + effect.rule.stat, new StatModifier(effect.rule.stat, effect.rule.mode, effect.value), effect.rule.duration);
         }
 
         // Apply kill-triggered growth once; invoke only from the authoritative enemy death reward callback.
         public void NotifyEnemyKilled()
         {
-            if (runtime==null) return;
-            float growth=0f;
-            foreach(var effect in runtime.GetTriggeredEffects(PowerupCondition.OnKill))
-                if(effect.rule.stat==StatType.MaxHealth) growth+=Mathf.Max(0f,effect.value);
-            if(growth>0f) { killHealthBonus+=growth; NotifyChanged(); }
+            if (runtime == null) return;
+            float growth = 0f;
+            foreach (var effect in runtime.GetTriggeredEffects(PowerupCondition.OnKill))
+                if (effect.rule.stat == StatType.MaxHealth) growth += Mathf.Max(0f, effect.value);
+            if (growth > 0f) { killHealthBonus += growth; NotifyChanged(); }
         }
 
-        // Calculate damage after defense using a configurable conventional diminishing-return armor formula.
+        // Calculate damage after defense using Muck-style percentage points (Nightfall cap 95%).
         public float GetDamageAfterDefense(float incomingDamage)
         {
             if (!(incomingDamage > 0f) || float.IsInfinity(incomingDamage)) return 0f;
-            return incomingDamage * (100f / (100f + GetStat(StatType.Defense)));
+            return incomingDamage * (1f - Mathf.Clamp(GetStat(StatType.Defense), 0f, 95f) / 100f);
         }
 
         // Consume one selected food only after the caller has decided that consumption is valid.
-        public bool TryConsumeSelected(out int heal,out int stamina)
+        public bool TryConsumeSelected(out int heal, out int stamina)
         {
-            heal=0; stamina=0;
-            var hotbar=HotbarManager.Instance; var inv=InventoryManager.Instance;
-            if(hotbar==null || inv==null) return false;
-            var item=hotbar.GetSelectedItem();
-            if(ItemGameplayRules.GetKind(item)!=GameplayItemKind.Consumable || item.consumableStat==null) return false;
-            int h=Mathf.Max(0,item.consumableStat.healHP), st=Mathf.Max(0,item.consumableStat.restoreStamina);
-            if(h==0 && st==0) return false;
-            if(!inv.RemoveItemAt(hotbar.SelectedInventoryIndex,1)) return false;
-            heal=h; stamina=st; return true;
+            heal = 0; stamina = 0;
+            var hotbar = HotbarManager.Instance; var inv = InventoryManager.Instance;
+            if (hotbar == null || inv == null) return false;
+            var item = hotbar.GetSelectedItem();
+            if (ItemGameplayRules.GetKind(item) != GameplayItemKind.Consumable || item.consumableStat == null) return false;
+            int h = Mathf.Max(0, item.consumableStat.healHP), st = Mathf.Max(0, item.consumableStat.restoreStamina);
+            if (h == 0 && st == 0) return false;
+            if (!inv.RemoveItemAt(hotbar.SelectedInventoryIndex, 1)) return false;
+            heal = h; stamina = st; return true;
         }
 
         // Export persistent player progress without storing derived stats or mutating the existing Inventory save.
-        public PlayerStatSnapshot Capture() => new PlayerStatSnapshot { powerups=runtime!=null?runtime.Capture():new List<PowerupStackRecord>(), buffs=buffs.Capture(),killHealthBonus=killHealthBonus };
+        public PlayerStatSnapshot Capture() => new PlayerStatSnapshot { powerups = runtime != null ? runtime.Capture() : new List<PowerupStackRecord>(), buffs = buffs.Capture(), killHealthBonus = killHealthBonus };
 
         // Validate a snapshot using temporary runtimes before applying the complete player data.
         public bool TryRestore(PlayerStatSnapshot record)
         {
-            if(record==null || runtime==null || !(record.killHealthBonus>=0f) || float.IsInfinity(record.killHealthBonus)) return false;
-            var testPowerups=new PowerupRuntime(runtime.Catalog); var testBuffs=new TimedBuffRuntime();
-            if(!testPowerups.TryRestore(record.powerups) || !testBuffs.TryRestore(record.buffs)) return false;
-            killHealthBonus=record.killHealthBonus;
+            if (record == null || runtime == null || !(record.killHealthBonus >= 0f) || float.IsInfinity(record.killHealthBonus)) return false;
+            var testPowerups = new PowerupRuntime(runtime.Catalog); var testBuffs = new TimedBuffRuntime();
+            if (!testPowerups.TryRestore(record.powerups) || !testBuffs.TryRestore(record.buffs)) return false;
+            killHealthBonus = record.killHealthBonus;
             runtime.TryRestore(record.powerups); buffs.TryRestore(record.buffs); return true;
         }
     }

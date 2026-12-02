@@ -47,12 +47,12 @@ SphereCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 0.85
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Radius: 0.9753734
+  m_Center: {x: 0, y: 0, z: 0.01593399}
 --- !u!1 &8656248399190276398
 GameObject:
   m_ObjectHideFlags: 0
@@ -64,9 +64,9 @@ GameObject:
   - component: {fileID: 5893831141980460761}
   - component: {fileID: 3337519682906952282}
   - component: {fileID: 8289033105185589399}
-  - component: {fileID: 140002996954642581}
   - component: {fileID: 4357241800898847968}
   - component: {fileID: -6182755039364160919}
+  - component: {fileID: 5963738032595775638}
   m_Layer: 0
   m_Name: steel_axe
   m_TagString: Tools
@@ -143,27 +143,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &140002996954642581
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8656248399190276398}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.5054878, y: 0.15098803, z: 1.5596172}
-  m_Center: {x: 0.12713295, y: 0, z: 0.08642465}
 --- !u!54 &4357241800898847968
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -205,5 +184,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: 0
   amount: 1
-  pickupDelay: 0.5
+  pickupRadius: 1.2
+  ownerPickupCooldown: 0.65
   retryInterval: 0.35
+--- !u!64 &5963738032595775638
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8656248399190276398}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: 4b5bf4e19bc94a049a74a5bebddf7972, type: 2}

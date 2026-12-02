@@ -11,9 +11,9 @@ GameObject:
   - component: {fileID: 437007182675242294}
   - component: {fileID: 2469095443030192137}
   - component: {fileID: 4374944956109908159}
-  - component: {fileID: 4355253602416346005}
   - component: {fileID: -8480705946580553375}
   - component: {fileID: 2016646888043379802}
+  - component: {fileID: 5991152552753450160}
   m_Layer: 0
   m_Name: adamantite_pickaxe
   m_TagString: Tools
@@ -90,27 +90,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &4355253602416346005
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1694861581348763447}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1.1272459, y: 0.14194092, z: 1.784883}
-  m_Center: {x: -0.012295097, y: 0, z: 0.08562946}
 --- !u!54 &-8480705946580553375
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -152,8 +131,31 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: 0
   amount: 1
-  pickupDelay: 0.5
+  pickupRadius: 1.2
+  ownerPickupCooldown: 0.65
   retryInterval: 0.35
+--- !u!64 &5991152552753450160
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1694861581348763447}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: 4002fb6882678e149a36d9fb7c68c6bb, type: 2}
 --- !u!1 &7055155166151354870
 GameObject:
   m_ObjectHideFlags: 0

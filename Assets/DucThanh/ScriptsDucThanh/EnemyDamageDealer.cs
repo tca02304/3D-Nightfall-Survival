@@ -145,7 +145,7 @@ namespace DucThanh
             if (playerStats == null || !IsPlayerAlive) return;
 
             float calculatedDamage = CalculateDamage(baseDamage);
-            playerStats.ModifyHealth(-calculatedDamage);
+            playerStats.ApplyCombatDamage(calculatedDamage);
 
             OnDamageDealt?.Invoke(calculatedDamage);
             Debug.Log($"<color=orange>[EnemyDamageDealer] {gameObject.name} đã gây <b>{calculatedDamage:F1}</b> sát thương lên Player! (Máu Player còn: {playerStats.CurrentHealth:F0}/{playerStats.MaxHealth:F0})</color>");

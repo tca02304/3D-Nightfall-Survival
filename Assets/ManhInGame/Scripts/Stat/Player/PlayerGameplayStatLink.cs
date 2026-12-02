@@ -9,8 +9,6 @@ namespace Nightfall.Stats
         [SerializeField] private PlayerStatProvider provider;
         [SerializeField] private PlayerStats health;
         [SerializeField] private PlayerController movement;
-        [SerializeField] private AttackRateLimiter limiter;
-        private float baseAttackCooldown = -1f;
 
         // Find existing components on the same player; never spawn a second stats system.
         private void Awake()
@@ -18,8 +16,6 @@ namespace Nightfall.Stats
             if (provider == null) provider = GetComponent<PlayerStatProvider>();
             if (health == null) health = GetComponent<PlayerStats>();
             if (movement == null) movement = GetComponent<PlayerController>();
-            if (limiter == null) limiter = GetComponent<AttackRateLimiter>();
-            if (limiter != null) baseAttackCooldown = limiter.AttackCooldown;
         }
 
         private float regenAccumulator;
@@ -48,7 +44,7 @@ namespace Nightfall.Stats
         private void Update()
         {
             if (provider == null || health == null) return;
-            float move = movement != null && movement.IsMoving ? 1f : 0f;
+            float move = movement != null ? Mathf.Clamp01(new Vector2(movement.Velocity.x, movement.Velocity.z).magnitude / 8f) : 0f;
             bool falling = movement != null && !movement.IsGrounded && movement.Velocity.y < -0.1f;
             provider.SetCombatContext(health.CurrentHealth, health.MaxHealth, move, falling);
             if (health.IsDead) return;
@@ -57,7 +53,7 @@ namespace Nightfall.Stats
             float elapsed = regenAccumulator;
             regenAccumulator = 0f;
             float healing = provider.GetStat(StatType.HealthRegen) * elapsed;
-            if (healing > 0f) health.ApplyHealing(healing);
+            if (healing > 0f && health.CurrentHunger > 0f) health.ApplyHealing(healing);
             float stamina = provider.GetStat(StatType.StaminaRegen) * elapsed;
             if (stamina > 0f) health.ModifyStamina(stamina);
         }
@@ -68,10 +64,9 @@ namespace Nightfall.Stats
             if (provider == null) return;
             if (health != null) health.ApplyDerivedCaps(provider.GetStat(StatType.MaxHealth),
                 provider.GetStat(StatType.MaxHunger), provider.GetStat(StatType.MaxStamina));
+            if (health != null) health.SetShieldCap(provider.GetStat(StatType.MaxShield));
             if (movement != null) movement.ApplyStatMultipliers(provider.GetStat(StatType.MoveSpeed),
                 provider.GetStat(StatType.JumpPower));
-            //if (limiter != null && baseAttackCooldown > 0f)
-            //    limiter.SetCooldown(baseAttackCooldown / Mathf.Max(0.05f, provider.GetStat(StatType.AttackSpeed)));
         }
 
         // Forward lifesteal and timed healing to the existing PlayerStats component.

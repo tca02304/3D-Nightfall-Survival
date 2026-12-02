@@ -43,10 +43,50 @@ public class WorldItem : MonoBehaviour
                 this);
         }
 
+        ConfigureSolidPhysics();
         body.isKinematic = false;
         body.useGravity = true;
+        body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        body.interpolation = RigidbodyInterpolation.Interpolate;
 
         nextPickupAttemptTime = Time.time;
+    }
+
+    // Dynamic rigidbodies require convex mesh colliders or primitive colliders.
+    private void ConfigureSolidPhysics()
+    {
+        bool valid = false;
+        foreach (var c in GetComponentsInChildren<Collider>(true))
+        {
+            if (!c.enabled || c.isTrigger || !c.gameObject.activeInHierarchy || c.attachedRigidbody != body) continue;
+            if (c is MeshCollider mesh)
+            {
+                if (!mesh.convex || mesh.sharedMesh == null)
+                {
+                    mesh.enabled = false;
+                    Debug.LogWarning($"<color=#FFB347>[DROP PHYSICS]</color> {name}: disabled invalid dynamic MeshCollider; using solid fallback if needed.", this);
+                    continue;
+                }
+            }
+            if (c is BoxCollider || c is SphereCollider || c is CapsuleCollider || c is MeshCollider) valid = true;
+        }
+        if (valid) return;
+        // Use local renderer bounds (including rotated child meshes), not the pickup radius.
+        Bounds b = new Bounds(); bool found = false;
+        foreach (var r in GetComponentsInChildren<Renderer>())
+        {
+            Bounds w = r.bounds;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 p = transform.InverseTransformPoint(w.center + Vector3.Scale(w.extents,
+                    new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1)));
+                if (!found) { b = new Bounds(p, Vector3.zero); found = true; } else b.Encapsulate(p);
+            }
+        }
+        var box = gameObject.AddComponent<BoxCollider>();
+        box.center = found ? b.center : Vector3.zero;
+        box.size = found ? Vector3.Max(b.size, Vector3.one * .04f) : Vector3.one * .25f;
+        Debug.Log($"<color=#80FFB0>[DROP PHYSICS]</color> {name}: solid BoxCollider fallback.", this);
     }
 
     // Find or create the dedicated pickup trigger on a child object.

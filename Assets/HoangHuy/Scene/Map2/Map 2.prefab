@@ -53,6 +53,19 @@ MonoBehaviour:
   groundLayers:
     serializedVersion: 2
     m_Bits: 8
+  spawnOffsetY: 0
+  player: {fileID: 0}
+  playerTag: Player
+  visibleSpawnRadius: 35
+  visibleDespawnRadius: 45
+  checkInterval: 0.25
+  prewarmPerPrefab: 5
+  enableLeftClickInteract: 1
+  interactDistance: 3.5
+  interactLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  rayFromScreenCenter: 0
 --- !u!1 &400153182114383498
 GameObject:
   m_ObjectHideFlags: 0
@@ -232,6 +245,19 @@ MonoBehaviour:
   groundLayers:
     serializedVersion: 2
     m_Bits: 8
+  spawnOffsetY: 0
+  player: {fileID: 0}
+  playerTag: Player
+  visibleSpawnRadius: 35
+  visibleDespawnRadius: 45
+  checkInterval: 0.25
+  prewarmPerPrefab: 5
+  enableLeftClickInteract: 1
+  interactDistance: 3.5
+  interactLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  rayFromScreenCenter: 0
 --- !u!1 &1177224469470952587
 GameObject:
   m_ObjectHideFlags: 0
@@ -285,6 +311,19 @@ MonoBehaviour:
   groundLayers:
     serializedVersion: 2
     m_Bits: 8
+  spawnOffsetY: 0
+  player: {fileID: 0}
+  playerTag: Player
+  visibleSpawnRadius: 35
+  visibleDespawnRadius: 45
+  checkInterval: 0.25
+  prewarmPerPrefab: 5
+  enableLeftClickInteract: 1
+  interactDistance: 3.5
+  interactLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  rayFromScreenCenter: 0
 --- !u!1 &2107277036708355414
 GameObject:
   m_ObjectHideFlags: 0
@@ -575,6 +614,12 @@ MonoBehaviour:
   - oreName: Obanium
     orePrefab: {fileID: 7665964216826654402, guid: 111a8f330f6c80f4e9b58421631d3858, type: 3}
     spawnCount: 25
+  player: {fileID: 0}
+  playerTag: Player
+  visibleSpawnRadius: 35
+  visibleDespawnRadius: 45
+  checkInterval: 0.25
+  prewarmPerType: 4
 --- !u!1 &3818771479732722964
 GameObject:
   m_ObjectHideFlags: 0
@@ -628,6 +673,19 @@ MonoBehaviour:
   groundLayers:
     serializedVersion: 2
     m_Bits: 8
+  spawnOffsetY: 0
+  player: {fileID: 0}
+  playerTag: Player
+  visibleSpawnRadius: 35
+  visibleDespawnRadius: 45
+  checkInterval: 0.25
+  prewarmPerPrefab: 5
+  enableLeftClickInteract: 1
+  interactDistance: 3.5
+  interactLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  rayFromScreenCenter: 0
 --- !u!1 &4132947916378540030
 GameObject:
   m_ObjectHideFlags: 0
@@ -653,7 +711,7 @@ Transform:
   m_GameObject: {fileID: 4132947916378540030}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 470.30927, y: 0.008251429, z: 496.82587}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -758,6 +816,19 @@ MonoBehaviour:
   groundLayers:
     serializedVersion: 2
     m_Bits: 8
+  spawnOffsetY: 0
+  player: {fileID: 0}
+  playerTag: Player
+  visibleSpawnRadius: 35
+  visibleDespawnRadius: 45
+  checkInterval: 0.25
+  prewarmPerPrefab: 5
+  enableLeftClickInteract: 1
+  interactDistance: 3.5
+  interactLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  rayFromScreenCenter: 0
 --- !u!1 &4969409043085512119
 GameObject:
   m_ObjectHideFlags: 0
@@ -811,6 +882,19 @@ MonoBehaviour:
   groundLayers:
     serializedVersion: 2
     m_Bits: 8
+  spawnOffsetY: 0
+  player: {fileID: 0}
+  playerTag: Player
+  visibleSpawnRadius: 35
+  visibleDespawnRadius: 45
+  checkInterval: 0.25
+  prewarmPerPrefab: 5
+  enableLeftClickInteract: 1
+  interactDistance: 3.5
+  interactLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  rayFromScreenCenter: 0
 --- !u!1 &5081065083827382843
 GameObject:
   m_ObjectHideFlags: 0
@@ -1088,7 +1172,7 @@ Transform:
   m_GameObject: {fileID: 8206523644266868202}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.54751587, y: 60.49175, z: 11.1901245}
+  m_LocalPosition: {x: 0.54751587, y: 110.58, z: 11.1901245}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

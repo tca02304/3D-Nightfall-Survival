@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 806c6b0ded71c084e8ff65bdcc55a266, type: 3}
+  m_Name: Chunkium Pants
+  m_EditorClassIdentifier: 
+  itemId: 1026
+  itemCode: chunkium_pants
+  displayName: Chunkium Pants
+  description: 'Armor: 11 defense points'
+  icon: {fileID: 0}
+  maxStack: 1
+  itemType: Armor
+  buyPrice: 0
+  sellPrice: 0
+  canSell: 0
+  isActive: 1
+  weaponStat:
+    itemId: 0
+    damage: 0
+    attackSpeed: 0
+    attackRange: 0
+    durability: 0
+    criticalChance: 0
+  toolStat:
+    itemId: 0
+    toolType: 
+    toolPower: 0
+    toolTier: 0
+    actionSpeed: 1
+    durability: 0
+  consumableStat:
+    itemId: 0
+    healHP: 0
+    restoreStamina: 0
+  worldPrefab: {fileID: 1937708075438566770, guid: 1f100c268d4513441a0276b1ecfe163b, type: 3}
+  heldVisualPrefab: {fileID: 864542530442410635, guid: 1f100c268d4513441a0276b1ecfe163b, type: 3}
+  armor:
+    slot: 1
+    tier: 6
+    defense: 11

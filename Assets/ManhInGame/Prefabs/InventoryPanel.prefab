@@ -1604,6 +1604,7 @@ GameObject:
   - component: {fileID: 4088445531177358433}
   - component: {fileID: 445678813788821409}
   - component: {fileID: 4845177378692103229}
+  - component: {fileID: 4346660913430080880}
   m_Layer: 5
   m_Name: "EquipSlot(M\u0169) "
   m_TagString: Untagged
@@ -1685,6 +1686,21 @@ MonoBehaviour:
   m_EffectColor: {r: 0, g: 0, b: 0, a: 0.5}
   m_EffectDistance: {x: 3, y: -3}
   m_UseGraphicAlpha: 1
+--- !u!114 &4346660913430080880
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4070184005453863090}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 115fe24548238c345b702ddeece0161c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  slot: 0
+  icon: {fileID: 0}
+  placeholder: {fileID: 0}
 --- !u!1 &4094283187373657081
 GameObject:
   m_ObjectHideFlags: 0
@@ -2242,6 +2258,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3442192359090321838}
   - component: {fileID: 933548185888005726}
+  - component: {fileID: 8259863317852212842}
   m_Layer: 5
   m_Name: StatsContainer
   m_TagString: Untagged
@@ -2299,6 +2316,18 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &8259863317852212842
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4942851302567312935}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb004a71095dee340b398073860d250d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &4995195832183036709
 GameObject:
   m_ObjectHideFlags: 0
@@ -2797,6 +2826,7 @@ GameObject:
   - component: {fileID: 9070939794813657265}
   - component: {fileID: 5705265189140690769}
   - component: {fileID: 6498849809763039655}
+  - component: {fileID: 1445037179045298664}
   m_Layer: 5
   m_Name: "EquipSlot(Qu\u1EA7n)"
   m_TagString: Untagged
@@ -2878,6 +2908,21 @@ MonoBehaviour:
   m_EffectColor: {r: 0, g: 0, b: 0, a: 0.5}
   m_EffectDistance: {x: 3, y: -3}
   m_UseGraphicAlpha: 1
+--- !u!114 &1445037179045298664
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6293421331341588938}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 115fe24548238c345b702ddeece0161c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  slot: 1
+  icon: {fileID: 0}
+  placeholder: {fileID: 0}
 --- !u!1 &6460931094376933263
 GameObject:
   m_ObjectHideFlags: 0
@@ -3766,6 +3811,7 @@ GameObject:
   - component: {fileID: 2876533386862153217}
   - component: {fileID: 128535238719577732}
   - component: {fileID: 2443633242018405638}
+  - component: {fileID: 3409060113826626088}
   m_Layer: 5
   m_Name: "EquipSlot(Gi\u1EA7y)"
   m_TagString: Untagged
@@ -3847,6 +3893,21 @@ MonoBehaviour:
   m_EffectColor: {r: 0, g: 0, b: 0, a: 0.5}
   m_EffectDistance: {x: 3, y: -3}
   m_UseGraphicAlpha: 1
+--- !u!114 &3409060113826626088
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7796489635809383878}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 115fe24548238c345b702ddeece0161c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  slot: 3
+  icon: {fileID: 0}
+  placeholder: {fileID: 0}
 --- !u!1 &7831020055547863889
 GameObject:
   m_ObjectHideFlags: 0
@@ -3859,6 +3920,7 @@ GameObject:
   - component: {fileID: 8598731681845565496}
   - component: {fileID: 4936474299424644289}
   - component: {fileID: 6174271522415207721}
+  - component: {fileID: 8398165331531230375}
   m_Layer: 5
   m_Name: "EquipSlot(\xC1o)"
   m_TagString: Untagged
@@ -3940,6 +4002,21 @@ MonoBehaviour:
   m_EffectColor: {r: 0, g: 0, b: 0, a: 0.5}
   m_EffectDistance: {x: 3, y: -3}
   m_UseGraphicAlpha: 1
+--- !u!114 &8398165331531230375
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7831020055547863889}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 115fe24548238c345b702ddeece0161c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  slot: 2
+  icon: {fileID: 0}
+  placeholder: {fileID: 0}
 --- !u!1 &8147677818050130037
 GameObject:
   m_ObjectHideFlags: 0

@@ -11,9 +11,9 @@ GameObject:
   - component: {fileID: 5155607106703557253}
   - component: {fileID: 3490839139994050702}
   - component: {fileID: 9178951862516517589}
-  - component: {fileID: 6337599608179267671}
   - component: {fileID: 3319035359072786961}
   - component: {fileID: -3141143974413598645}
+  - component: {fileID: 1550255437920420695}
   m_Layer: 0
   m_Name: adamantite_sword
   m_TagString: Weapon
@@ -90,27 +90,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &6337599608179267671
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1384572159107714844}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.08153474, y: 0.22839034, z: 1.9825717}
-  m_Center: {x: 0, y: 0.015309095, z: 0.64097995}
 --- !u!54 &3319035359072786961
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -152,8 +131,31 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: 0
   amount: 1
-  pickupDelay: 0.5
+  pickupRadius: 1.2
+  ownerPickupCooldown: 0.65
   retryInterval: 0.35
+--- !u!64 &1550255437920420695
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1384572159107714844}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: 55001a3e5db69ef4bb7e9be47dc8819e, type: 2}
 --- !u!1 &5516484754974977247
 GameObject:
   m_ObjectHideFlags: 0
@@ -205,5 +207,5 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 1.0547311
-  m_Center: {x: 0, y: 0, z: 0.6484509}
+  m_Radius: 1.1013503
+  m_Center: {x: 0, y: 0, z: 0.6018317}

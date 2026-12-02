@@ -171,10 +171,12 @@ namespace Nightfall.Stats
             var content = new GameObject("Visual"); content.layer = layer; content.transform.SetParent(visual.transform, false);
             Transform source = definition.HeldVisualPrefab != null ? definition.HeldVisualPrefab.transform : definition.WorldPrefab != null ? definition.WorldPrefab.transform : null;
             int copied = source != null ? CopyRenderTree(source, content.transform, true, layer) : 0;
-            if (copied == 0 && definition.Icon != null)
+            if (copied == 0 && definition.WorldPrefab != null && source != definition.WorldPrefab.transform)
+                copied = CopyRenderTree(definition.WorldPrefab.transform, content.transform, false, layer);
+            if (copied == 0)
             {
-                var sr = content.AddComponent<SpriteRenderer>(); sr.sprite = definition.Icon;
-                sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                Debug.LogWarning("[Held 3D] Missing mesh: " + definition.ItemCode, this);
+                ClearVisual(); return;
             }
             float size = defaultSize; Vector3 offset = Vector3.zero;
             Vector3 euler = GetCategoryEuler(definition.ItemCode);
@@ -216,11 +218,10 @@ namespace Nightfall.Stats
             var content = new GameObject("Visual");
             content.layer = layer;
             content.transform.SetParent(worldVisual.transform, false);
-            if (CopyRenderTree(source, content.transform, true, layer) == 0)
-            {
-                ClearWorldVisual();
-                return;
-            }
+            int copied = CopyRenderTree(source, content.transform, true, layer);
+            if (copied == 0 && definition.WorldPrefab != null && source != definition.WorldPrefab.transform)
+                copied = CopyRenderTree(definition.WorldPrefab.transform, content.transform, false, layer);
+            if (copied == 0) { ClearWorldVisual(); return; }
             float size = worldDefaultSize;
             Vector3 offset = worldDefaultOffset;
             Vector3 euler = worldDefaultEuler;
@@ -274,15 +275,19 @@ namespace Nightfall.Stats
             else dst.localScale = source.localScale;
             int count = 0;
             var mf = source.GetComponent<MeshFilter>(); var mr = source.GetComponent<MeshRenderer>();
-            if (mf != null && mf.sharedMesh != null && mr != null && mr.enabled)
+            if (mf != null && mf.sharedMesh != null && mf.sharedMesh.name != "Quad" && mf.sharedMesh.name != "Plane" && mr != null && mr.enabled)
             {
                 dst.gameObject.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
                 var r = dst.gameObject.AddComponent<MeshRenderer>(); r.sharedMaterials = mr.sharedMaterials;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; count++;
             }
-            var originalSprite = source.GetComponent<SpriteRenderer>();
-            if (originalSprite != null && originalSprite.sprite != null && originalSprite.enabled && dst.GetComponent<Renderer>() == null)
-            { var r = dst.gameObject.AddComponent<SpriteRenderer>(); r.sprite = originalSprite.sprite; r.color = originalSprite.color; count++; }
+            var skinned = source.GetComponent<SkinnedMeshRenderer>();
+            if (skinned != null && skinned.enabled && skinned.sharedMesh != null && skinned.sharedMesh.name != "Quad" && skinned.sharedMesh.name != "Plane" && dst.GetComponent<Renderer>() == null)
+            {
+                dst.gameObject.AddComponent<MeshFilter>().sharedMesh = skinned.sharedMesh;
+                dst.gameObject.AddComponent<MeshRenderer>().sharedMaterials = skinned.sharedMaterials;
+                count++;
+            }
             foreach (Transform child in source) count += CopyRenderTree(child, dst, false, layer);
             return count;
         }
