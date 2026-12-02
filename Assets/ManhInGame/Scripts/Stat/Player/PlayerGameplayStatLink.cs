@@ -70,8 +70,8 @@ namespace Nightfall.Stats
                 provider.GetStat(StatType.MaxHunger), provider.GetStat(StatType.MaxStamina));
             if (movement != null) movement.ApplyStatMultipliers(provider.GetStat(StatType.MoveSpeed),
                 provider.GetStat(StatType.JumpPower));
-            if (limiter != null && baseAttackCooldown > 0f)
-                limiter.SetCooldown(baseAttackCooldown / Mathf.Max(0.05f, provider.GetStat(StatType.AttackSpeed)));
+            //if (limiter != null && baseAttackCooldown > 0f)
+            //    limiter.SetCooldown(baseAttackCooldown / Mathf.Max(0.05f, provider.GetStat(StatType.AttackSpeed)));
         }
 
         // Forward lifesteal and timed healing to the existing PlayerStats component.

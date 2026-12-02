@@ -1884,13 +1884,13 @@ GameObject:
   - component: {fileID: 6659354247332286251}
   - component: {fileID: 6636937738161070330}
   - component: {fileID: 1108905349220743486}
-  - component: {fileID: 8644740644134657409}
   - component: {fileID: 749211005858379146}
   - component: {fileID: 160114792053717203}
   - component: {fileID: 171662391901023284}
   - component: {fileID: 6192091787594463621}
   - component: {fileID: 7918777379069413287}
   - component: {fileID: 483478942404652562}
+  - component: {fileID: 2686174595557586413}
   m_Layer: 12
   m_Name: Player
   m_TagString: Player
@@ -2059,11 +2059,12 @@ MonoBehaviour:
   currentHealth: 0
   maxHunger: 100
   currentHunger: 100
-  hungerInGameMinutesInterval: 30
+  hungerInterval: 10
   takeDamageWhenStarving: 1
   starvingDamageRate: 2
   maxStamina: 100
   currentStamina: 100
+  walkDrainRate: 1.5
   sprintDrainRate: 12
   staminaRegenRate: 8
   regenDelay: 1.5
@@ -2115,14 +2116,28 @@ MonoBehaviour:
   groundAcceleration: 45
   groundDeceleration: 55
   airAcceleration: 12
+  moveSpeedWhileAttacking: 1
   jumpHeight: 1.5
   gravity: -19.62
-  fallGravityMultiplier: 2.2
   coyoteTime: 0.12
   jumpBufferTime: 0.12
   groundStickForce: 2
   animator: {fileID: 7915510997157584487}
   freezeAnimationOnDeath: 1
+  attackLimiter: {fileID: 0}
+  attackStaminaCost: 0
+  attackDamage: 25
+  attackRange: 2.2
+  attackRadius: 1.2
+  attackOriginHeight: 1
+  targetLayer:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  useAnimationEventForHit: 0
+  attackHitDelay: 0.15
+  hasWeapon: 0
+  requireWeapon: 0
+  autoSetupKatana: 1
 --- !u!114 &1108905349220743486
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2144,37 +2159,6 @@ MonoBehaviour:
   minPitch: 0.92
   maxPitch: 1.08
   avoidRepeatingClip: 1
---- !u!114 &2686174595557586413
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3110114742508631718}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5035e0a7ca0680f44a13622cdce571d7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  dieAnimPlayDuration: 0.2
-  destroyDelayAfterDeath: 2
---- !u!114 &5061150377992616954
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3110114742508631718}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: efd2fa30dbdb42b42964801708784ffc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  minMoveSpeed: 0.5
-  walkStepInterval: 0.5
-  sprintStepInterval: 0.36
-  sprintThresholdSpeed: 6
-  minStepCooldown: 0.28
 --- !u!114 &749211005858379146
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2270,7 +2254,7 @@ MonoBehaviour:
   provider: {fileID: 749211005858379146}
   health: {fileID: 2925877490673427904}
   movement: {fileID: 6636937738161070330}
-  limiter: {fileID: 3445860690408521877}
+  limiter: {fileID: 0}
 --- !u!114 &7918777379069413287
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2304,6 +2288,20 @@ MonoBehaviour:
   saveDelay: 2
   wallet: {fileID: 171662391901023284}
   stats: {fileID: 749211005858379146}
+--- !u!114 &2686174595557586413
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3110114742508631718}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5035e0a7ca0680f44a13622cdce571d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  dieAnimPlayDuration: 0.2
+  destroyDelayAfterDeath: 2
 --- !u!1 &3392397321782276844
 GameObject:
   m_ObjectHideFlags: 0

@@ -38,6 +38,7 @@ namespace DucThanh
         [SerializeField] private float gravity = -19.62f;
         [SerializeField] private float coyoteTime = 0.12f;
         [SerializeField] private float jumpBufferTime = 0.12f;
+        [SerializeField] private float jumpStaminaCost = 15f;
         [SerializeField] private float groundStickForce = 2f;
 
         // =========================================================
@@ -205,11 +206,7 @@ namespace DucThanh
                 playerStats.OnPlayerDied -= HandlePlayerDied;
         }
 
-        private void Start()
-        {
-            if (autoSetupKatana)
-                EnsureKatanaSetup();
-        }
+       
 
         private void Update()
         {
@@ -347,21 +344,18 @@ namespace DucThanh
 
         private bool HandleJump(bool grounded)
         {
-            bool jumpBuffered =
-                Time.time - lastJumpPressedTime <= jumpBufferTime;
-
-            bool canJump =
-                Time.time - lastGroundedTime <= coyoteTime;
+            bool jumpBuffered = Time.time - lastJumpPressedTime <= jumpBufferTime;
+            bool canJump = Time.time - lastGroundedTime <= coyoteTime;
 
             if (jumpBuffered && canJump && !IsDead)
             {
-                verticalVelocity = Mathf.Sqrt(
-                    jumpHeight * jumpPowerMultiplier * -2f * gravity
-                );
+                // Trừ 15 thể lực khi nhảy; nếu không đủ thì không cho nhảy
+                if (jumpStaminaCost > 0f && playerStats != null && !playerStats.ConsumeStamina(jumpStaminaCost))
+                    return grounded;
 
+                verticalVelocity = Mathf.Sqrt(jumpHeight * jumpPowerMultiplier * -2f * gravity);
                 lastJumpPressedTime = -999f;
                 lastGroundedTime = -999f;
-
                 return false;
             }
 
@@ -491,8 +485,8 @@ namespace DucThanh
             if (IsDead || (requireWeapon && !hasWeapon))
                 return;
 
-            if (attackLimiter != null && !attackLimiter.TryAttack())
-                return;
+            //if (attackLimiter != null && !attackLimiter.TryAttack())
+            //    return;
 
             if (attackStaminaCost > 0f &&
                 playerStats != null &&
@@ -607,37 +601,8 @@ namespace DucThanh
             Gizmos.DrawWireSphere(center, attackRadius);
         }
 
-        // =========================================================
-        // WEAPON SETUP
-        // =========================================================
 
-        private void EnsureKatanaSetup()
-        {
-            if (FindAnyObjectByType<KatanaPickup>() != null)
-                return;
-
-            GameObject katanaObj = GameObject.Find("Katana");
-
-            if (katanaObj == null)
-            {
-                foreach (Transform child in
-                         GetComponentsInChildren<Transform>(true))
-                {
-                    if (child.name == "Katana")
-                    {
-                        katanaObj = child.gameObject;
-                        break;
-                    }
-                }
-            }
-
-            if (katanaObj != null &&
-                katanaObj.GetComponent<KatanaPickup>() == null)
-            {
-                katanaObj.AddComponent<KatanaPickup>();
-            }
-        }
-
+        
         // =========================================================
         // ANIMATION EVENTS
         // =========================================================
