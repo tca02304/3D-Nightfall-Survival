@@ -696,6 +696,10 @@ public class NavMeshEnemyAI : MonoBehaviour
     /// hoặc từ Animation Event tên "SpawnFx" nếu bật useAnimationEvent.
     /// Event "SpawnFx" nằm đúng khung ra đòn nên cũng là thời điểm tính sát thương.
     /// </summary>
+    public void EnableWeaponHitbox() { }
+
+    public void DisableWeaponHitbox() { }
+
     public void SpawnFx()
     {
         if (useAnimationEvent) DoHit();

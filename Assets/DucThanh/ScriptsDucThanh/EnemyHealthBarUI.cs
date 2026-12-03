@@ -344,15 +344,7 @@ namespace DucThanh
 
             if (!hpText.gameObject.activeSelf) hpText.gameObject.SetActive(true);
 
-            string valueText = $"{Mathf.CeilToInt(Mathf.Max(0f, current))} / {Mathf.CeilToInt(Mathf.Max(1f, max))}";
-            if (enemyStats != null && enemyStats.IsElite && enemyStats.EliteModifier != EnemyEliteModifier.None)
-            {
-                hpText.text = $"[{enemyStats.EliteModifier}] {valueText}";
-            }
-            else
-            {
-                hpText.text = valueText;
-            }
+            hpText.text = $"{Mathf.CeilToInt(Mathf.Max(0f, current))} / {Mathf.CeilToInt(Mathf.Max(1f, max))}";
         }
 
         private void UpdateFillColor(float ratio)

@@ -59,6 +59,7 @@ namespace DucThanh
         private float baseChaseSpeed = 5f;
         private NavMeshAgent cachedAgent;
         private NavMeshEnemyAI cachedNavAI;
+        private Animator cachedAnimator;
         private EnemyDamageDealer cachedDamageDealer;
         private EnemyMeleeHit cachedMeleeHit;
         private GronkBossAI cachedGronkAI;
@@ -153,6 +154,8 @@ namespace DucThanh
             {
                 baseGolemHandDamage = cachedGolemHandHitbox.damage;
             }
+
+            cachedAnimator = GetComponentInChildren<Animator>();
         }
 
         private void OnEnable()
@@ -478,12 +481,82 @@ namespace DucThanh
                 {
                     if (col != null) col.enabled = false;
                 }
+
+                TriggerDeathAnimation();
             }
 
             UnregisterAsBoss();
             OnDeath?.Invoke();
             Debug.Log($"<color=gray>[EnemyStats] {gameObject.name} đã chết!</color>");
-            Destroy(gameObject, destroyDelay);
+            float finalDestroyDelay = ResolveDestroyDelay();
+            Destroy(gameObject, finalDestroyDelay);
+        }
+
+        private void TriggerDeathAnimation()
+        {
+            if (cachedAnimator == null) return;
+
+            AnimatorControllerParameter[] parameters = cachedAnimator.parameters;
+            for (int i = 0; i < parameters.Length; i++)
+            {
+                if (parameters[i].type == AnimatorControllerParameterType.Float && parameters[i].name == "Speed")
+                {
+                    cachedAnimator.SetFloat(parameters[i].nameHash, 0f);
+                    break;
+                }
+            }
+
+            for (int i = 0; i < parameters.Length; i++)
+            {
+                if (parameters[i].type == AnimatorControllerParameterType.Trigger &&
+                    (parameters[i].name == "Die" || parameters[i].name == "Death"))
+                {
+                    cachedAnimator.SetTrigger(parameters[i].nameHash);
+                    return;
+                }
+            }
+
+            string[] deathStates = { "Die", "Death", "LilDave_Death" };
+            for (int layer = 0; layer < cachedAnimator.layerCount; layer++)
+            {
+                for (int s = 0; s < deathStates.Length; s++)
+                {
+                    int hash = Animator.StringToHash(deathStates[s]);
+                    if (cachedAnimator.HasState(layer, hash))
+                    {
+                        cachedAnimator.CrossFadeInFixedTime(deathStates[s], 0.1f, layer);
+                        break;
+                    }
+                }
+            }
+        }
+
+        private float ResolveDestroyDelay()
+        {
+            float delay = Mathf.Max(0f, destroyDelay);
+            if (cachedAnimator == null || cachedAnimator.runtimeAnimatorController == null)
+            {
+                return delay;
+            }
+
+            AnimationClip[] clips = cachedAnimator.runtimeAnimatorController.animationClips;
+            float maxDeathClipLength = 0f;
+            for (int i = 0; i < clips.Length; i++)
+            {
+                AnimationClip clip = clips[i];
+                if (clip == null) continue;
+                string clipName = clip.name;
+                if (clipName.IndexOf("Die", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    clipName.IndexOf("Death", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    if (clip.length > maxDeathClipLength)
+                    {
+                        maxDeathClipLength = clip.length;
+                    }
+                }
+            }
+
+            return maxDeathClipLength > 0f ? Mathf.Max(delay, maxDeathClipLength + 0.25f) : delay;
         }
     }
 }
