@@ -1,13 +1,14 @@
 using System;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace DucThanh
 {
     /// <summary>
-    /// Component quản lý chỉ số máu, sát thương và cơ chế tăng sức mạnh theo từng ngày cho quái.
+    /// Component quản lý chỉ số máu, sát thương và cơ chế tăng sức mạnh theo từng ngày cho quái (theo GDD 12, 12.1, 23).
     /// - Hỗ trợ gán EnemyTypeConfigSO để tái sử dụng và quản lý nhiều loại quái tối ưu nhất.
-    /// - Tự động cập nhật chỉ số khi bước sang ngày mới qua DayNightController.
-    /// - Tương thích ngược: nếu không gắn SO, vẫn có thể cấu hình trực tiếp trên Inspector.
+    /// - Hỗ trợ Maximum Scaling Cap, Night Escalation, Blood Moon và Elite Modifiers (Giant / Berserker / Swift).
+    /// - Tự động cập nhật chỉ số khi bước sang ngày mới qua DayNightController (không nhảy cấp giữa lúc đang đánh nửa đêm).
     /// </summary>
     [DisallowMultipleComponent]
     public class EnemyStats : MonoBehaviour
@@ -30,16 +31,34 @@ namespace DucThanh
         [SerializeField] private float currentHealth;
         [SerializeField] private float currentDamage;
         [SerializeField] private int registeredDay = 1;
+        [SerializeField] private bool isBloodMoonBuffed = false;
+        [SerializeField] private bool isElite = false;
+        [SerializeField] private EnemyEliteModifier eliteModifier = EnemyEliteModifier.None;
+        [Range(0f, 1f)]
+        [SerializeField] private float appliedNightProgress = 0f;
         [SerializeField] private float destroyDelay = 0.3f;
 
         private bool isDead = false;
         private DayNightController dayNightController;
+
+        // Cache chỉ số gốc của Transform & di chuyển để không bị nhân dồn khi tái sử dụng từ Pool
+        private bool hasCachedBaseMovement = false;
+        private Vector3 baseLocalScale = Vector3.one;
+        private float baseAgentSpeed = 3.5f;
+        private float basePatrolSpeed = 2.5f;
+        private float baseChaseSpeed = 5f;
+        private NavMeshAgent cachedAgent;
+        private NavMeshEnemyAI cachedNavAI;
 
         public float MaxHealth => currentMaxHealth;
         public float CurrentHealth => currentHealth;
         public float CurrentDamage => currentDamage;
         public bool IsDead => isDead;
         public EnemyTypeConfigSO TypeConfig => typeConfig;
+        public bool IsBloodMoonBuffed => isBloodMoonBuffed;
+        public bool IsElite => isElite;
+        public EnemyEliteModifier EliteModifier => eliteModifier;
+        public bool IsBoss => typeConfig != null && typeConfig.IsBoss;
 
         public event Action<float, float> OnHealthChanged; // (current, max)
         public event Action<float> OnDamageUpdated;         // (currentDamage)
@@ -47,9 +66,31 @@ namespace DucThanh
 
         private void Awake()
         {
+            CacheBaseMovementAndScale();
             dayNightController = UnityEngine.Object.FindFirstObjectByType<DayNightController>();
             int startingDay = dayNightController != null ? dayNightController.CurrentDay : 1;
-            ApplyStatsForDay(startingDay, isInitialSetup: true);
+            bool isBloodMoon = dayNightController != null && dayNightController.IsBloodMoonDay;
+            ApplyStatsForDay(startingDay, isInitialSetup: true, nightProgress: 0f, isBloodMoon: isBloodMoon, elite: false, modifier: EnemyEliteModifier.None);
+        }
+
+        private void CacheBaseMovementAndScale()
+        {
+            if (hasCachedBaseMovement) return;
+            hasCachedBaseMovement = true;
+
+            baseLocalScale = transform.localScale;
+            cachedAgent = GetComponent<NavMeshAgent>();
+            if (cachedAgent != null)
+            {
+                baseAgentSpeed = cachedAgent.speed;
+            }
+
+            cachedNavAI = GetComponent<NavMeshEnemyAI>();
+            if (cachedNavAI != null)
+            {
+                basePatrolSpeed = cachedNavAI.patrolSpeed;
+                baseChaseSpeed = cachedNavAI.chaseSpeed;
+            }
         }
 
         private void OnEnable()
@@ -69,54 +110,109 @@ namespace DucThanh
         }
 
         /// <summary>
-        /// Xử lý khi bước sang ngày mới: quái tự động tăng tiến sức mạnh
+        /// Xử lý khi bước sang ngày mới: chỉ tăng tiến quái đang sống vào lúc bình minh/ban ngày,
+        /// không nhảy cấp đột ngột lúc 00:00 nửa đêm khi người chơi đang giao chiến.
         /// </summary>
         private void HandleDayChanged(int newDay)
         {
             if (isDead) return;
-            ApplyStatsForDay(newDay, isInitialSetup: false);
+            if (dayNightController != null && dayNightController.CurrentHour < 6f) return;
+
+            bool isBloodMoon = DayNightController.CheckBloodMoonDay(newDay);
+            ApplyStatsForDay(newDay, isInitialSetup: false, nightProgress: 0f, isBloodMoon: isBloodMoon, elite: isElite, modifier: eliteModifier);
         }
 
         /// <summary>
-        /// Cập nhật máu và dame tương ứng với ngày hiện tại
+        /// Cập nhật máu và dame tương ứng với ngày hiện tại (tương thích ngược)
         /// </summary>
         public void ApplyStatsForDay(int day, bool isInitialSetup = false)
         {
+            bool isBloodMoon = DayNightController.CheckBloodMoonDay(Mathf.Max(1, day));
+            ApplyStatsForDay(day, isInitialSetup, 0f, isBloodMoon, false, EnemyEliteModifier.None);
+        }
+
+        /// <summary>
+        /// Cập nhật máu, dame, tốc độ và kích thước theo Ngày, Tiến trình đêm, Blood Moon và Elite Modifier.
+        /// </summary>
+        public void ApplyStatsForDay(
+            int day,
+            bool isInitialSetup,
+            float nightProgress,
+            bool isBloodMoon,
+            bool elite,
+            EnemyEliteModifier modifier)
+        {
+            CacheBaseMovementAndScale();
+
             registeredDay = Mathf.Max(1, day);
+            appliedNightProgress = Mathf.Clamp01(nightProgress);
+            isBloodMoonBuffed = isBloodMoon;
+
+            bool allowElite = typeConfig == null || (!typeConfig.IsBoss && typeConfig.CanBeElite);
+            isElite = elite && allowElite;
+            eliteModifier = isElite ? modifier : EnemyEliteModifier.None;
+
             float newMaxHealth;
             float newDamage;
+            float speedMultiplier = 1f;
+            float scaleMultiplier = 1f;
 
             if (typeConfig != null)
             {
-                newMaxHealth = typeConfig.CalculateMaxHealthForDay(registeredDay);
-                newDamage = typeConfig.CalculateDamageForDay(registeredDay);
+                typeConfig.CalculateFinalStats(
+                    registeredDay,
+                    appliedNightProgress,
+                    isBloodMoonBuffed,
+                    isElite,
+                    eliteModifier,
+                    out newMaxHealth,
+                    out newDamage,
+                    out speedMultiplier,
+                    out scaleMultiplier);
             }
             else
             {
-                int currentDay = registeredDay;
+                int effectiveDay = Mathf.Min(registeredDay, 20);
+                int dayOffset = Mathf.Max(0, effectiveDay - 2);
                 if (fallbackGrowthType == EnemyGrowthType.Linear)
                 {
-                    // Công thức: Enemy HP = Base HP * (1 + Day * 0.20), Enemy Damage = Base Damage * (1 + Day * 0.15)
-                    newMaxHealth = baseMaxHealth * (1f + (currentDay * fallbackHealthGrowthRate));
-                    newDamage = baseDamage * (1f + (currentDay * fallbackDamageGrowthRate));
+                    newMaxHealth = baseMaxHealth * (1f + (dayOffset * fallbackHealthGrowthRate));
+                    newDamage = baseDamage * (1f + (dayOffset * fallbackDamageGrowthRate));
                 }
                 else
                 {
-                    newMaxHealth = baseMaxHealth * Mathf.Pow(1f + fallbackHealthGrowthRate, currentDay);
-                    newDamage = baseDamage * Mathf.Pow(1f + fallbackDamageGrowthRate, currentDay);
+                    newMaxHealth = baseMaxHealth * Mathf.Pow(1f + fallbackHealthGrowthRate, dayOffset);
+                    newDamage = baseDamage * Mathf.Pow(1f + fallbackDamageGrowthRate, dayOffset);
                 }
+
+                if (isBloodMoonBuffed)
+                {
+                    newMaxHealth *= 1.25f;
+                    newDamage *= 1.30f;
+                }
+
+                if (isElite)
+                {
+                    newMaxHealth *= 1.30f;
+                    newDamage *= 1.20f;
+                    scaleMultiplier = 1.15f;
+                    if (eliteModifier == EnemyEliteModifier.Giant) { newMaxHealth *= 2.0f; scaleMultiplier *= 1.15f; }
+                    else if (eliteModifier == EnemyEliteModifier.Berserker) { newDamage *= 1.50f; scaleMultiplier *= 1.08f; }
+                    else if (eliteModifier == EnemyEliteModifier.Swift) { speedMultiplier *= 1.40f; scaleMultiplier *= 1.05f; }
+                }
+
                 newMaxHealth = Mathf.Max(1f, Mathf.Round(newMaxHealth));
                 newDamage = Mathf.Max(1f, Mathf.Round(newDamage * 10f) / 10f);
             }
 
             if (isInitialSetup)
             {
+                isDead = false;
                 currentMaxHealth = newMaxHealth;
                 currentHealth = currentMaxHealth;
             }
             else
             {
-                // Khi qua ngày mới: Tăng max health và hồi lượng máu gia tăng (hoặc giữ tỉ lệ máu)
                 float healthRatio = currentMaxHealth > 0 ? (currentHealth / currentMaxHealth) : 1f;
                 currentMaxHealth = newMaxHealth;
                 currentHealth = Mathf.Clamp(currentMaxHealth * healthRatio, 1f, currentMaxHealth);
@@ -124,7 +220,19 @@ namespace DucThanh
 
             currentDamage = newDamage;
 
-            // Đồng bộ sang EnemyDamageDealer nếu có gắn cùng GameObject hoặc component con
+            // Áp dụng kích thước và tốc độ từ giá trị gốc đã cache (không cộng dồn)
+            transform.localScale = baseLocalScale * scaleMultiplier;
+            if (cachedAgent != null)
+            {
+                cachedAgent.speed = baseAgentSpeed * speedMultiplier;
+            }
+            if (cachedNavAI != null)
+            {
+                cachedNavAI.patrolSpeed = basePatrolSpeed * speedMultiplier;
+                cachedNavAI.chaseSpeed = baseChaseSpeed * speedMultiplier;
+            }
+
+            // Đồng bộ sang EnemyDamageDealer nếu có gắn cùng GameObject
             EnemyDamageDealer damageDealer = GetComponent<EnemyDamageDealer>();
             if (damageDealer != null)
             {
@@ -136,12 +244,28 @@ namespace DucThanh
         }
 
         /// <summary>
-        /// Gán cấu hình loại quái động (hữu ích khi spawner sinh quái)
+        /// Gán cấu hình loại quái động (tương thích ngược)
         /// </summary>
         public void SetTypeConfig(EnemyTypeConfigSO newConfig, int currentDay = 1)
         {
             typeConfig = newConfig;
-            ApplyStatsForDay(currentDay, isInitialSetup: true);
+            bool isBloodMoon = DayNightController.CheckBloodMoonDay(Mathf.Max(1, currentDay));
+            ApplyStatsForDay(currentDay, isInitialSetup: true, nightProgress: 0f, isBloodMoon: isBloodMoon, elite: false, modifier: EnemyEliteModifier.None);
+        }
+
+        /// <summary>
+        /// Gán cấu hình loại quái động kèm trạng thái Đêm / Blood Moon / Elite từ NightMonsterSpawner
+        /// </summary>
+        public void SetTypeConfig(
+            EnemyTypeConfigSO newConfig,
+            int currentDay,
+            float nightProgress,
+            bool isBloodMoon,
+            bool elite,
+            EnemyEliteModifier modifier)
+        {
+            typeConfig = newConfig;
+            ApplyStatsForDay(currentDay, isInitialSetup: true, nightProgress: nightProgress, isBloodMoon: isBloodMoon, elite: elite, modifier: modifier);
         }
 
         /// <summary>

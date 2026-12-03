@@ -445,7 +445,12 @@ namespace DucThanh
             var controller = GetComponent<PlayerController>();
             if (controller != null)
             {
-                controller.SetHasWeapon(item.Type == ItemType.Weapon);
+                bool isWeapon = item.Type == ItemType.Weapon;
+                controller.SetHasWeapon(isWeapon);
+                if (isWeapon)
+                {
+                    controller.SetAttackDamage(item.AttackDamage);
+                }
             }
         }
 

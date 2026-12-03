@@ -19,22 +19,33 @@ MonoBehaviour:
   baseBudgetNight1: 10
   budgetGrowthPerNight: 2
   budgetMultiplierPerNight: 1
-  maxNightSpawnBudgetCap: 100
-  maxAliveMonstersLimit: 5
+  maxNightSpawnBudgetCap: 60
+  maxAliveMonstersLimit: 6
   maxAliveGrowthPerNight: 2
-  absoluteMaxAliveCap: 100
+  absoluteMaxAliveCap: 25
   maxEnemiesPerSingleSpawn: 3
   minSpawnRadius: 25
   maxSpawnRadius: 50
   despawnRemainingAtDawn: 0
+  enableBloodMoon: 1
+  bloodMoonIntervalDays: 5
+  bloodMoonSpawnMultiplier: 1.4
+  bloodMoonExtraMaxAlive: 3
+  enableEliteEnemies: 1
+  eliteUnlockNight: 3
+  baseEliteChance: 0.05
+  eliteChanceGrowthPerNight: 0.03
+  maxBaseEliteChance: 0.35
+  dawnEliteChanceBonus: 0.1
+  bloodMoonEliteChanceBonus: 0.2
   enemyEntries:
-  - label: Gobin
+  - label: Goblin
     prefab: {fileID: 7823557862899870471, guid: 67a0db4eb9745074f819bbfc4a7d0b96, type: 3}
     typeConfig: {fileID: 11400000, guid: cf427d68aeb6f6148a7e2784b54fc824, type: 2}
     unlockNight: 1
     baseCountPerNight: 5
     countGrowthPerNight: 2
-    maxCountPerNight: 30
+    maxCountPerNight: 20
     exactCountPerNight: []
     baseWeight: 100
     weightGrowthPerNight: 0
@@ -46,21 +57,21 @@ MonoBehaviour:
     unlockNight: 2
     baseCountPerNight: 3
     countGrowthPerNight: 2
-    maxCountPerNight: 25
+    maxCountPerNight: 18
     exactCountPerNight: []
-    baseWeight: 100
+    baseWeight: 90
     weightGrowthPerNight: 0
     cost: 1
-    countPerSpawn: 1
+    countPerSpawn: 2
   - label: Wolf
     prefab: {fileID: 2643771054221018191, guid: 54fd0d5b9c1c82e4eb1a45b421e41629, type: 3}
     typeConfig: {fileID: 11400000, guid: 552ab55bc96f76c44ad1d9ce693d7bd2, type: 2}
     unlockNight: 3
     baseCountPerNight: 2
     countGrowthPerNight: 1
-    maxCountPerNight: 15
+    maxCountPerNight: 12
     exactCountPerNight: []
-    baseWeight: 100
+    baseWeight: 80
     weightGrowthPerNight: 0
     cost: 1
     countPerSpawn: 1
@@ -72,7 +83,7 @@ MonoBehaviour:
     countGrowthPerNight: 0
     maxCountPerNight: 2
     exactCountPerNight: []
-    baseWeight: 100
+    baseWeight: 40
     weightGrowthPerNight: 0
     cost: 1
     countPerSpawn: 1

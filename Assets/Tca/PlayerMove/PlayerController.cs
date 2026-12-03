@@ -76,6 +76,7 @@ namespace DucThanh
 
         private CharacterController characterController;
         private PlayerStats playerStats;
+        private PlayerCombat playerCombat;
 
         // =========================================================
         // MOVEMENT STATE
@@ -142,7 +143,7 @@ namespace DucThanh
 
         public bool IsSprinting => isSprinting;
 
-        public bool IsAttacking => Time.time < attackEndTime;
+        public bool IsAttacking => Time.time < attackEndTime || (playerCombat != null && playerCombat.IsAttacking);
 
         public bool HasWeapon => hasWeapon;
 
@@ -158,6 +159,11 @@ namespace DucThanh
             hasWeapon = value;
         }
 
+        public void SetAttackDamage(float newDamage)
+        {
+            attackDamage = Mathf.Max(0f, newDamage);
+        }
+
         // =========================================================
         // UNITY LIFECYCLE
         // =========================================================
@@ -166,6 +172,7 @@ namespace DucThanh
         {
             characterController = GetComponent<CharacterController>();
             playerStats = GetComponent<PlayerStats>();
+            playerCombat = GetComponent<PlayerCombat>();
 
             if (attackLimiter == null)
                 attackLimiter = GetComponent<AttackRateLimiter>();
@@ -468,6 +475,12 @@ namespace DucThanh
 
         private void TryAttack()
         {
+            if (playerCombat == null)
+                playerCombat = GetComponent<PlayerCombat>();
+
+            if (playerCombat != null && playerCombat.isActiveAndEnabled)
+                return;
+
             if (IsDead || (requireWeapon && !hasWeapon))
                 return;
 
@@ -533,9 +546,10 @@ namespace DucThanh
                 if (col == null || col.transform.IsChildOf(transform))
                     continue;
 
-                GameObject key = col.attachedRigidbody != null
-                    ? col.attachedRigidbody.gameObject
-                    : col.gameObject;
+                EnemyStats stats = col.GetComponentInParent<EnemyStats>();
+                GameObject key = stats != null
+                    ? stats.gameObject
+                    : (col.attachedRigidbody != null ? col.attachedRigidbody.gameObject : col.gameObject);
 
                 if (!hitThisSwing.Add(key))
                     continue;
@@ -546,6 +560,13 @@ namespace DucThanh
 
         private void ApplyDamage(Collider target, float amount)
         {
+            EnemyStats enemyStats = target.GetComponentInParent<EnemyStats>();
+            if (enemyStats != null)
+            {
+                enemyStats.TakeDamage(amount);
+                return;
+            }
+
             target.SendMessageUpwards(
                 "TakeDamage",
                 amount,

@@ -64,6 +64,41 @@ namespace DucThanh
         [Tooltip("Xóa sạch quái còn sót lại khi trời sáng (True) hoặc để chúng tự do (False)")]
         [SerializeField] private bool despawnRemainingAtDawn = false;
 
+        [Header("Blood Moon Settings (GDD 23 - Mỗi 5 ngày)")]
+        [Tooltip("Bật sự kiện Blood Moon định kỳ")]
+        [SerializeField] private bool enableBloodMoon = true;
+
+        [Tooltip("Chu kỳ số ngày xuất hiện Blood Moon (GDD: 5 ngày 1 lần)")]
+        [SerializeField, Min(1)] private int bloodMoonIntervalDays = 5;
+
+        [Tooltip("Hệ số nhân số lượng quái thường trong đêm Blood Moon")]
+        [SerializeField, Range(1f, 3f)] private float bloodMoonSpawnMultiplier = 1.4f;
+
+        [Tooltip("Số lượng quái sống đồng thời cộng thêm trong đêm Blood Moon")]
+        [SerializeField, Min(0)] private int bloodMoonExtraMaxAlive = 3;
+
+        [Header("Elite Enemy Settings (GDD 12.1)")]
+        [Tooltip("Cho phép sinh quái Elite (Giant / Berserker / Swift)")]
+        [SerializeField] private bool enableEliteEnemies = true;
+
+        [Tooltip("Đêm đầu tiên bắt đầu có cơ hội gặp Elite")]
+        [SerializeField, Min(1)] private int eliteUnlockNight = 3;
+
+        [Tooltip("Tỉ lệ Elite cơ bản ở đêm mở khóa (VD: 0.05 = 5%)")]
+        [SerializeField, Range(0f, 1f)] private float baseEliteChance = 0.05f;
+
+        [Tooltip("Tỉ lệ Elite cộng thêm mỗi đêm (VD: 0.03 = +3%/đêm)")]
+        [SerializeField, Range(0f, 0.2f)] private float eliteChanceGrowthPerNight = 0.03f;
+
+        [Tooltip("Trần tỉ lệ Elite cơ bản tối đa theo ngày")]
+        [SerializeField, Range(0f, 1f)] private float maxBaseEliteChance = 0.35f;
+
+        [Tooltip("Tỉ lệ Elite cộng thêm khi đêm càng về gần bình minh")]
+        [SerializeField, Range(0f, 0.5f)] private float dawnEliteChanceBonus = 0.10f;
+
+        [Tooltip("Tỉ lệ Elite cộng thêm trong đêm Blood Moon")]
+        [SerializeField, Range(0f, 0.5f)] private float bloodMoonEliteChanceBonus = 0.20f;
+
         [Header("Enemy Types & Selection Weight (Tùy biến các loại quái)")]
         [SerializeField] private EnemySpawnEntry[] enemyEntries = new EnemySpawnEntry[0];
 
@@ -85,18 +120,61 @@ namespace DucThanh
         public float MaxSpawnRadius => maxSpawnRadius;
         public bool DespawnRemainingAtDawn => despawnRemainingAtDawn;
 
+        public bool EnableBloodMoon => enableBloodMoon;
+        public int BloodMoonIntervalDays => bloodMoonIntervalDays;
+        public float BloodMoonSpawnMultiplier => bloodMoonSpawnMultiplier;
+        public int BloodMoonExtraMaxAlive => bloodMoonExtraMaxAlive;
+
+        public bool EnableEliteEnemies => enableEliteEnemies;
+        public int EliteUnlockNight => eliteUnlockNight;
+
         public EnemySpawnEntry[] EnemyEntries => enemyEntries;
+
+        /// <summary>
+        /// Kiểm tra đêm thứ `night` có phải Blood Moon không (GDD 23: mỗi 5 ngày)
+        /// </summary>
+        public bool IsBloodMoonNight(int night)
+        {
+            return enableBloodMoon && night > 0 && (night % Mathf.Max(1, bloodMoonIntervalDays) == 0);
+        }
+
+        /// <summary>
+        /// Tính tỉ lệ xuất hiện quái Elite theo đêm, tiến trình đêm (gần Dawn) và Blood Moon (GDD 12.1, 13, 23)
+        /// </summary>
+        public float CalculateEliteChance(int night, float nightProgress, bool isBloodMoon)
+        {
+            if (!enableEliteEnemies || night < eliteUnlockNight) return 0f;
+
+            int nightOffset = Mathf.Max(0, night - eliteUnlockNight);
+            float baseChance = Mathf.Min(baseEliteChance + (nightOffset * eliteChanceGrowthPerNight), maxBaseEliteChance);
+            float progressBonus = Mathf.Clamp01(nightProgress) * dawnEliteChanceBonus;
+            float bloodMoonBonus = isBloodMoon ? bloodMoonEliteChanceBonus : 0f;
+
+            return Mathf.Clamp(baseChance + progressBonus + bloodMoonBonus, 0f, 0.60f);
+        }
 
         /// <summary>
         /// Tính giới hạn số quái sống đồng thời tối đa cho đêm thứ `night`
         /// </summary>
         public int CalculateMaxAliveForNight(int night)
         {
+            return CalculateMaxAliveForNight(night, IsBloodMoonNight(night));
+        }
+
+        /// <summary>
+        /// Tính giới hạn số quái sống đồng thời tối đa cho đêm thứ `night` (có xét Blood Moon)
+        /// </summary>
+        public int CalculateMaxAliveForNight(int night, bool isBloodMoon)
+        {
             int nightOffset = Mathf.Max(0, night - 1);
             int calculated = maxAliveMonstersLimit + (nightOffset * maxAliveGrowthPerNight);
+            if (isBloodMoon)
+            {
+                calculated += bloodMoonExtraMaxAlive;
+            }
             if (absoluteMaxAliveCap > 0)
             {
-                calculated = Mathf.Min(calculated, absoluteMaxAliveCap);
+                calculated = Mathf.Min(calculated, absoluteMaxAliveCap + (isBloodMoon ? bloodMoonExtraMaxAlive : 0));
             }
             return Mathf.Max(1, calculated);
         }

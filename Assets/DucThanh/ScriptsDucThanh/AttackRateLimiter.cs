@@ -239,7 +239,7 @@ namespace DucThanh
 
             Vector3 dir = (obj.transform.position - transform.position);
             dir.y = 0;
-            if (dir.sqrMagnitude > 0.001f)
+            if (dir.sqrMagnitude > 0.49f)
             {
                 float angle = Vector3.Angle(forward, dir.normalized);
                 if (angle > attackAngle * 0.5f) return false;

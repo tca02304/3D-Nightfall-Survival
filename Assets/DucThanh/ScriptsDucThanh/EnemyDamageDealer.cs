@@ -139,7 +139,7 @@ namespace DucThanh
         private void Awake()
         {
             enemyStats = GetComponent<EnemyStats>();
-            if (enemyStats != null)
+            if (enemyStats != null && enemyStats.CurrentDamage > 0f)
             {
                 baseDamage = enemyStats.CurrentDamage;
             }
@@ -175,6 +175,11 @@ namespace DucThanh
 
         private void Start()
         {
+            if (enemyStats != null && enemyStats.CurrentDamage > 0f)
+            {
+                baseDamage = enemyStats.CurrentDamage;
+            }
+
             FindPlayerTarget();
             DisableWeaponHitbox();
         }

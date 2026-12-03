@@ -12,11 +12,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c78104b3e3014733aa499a2c68e80123, type: 3}
   m_Name: Goblin
   m_EditorClassIdentifier: 
-  enemyTypeName: Normal Monster
+  enemyTypeName: Goblin
+  isBoss: 0
+  canBeElite: 1
   baseMaxHealth: 100
   baseDamage: 15
   growthType: 0
   healthGrowthRatePerDay: 0.2
   damageGrowthRatePerDay: 0.15
-  maxDamageCap: 0
-  maxHealthCap: 0
+  scalingStartDay: 3
+  maxScalingDayCap: 20
+  maxHealthCap: 500
+  maxDamageCap: 60
+  nightEscalationHealthBonus: 0.15
+  nightEscalationDamageBonus: 0.1
+  bloodMoonHealthMultiplier: 1.25
+  bloodMoonDamageMultiplier: 1.3
