@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d10a7ababe5c3bb01a132af5db07ccb4, type: 3}
+  m_Name: Dave_lil
+  m_EditorClassIdentifier: 
+  name: lil Dave
+  mobPrefab: {fileID: 1709254077376921, guid: 39830a3d5402cc1419126ff82c2a061e, type: 3}
+  behaviour: 1
+  ranged: 0
+  rangedCooldown: 6
+  startAttackDistance: 4.5
+  startRangedAttackDistance: 5
+  maxAttackDistance: 1
+  speed: 14
+  spawnTime: 1.5
+  minAttackAngle: 60
+  sharpDefense: 0
+  defense: 0
+  knockbackThreshold: 0.2
+  ignoreBuilds: 0
+  followPlayerDistance: 2.5
+  followPlayerAccuracy: 0.15
+  onlyRangedInRangedPattern: 0
+  weaknesses: 
+  boss: 0

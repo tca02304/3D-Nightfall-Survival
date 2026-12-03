@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb66161a3ed05fd99eb72f040427dba0, type: 3}
+  m_Name: HutMiner
+  m_EditorClassIdentifier:
+  loot:
+  - item: {fileID: 11400000, guid: 56091614782f6534e8fd6bf7fce837c3, type: 2}
+    amountMin: 5
+    amountMax: 25
+    dropChance: 0.5
+  - item: {fileID: 11400000, guid: ab9b547d9ff42344abec48a999358037, type: 2}
+    amountMin: 1
+    amountMax: 1
+    dropChance: 0.2
+  - item: {fileID: 11400000, guid: 30375419f9e8f80458f1c4636ca027c7, type: 2}
+    amountMin: 1
+    amountMax: 1
+    dropChance: 0.1
+  - item: {fileID: 11400000, guid: cbadee68320aa1f40a00238c4bc95df1, type: 2}
+    amountMin: 1
+    amountMax: 1
+    dropChance: 0.1
+  - item: {fileID: 11400000, guid: c19006b8240fba74197b2f9161cc55dc, type: 2}
+    amountMin: 2
+    amountMax: 3
+    dropChance: 0.2
+  - item: {fileID: 11400000, guid: 0f60c245afd5e28428f0b5152466fb4e, type: 2}
+    amountMin: 3
+    amountMax: 6
+    dropChance: 0.4
+  - item: {fileID: 11400000, guid: e0d73b02725700c4eb97cbde0f32cfc7, type: 2}
+    amountMin: 5
+    amountMax: 50
+    dropChance: 0.3
+  - item: {fileID: 11400000, guid: 6dc752c054ff7d54091362a2f3025ead, type: 2}
+    amountMin: 5
+    amountMax: 15
+    dropChance: 0.1
+  - item: {fileID: 11400000, guid: 0ed4bd7ff1768994aaa25c8d4780126b, type: 2}
+    amountMin: 5
+    amountMax: 25
+    dropChance: 0.3
+  - item: {fileID: 11400000, guid: 1ad62afa93773714dad96b649bc0273e, type: 2}
+    amountMin: 5
+    amountMax: 15
+    dropChance: 0.2
+  - item: {fileID: 11400000, guid: 8b1ba62b8b9faea488a9a186b0aba7c6, type: 2}
+    amountMin: 5
+    amountMax: 15
+    dropChance: 0.2
+  - item: {fileID: 11400000, guid: 72a65000aee51194995843e00a433a32, type: 2}
+    amountMin: 5
+    amountMax: 15
+    dropChance: 0.05
+  - item: {fileID: 11400000, guid: a9bc23cf91b291543a4d600678475958, type: 2}
+    amountMin: 5
+    amountMax: 15
+    dropChance: 0.005
+  - item: {fileID: 11400000, guid: 585a0115007241e4f99c2de26d04fc0b, type: 2}
+    amountMin: 1
+    amountMax: 1
+    dropChance: 0.5
+  - item: {fileID: 11400000, guid: ccb6cf866f2408849bd50d1b59bcda0b, type: 2}
+    amountMin: 1
+    amountMax: 1
+    dropChance: 0.1
+  dropOne: 0

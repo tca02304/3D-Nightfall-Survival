@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb66161a3ed05fd99eb72f040427dba0, type: 3}
+  m_Name: Cart_Rare
+  m_EditorClassIdentifier:
+  loot:
+  - item: {fileID: 11400000, guid: 1ad62afa93773714dad96b649bc0273e, type: 2}
+    amountMin: 5
+    amountMax: 10
+    dropChance: 0.3
+  - item: {fileID: 11400000, guid: e009664334c5e744fb58a6617c9bb41a, type: 2}
+    amountMin: 4
+    amountMax: 8
+    dropChance: 0.4
+  - item: {fileID: 11400000, guid: b44baf3762d6ff849ac848cfab379ed9, type: 2}
+    amountMin: 5
+    amountMax: 20
+    dropChance: 0.2
+  - item: {fileID: 11400000, guid: 877caad88f8590b4485ff41560d4165a, type: 2}
+    amountMin: 1
+    amountMax: 1
+    dropChance: 0.2
+  - item: {fileID: 11400000, guid: e0d73b02725700c4eb97cbde0f32cfc7, type: 2}
+    amountMin: 10
+    amountMax: 50
+    dropChance: 0.1
+  - item: {fileID: 11400000, guid: 5b495126c8c5407448a809a2d192f9a9, type: 2}
+    amountMin: 5
+    amountMax: 10
+    dropChance: 0.05
+  - item: {fileID: 11400000, guid: 3c24e00bf09040646b312dc6a730ac4b, type: 2}
+    amountMin: 5
+    amountMax: 10
+    dropChance: 0.01
+  - item: {fileID: 11400000, guid: f7efce5e46ea6c24f831ee8c3ca5ee54, type: 2}
+    amountMin: 5
+    amountMax: 10
+    dropChance: 0.001
+  - item: {fileID: 11400000, guid: 480a4cf4f88c9d8429c21ca2149b1f6e, type: 2}
+    amountMin: 1
+    amountMax: 1
+    dropChance: 0.01
+  - item: {fileID: 11400000, guid: c7a363e2ff791f44fba576fdf79f3e62, type: 2}
+    amountMin: 5
+    amountMax: 10
+    dropChance: 0.001
+  dropOne: 0

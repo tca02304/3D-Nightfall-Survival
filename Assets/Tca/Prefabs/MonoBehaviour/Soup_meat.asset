@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c85e150089712192db53cc152f2a3f0f, type: 3}
+  m_Name: Soup_meat
+  m_EditorClassIdentifier:
+  important: 0
+  id: 34
+  name: Meat Soup
+  description: yummy
+  type: 8
+  tier: 0
+  sprite: {fileID: 21300000, guid: 78c82e28a9205924eaf65286574703e6, type: 2}
+  material: {fileID: 2100000, guid: 39ba704f37dd0e1438dc881c6e32bb33, type: 2}
+  mesh: {fileID: 4300000, guid: 1be74344ab5a24e4381cbc6dde47ed81, type: 2}
+  rotationOffset: {x: 0, y: -30, z: -10}
+  positionOffset: {x: 0, y: 0.1, z: 0}
+  scale: 0.6
+  stackable: 1
+  amount: 1
+  max: 69
+  resourceDamage: 1
+  attackDamage: 1
+  attackSpeed: 1
+  attackRange: 0
+  sharpness: 0
+  craftable: 0
+  unlockWithFirstRequirementOnly: 0
+  requirements:
+  - item: {fileID: 11400000, guid: fe59ba1e87183ed4eb096f1914dbdd9f, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: c077467f666f07141a57d4c4c1514184, type: 2}
+    amount: 1
+  craftAmount: 1
+  stationRequirement: {fileID: 11400000, guid: 8e3f2a0e5a8411140ba5f479a0e637bc, type: 2}
+  buildable: 0
+  grid: 0
+  prefab: {fileID: 0}
+  buildRotation: {x: 0, y: 0, z: 0}
+  processable: 0
+  processType: 1
+  processedItem: {fileID: 11400000, guid: f7efce5e46ea6c24f831ee8c3ca5ee54, type: 2}
+  processTime: 5
+  heal: 30
+  hunger: 50
+  stamina: 20
+  armor: 0
+  swingFx: 0
+  bowComponent: {fileID: 0}
+  armorComponent: {fileID: 0}
+  fuel: {fileID: 0}
+  tag: 2
+  rarity: 0
+  attackTypes:

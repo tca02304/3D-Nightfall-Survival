@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c85e150089712192db53cc152f2a3f0f, type: 3}
+  m_Name: WyvernDagger
+  m_EditorClassIdentifier:
+  important: 0
+  id: 102
+  name: Wyvern Dagger
+  description: An extremely sharp dagger
+  type: 3
+  tier: 2
+  sprite: {fileID: 21300000, guid: 94ec988fb89330146b2171df9ef702d4, type: 2}
+  material: {fileID: 2100000, guid: 837f5704d553a1e4896aa46ebe62564b, type: 2}
+  mesh: {fileID: 4300000, guid: 2bcb754ef0e711e4fa8e48596c7d64f8, type: 2}
+  rotationOffset: {x: 17, y: 100, z: 92}
+  positionOffset: {x: 0, y: 0, z: 0}
+  scale: 0.8
+  stackable: 0
+  amount: 1
+  max: 1
+  resourceDamage: 1
+  attackDamage: 60
+  attackSpeed: 1.75
+  attackRange: 0
+  sharpness: 1
+  craftable: 1
+  unlockWithFirstRequirementOnly: 1
+  requirements:
+  - item: {fileID: 11400000, guid: aa50bc5b3a526fd488d5d35bf60a6f21, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: bdb571365f4b9f543966225b571baeca, type: 2}
+    amount: 10
+  craftAmount: 1
+  stationRequirement: {fileID: 11400000, guid: f20ff487913f49f41ae60af32a1f203f, type: 2}
+  buildable: 0
+  grid: 0
+  prefab: {fileID: 1709254077376921, guid: 88ca6b90de45f27458ef959f9e255f70, type: 2}
+  buildRotation: {x: 0, y: 0, z: 0}
+  processable: 0
+  processType: 0
+  processedItem: {fileID: 0}
+  processTime: 0
+  heal: 0
+  hunger: 0
+  stamina: 0
+  armor: 0
+  swingFx: 1
+  bowComponent: {fileID: 0}
+  armorComponent: {fileID: 0}
+  fuel: {fileID: 0}
+  tag: 0
+  rarity: 2
+  attackTypes:

@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c85e150089712192db53cc152f2a3f0f, type: 3}
+  m_Name: Bark
+  m_EditorClassIdentifier:
+  important: 0
+  id: 0
+  name: Bark
+  description: its wood but bark
+  type: 0
+  tier: 0
+  sprite: {fileID: 21300000, guid: 84098624742c0b946b36cc374270db9c, type: 2}
+  material: {fileID: 2100000, guid: 0d727eb6e9bab804db5692ccef5a1e3a, type: 2}
+  mesh: {fileID: 4300000, guid: 0b5cdeabab5bd154f9373b55f05511e3, type: 2}
+  rotationOffset: {x: 0, y: 0, z: 0}
+  positionOffset: {x: 0, y: 0, z: 0}
+  scale: 1
+  stackable: 1
+  amount: 15
+  max: 69
+  resourceDamage: 1
+  attackDamage: 1
+  attackSpeed: 2
+  attackRange: 0
+  sharpness: 0
+  craftable: 1
+  unlockWithFirstRequirementOnly: 0
+  requirements:
+  - item: {fileID: 11400000, guid: 03258ae9c24f4d74f86f8d39467ce880, type: 2}
+    amount: 5
+  craftAmount: 5
+  stationRequirement: {fileID: 11400000, guid: 5eeaa218d087645498ee6185a442a5b4, type: 2}
+  buildable: 0
+  grid: 0
+  prefab: {fileID: 0}
+  buildRotation: {x: 0, y: 0, z: 0}
+  processable: 0
+  processType: 0
+  processedItem: {fileID: 0}
+  processTime: 0
+  heal: 0
+  hunger: 0
+  stamina: 0
+  armor: 0
+  swingFx: 0
+  bowComponent: {fileID: 0}
+  armorComponent: {fileID: 0}
+  fuel: {fileID: 0}
+  tag: 0
+  rarity: 0
+  attackTypes:

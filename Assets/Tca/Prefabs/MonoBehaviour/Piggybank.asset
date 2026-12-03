@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84a40c16d87320398dae09bd1609ae6a, type: 3}
+  m_Name: Piggybank
+  m_EditorClassIdentifier:
+  name: Piggybank
+  description: I'm feeling lucky, time to <i>hog</i> all the loot
+  id: 1
+  tier: 1
+  mesh: {fileID: 4300000, guid: a90647610b4dd6049892e5a696b9068e, type: 2}
+  material: {fileID: 2100000, guid: c3540082944569a47805b24a50997e3e, type: 2}
+  sprite: {fileID: 21300000, guid: 9a4270f30d8b5b04fb960cfb3bb966ec, type: 2}

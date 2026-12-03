@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d10a7ababe5c3bb01a132af5db07ccb4, type: 3}
+  m_Name: Woodman
+  m_EditorClassIdentifier:
+  name: Woodman
+  mobPrefab: {fileID: 1709254077376921, guid: c5f706129c2545346a60c4bc6e05da88, type: 2}
+  behaviour: 1
+  ranged: 0
+  rangedCooldown: 9
+  startAttackDistance: 3.4
+  startRangedAttackDistance: 5
+  maxAttackDistance: 25
+  speed: 18
+  spawnTime: 1.5
+  minAttackAngle: 40
+  sharpDefense: 0
+  defense: 0
+  knockbackThreshold: 0.25
+  ignoreBuilds: 0
+  followPlayerDistance: 2.5
+  followPlayerAccuracy: 0.5
+  onlyRangedInRangedPattern: 1
+  weaknesses:
+  boss: 0

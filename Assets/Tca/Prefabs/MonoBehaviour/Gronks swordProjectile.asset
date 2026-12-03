@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c85e150089712192db53cc152f2a3f0f, type: 3}
+  m_Name: Gronks swordProjectile
+  m_EditorClassIdentifier: 
+  important: 0
+  id: 110
+  name: Gronks Sword Projectile
+  description: A very heavy sword
+  type: 3
+  tier: 2
+  sprite: {fileID: 21300000, guid: e9790b96d38ee8744a4985dd42fc0ade, type: 2}
+  material: {fileID: 2100000, guid: 4f9a9b985d33b9a4b8e93178c0f5e58f, type: 2}
+  mesh: {fileID: 4300000, guid: 8766d0e84a860f3449c1e92adb1b5caf, type: 2}
+  rotationOffset: {x: -2.5, y: 20, z: -0.2}
+  positionOffset: {x: 0, y: 0, z: -0.2}
+  scale: 0.43
+  stackable: 0
+  amount: 1
+  max: 1
+  resourceDamage: 1
+  attackDamage: 50
+  attackSpeed: 1.1
+  attackRange: 0
+  sharpness: 1
+  craftable: 0
+  unlockWithFirstRequirementOnly: 0
+  requirements:
+  - item: {fileID: 11400000, guid: 5a9bea04d5dbf064686d51d4da934986, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: 1eae7350791d1f74d88897369bae006d, type: 2}
+    amount: 10
+  craftAmount: 0
+  stationRequirement: {fileID: 11400000, guid: a8e0e053b2ba82942af5bdb5118b7e6a, type: 2}
+  buildable: 0
+  grid: 0
+  prefab: {fileID: 1709254077376921, guid: c7e03581da798e549b9ce952db39bc8e, type: 3}
+  buildRotation: {x: 0, y: 0, z: 0}
+  processable: 0
+  processType: 0
+  processedItem: {fileID: 0}
+  processTime: 0
+  heal: 0
+  hunger: 0
+  stamina: 0
+  armor: 0
+  swingFx: 0
+  bowComponent: {fileID: 11400000, guid: 31e963b61b5552b42be530a51c1fce3f, type: 2}
+  armorComponent: {fileID: 0}
+  fuel: {fileID: 0}
+  tag: 0
+  rarity: 2
+  attackTypes: 

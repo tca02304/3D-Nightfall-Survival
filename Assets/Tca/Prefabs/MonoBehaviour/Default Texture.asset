@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad4dbde00098a1fc38c5a29c02b3d041, type: 3}
+  m_Name: Default Texture
+  m_EditorClassIdentifier: 
+  autoUpdate: 0
+  layers:
+  - texture: {fileID: 2800000, guid: 56d0bbc331a2860428a33e521b686156, type: 3}
+    tint: {r: 0.1254902, g: 0.63529414, b: 1, a: 0}
+    tintStrength: 1
+    startHeight: 0
+    blendStrength: 0.23
+    textureScale: 36
+    type: 0
+  - texture: {fileID: 0}
+    tint: {r: 0.78039217, g: 0.75686276, b: 0.43529412, a: 0}
+    tintStrength: 1
+    startHeight: 0.14
+    blendStrength: 0
+    textureScale: 0
+    type: 1
+  - texture: {fileID: 2800000, guid: 7bd25200cabbe8149a8c0ae64fb7c96f, type: 3}
+    tint: {r: 0.32156864, g: 0.4, b: 0.69803923, a: 0}
+    tintStrength: 0.8
+    startHeight: 0.17
+    blendStrength: 0.007
+    textureScale: 8
+    type: 2

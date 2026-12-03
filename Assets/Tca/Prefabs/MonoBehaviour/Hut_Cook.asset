@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb66161a3ed05fd99eb72f040427dba0, type: 3}
+  m_Name: Hut_Cook
+  m_EditorClassIdentifier:
+  loot:
+  - item: {fileID: 11400000, guid: 03258ae9c24f4d74f86f8d39467ce880, type: 2}
+    amountMin: 2
+    amountMax: 25
+    dropChance: 0.3
+  - item: {fileID: 11400000, guid: f586cac801bd9a44f946b497351659f7, type: 2}
+    amountMin: 2
+    amountMax: 5
+    dropChance: 0.5
+  - item: {fileID: 11400000, guid: fe59ba1e87183ed4eb096f1914dbdd9f, type: 2}
+    amountMin: 1
+    amountMax: 2
+    dropChance: 0.3
+  - item: {fileID: 11400000, guid: 0f60c245afd5e28428f0b5152466fb4e, type: 2}
+    amountMin: 2
+    amountMax: 5
+    dropChance: 0.3
+  - item: {fileID: 11400000, guid: 0ed4bd7ff1768994aaa25c8d4780126b, type: 2}
+    amountMin: 5
+    amountMax: 15
+    dropChance: 0.4
+  - item: {fileID: 11400000, guid: c057a9cadde5f85429cbda9ea505f75a, type: 2}
+    amountMin: 2
+    amountMax: 4
+    dropChance: 0.2
+  - item: {fileID: 11400000, guid: c077467f666f07141a57d4c4c1514184, type: 2}
+    amountMin: 2
+    amountMax: 6
+    dropChance: 0.2
+  - item: {fileID: 11400000, guid: 4a52dbbd1e3983248b26a74238a2e3ce, type: 2}
+    amountMin: 1
+    amountMax: 2
+    dropChance: 0.1
+  - item: {fileID: 11400000, guid: f354a9bf6d74be64f81ebbaee84e5ecf, type: 2}
+    amountMin: 2
+    amountMax: 4
+    dropChance: 0.05
+  - item: {fileID: 11400000, guid: 2ff10a3b621d00b499681ce8b28da305, type: 2}
+    amountMin: 5
+    amountMax: 35
+    dropChance: 0.5
+  - item: {fileID: 11400000, guid: 6233e2b8fcc9cea4890be7fdad77f166, type: 2}
+    amountMin: 2
+    amountMax: 4
+    dropChance: 0.05
+  dropOne: 0

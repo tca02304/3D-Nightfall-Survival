@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb66161a3ed05fd99eb72f040427dba0, type: 3}
+  m_Name: Golem
+  m_EditorClassIdentifier: 
+  loot:
+  - item: {fileID: 11400000, guid: 176ff9f3530256d4b80c3f30f2e7f6e1, type: 2}
+    amountMin: 2
+    amountMax: 4
+    dropChance: 1
+  - item: {fileID: 11400000, guid: 9e5485a97e1bc274b8b27fb6d6294e8e, type: 2}
+    amountMin: 1
+    amountMax: 2
+    dropChance: 0.1
+  - item: {fileID: 11400000, guid: 49d75cd1cc2367b489aa400a9b3ccefd, type: 2}
+    amountMin: 2
+    amountMax: 4
+    dropChance: 0.5
+  - item: {fileID: 11400000, guid: 1999af7c1fb79284691e2897733da798, type: 2}
+    amountMin: 12
+    amountMax: 16
+    dropChance: 1
+  dropOne: 0

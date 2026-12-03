@@ -630,7 +630,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 0}
+  - {fileID: 2100000, guid: 38586d5d37d704542ae9018700bc5713, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -921,7 +921,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a16bef91ce0fd37498e8fa860cd633d7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  firstPersonCamera: {fileID: 6659354247332286251}
+  firstPersonCamera: {fileID: 0}
   weaponAnimator: {fileID: 0}
   enableSway: 1
   swayAmount: 2
@@ -1299,7 +1299,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 601f5aa3d3a4ff54388d8f19b7f7a7b8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playerStats: {fileID: 2925877490673427904}
+  playerStats: {fileID: 0}
   healthFillImage: {fileID: 2144687258695631881}
   healthText: {fileID: 2666633828785045974}
   hungerFillImage: {fileID: 6988357558910308942}
@@ -1527,7 +1527,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 0}
+  - {fileID: 2100000, guid: eb58f1a4788373742a348dbc8c695ade, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1879,18 +1879,7 @@ GameObject:
   - component: {fileID: 6918808889552774413}
   - component: {fileID: 5005200154907103665}
   - component: {fileID: 6505544740601514869}
-  - component: {fileID: 8957324840046035767}
   - component: {fileID: 7915510997157584487}
-  - component: {fileID: 2925877490673427904}
-  - component: {fileID: 6659354247332286251}
-  - component: {fileID: 6636937738161070330}
-  - component: {fileID: 1108905349220743486}
-  - component: {fileID: 749211005858379146}
-  - component: {fileID: 160114792053717203}
-  - component: {fileID: 171662391901023284}
-  - component: {fileID: 6192091787594463621}
-  - component: {fileID: 7918777379069413287}
-  - component: {fileID: 483478942404652562}
   m_Layer: 12
   m_Name: Player
   m_TagString: Player
@@ -1908,7 +1897,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.2, y: 1.9, z: 1.2}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3205822363688416068}
@@ -2019,31 +2008,6 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 112
   m_CollisionDetection: 3
---- !u!143 &8957324840046035767
-CharacterController:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3110114742508631718}
-  m_Material: {fileID: 13400000, guid: 890c49002acead04c8f851707175c851, type: 2}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Height: 12
-  m_Radius: 1.5
-  m_SlopeLimit: 45
-  m_StepOffset: 0.3
-  m_SkinWidth: 0.08
-  m_MinMoveDistance: 0.001
-  m_Center: {x: 0, y: -1, z: 0}
 --- !u!95 &7915510997157584487
 Animator:
   serializedVersion: 7
@@ -2066,264 +2030,6 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!114 &2925877490673427904
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3110114742508631718}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a1284562fa3a4d46bd450098df24181a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  maxHealth: 100
-  currentHealth: 0
-  maxShield: 0
-  currentShield: 0
-  defense: 0
-  redPillCount: 0
-  healthPerRedPill: 10
-  bluePillCount: 0
-  shieldPerBluePill: 10
-  broccoliCount: 0
-  spoooBeansCount: 0
-  peanutButterCount: 0
-  staminaBonusPerPeanutButter: 0.15
-  maxHunger: 100
-  currentHunger: 100
-  baseHungerDrainRate: 0.075
-  sprintHungerDrainRate: 0.375
-  takeDamageWhenStarving: 1
-  starvingDamageRate: 2
-  baseMaxStamina: 100
-  maxStamina: 100
-  currentStamina: 100
-  sprintDrainRate: 12
-  staminaRegenPercentPerSec: 0.15
-  regenDelay: 1.5
---- !u!114 &6659354247332286251
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3110114742508631718}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 538ce90af548fdb4ba3d7de63ac42181, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  cameraPivot: {fileID: 8678505685299842620}
-  cameraEffects: {fileID: 724059163845398570}
-  playerCamera: {fileID: 2190215844995012528}
-  controller: {fileID: 8957324840046035767}
-  mouseSensitivity: 2
-  minPitch: -85
-  maxPitch: 85
-  invertMouseY: 0
-  inputSystemMouseScale: 0.02
-  fieldOfView: 85
-  enableBobbing: 1
-  walkFrequency: 8
-  runFrequency: 12
-  walkAmount: 0.025
-  runAmount: 0.045
-  runThreshold: 5
-  bobSmooth: 8
-  enableShake: 1
-  shakeRecoverySpeed: 15
---- !u!114 &6636937738161070330
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3110114742508631718}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 13590390fe4be5940a6ea81d2b0acd23, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  walkSpeed: 5
-  sprintSpeed: 8
-  groundAcceleration: 45
-  groundDeceleration: 55
-  airAcceleration: 12
-  moveSpeedWhileAttacking: 1
-  jumpHeight: 1.5
-  gravity: -19.62
-  coyoteTime: 0.12
-  jumpBufferTime: 0.12
-  jumpStaminaCost: 15
-  groundStickForce: 2
-  animator: {fileID: 7915510997157584487}
-  freezeAnimationOnDeath: 1
-  attackLimiter: {fileID: 0}
-  attackStaminaCost: 0
-  attackDamage: 25
-  attackRange: 2.2
-  attackRadius: 1.2
-  attackOriginHeight: 1
-  targetLayer:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  useAnimationEventForHit: 0
-  attackHitDelay: 0.15
-  hasWeapon: 0
-  requireWeapon: 0
-  autoSetupKatana: 1
---- !u!114 &1108905349220743486
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3110114742508631718}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: be5bd83e1bf8eb14c957a56dd5706294, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mode: 0
-  movementSubject: {fileID: 0}
-  audioSource: {fileID: 3228295398403737801}
-  walkFootstepClips:
-  - {fileID: 8300000, guid: 3668a9fd84385b64db88880d00743017, type: 3}
-  volume: 0.65
-  minPitch: 0.92
-  maxPitch: 1.08
-  avoidRepeatingClip: 1
---- !u!114 &749211005858379146
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3110114742508631718}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e2a90f61233c13c49b987330accd3be6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  catalog: {fileID: 11400000, guid: 5b6db3e796c95b50a2394a696775bcfc, type: 2}
-  baseStats:
-  - stat: 0
-    value: 100
-  - stat: 1
-    value: 100
-  - stat: 2
-    value: 100
-  - stat: 3
-    value: 10
-  - stat: 4
-    value: 0
-  - stat: 5
-    value: 1
-  - stat: 6
-    value: 1
-  - stat: 7
-    value: 0.05
-  - stat: 8
-    value: 1.5
-  - stat: 10
-    value: 1
---- !u!114 &160114792053717203
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3110114742508631718}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d4c4be4437e75218b0b94027977d46de, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  stats: {fileID: 749211005858379146}
-  handSocket: {fileID: 7649633759876704062}
-  cameraSocketPosition: {x: 0.45, y: -0.32, z: 0.85}
-  defaultEuler: {x: 10, y: 30, z: -15}
-  defaultSize: 0.55
-  poses: []
-  showVisual: 1
-  firstPersonCamera: {fileID: 2190215844995012528}
-  viewModelLayerName: ViewModel
-  renderForLocalPlayer: 1
-  centerWorldPrefabGeometry: 1
-  axeEuler: {x: 0, y: -40, z: -30}
-  pickaxeEuler: {x: 0, y: -45, z: -25}
-  swordEuler: {x: 5, y: 25, z: -20}
-  showWorldModel: 1
-  worldHandSocket: {fileID: 6933474084623336970}
-  worldModelLayerName: PlayerHeldItem
-  worldDefaultSize: 0.65
-  worldDefaultEuler: {x: 0, y: 0, z: 0}
-  worldDefaultOffset: {x: 0, y: 0, z: 0}
-  worldPoses: []
---- !u!114 &171662391901023284
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3110114742508631718}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4c7f22b06a8c57509eaea018813324ba, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  gold: 0
---- !u!114 &6192091787594463621
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3110114742508631718}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a0789c363671927408727d10449a83ff, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  provider: {fileID: 749211005858379146}
-  health: {fileID: 2925877490673427904}
-  movement: {fileID: 6636937738161070330}
-  limiter: {fileID: 0}
---- !u!114 &7918777379069413287
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3110114742508631718}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d27406fa64e0c844a864e36c53b50ad2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  interactKey: 19
-  reach: 3
-  player: {fileID: 749211005858379146}
-  interactionPrompt: {fileID: 6023072675508559750}
-  scanInterval: 0.15
---- !u!114 &483478942404652562
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3110114742508631718}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 714027e0a27d3b6429a4597cc53a8961, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  playerId: 1
-  saveDelay: 2
-  wallet: {fileID: 171662391901023284}
-  stats: {fileID: 749211005858379146}
 --- !u!1 &3392397321782276844
 GameObject:
   m_ObjectHideFlags: 0
@@ -2674,8 +2380,8 @@ Transform:
   m_GameObject: {fileID: 3620400857194069406}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0, y: 0.172, z: -0.044099487}
+  m_LocalScale: {x: 0.26666662, y: 0.16842106, z: 0.26666662}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1196496736613143105}
@@ -2789,7 +2495,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 0}
+  - {fileID: 2100000, guid: 91def7aeff4ac2c4ebda74e300456892, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -6326,7 +6032,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   weaponModel: {fileID: 578703014745158054}
-  playerController: {fileID: 8957324840046035767}
+  playerController: {fileID: 0}
   idlePosition: {x: 0.35, y: -0.3, z: 0.55}
   idleRotation: {x: 0, y: 0, z: 0}
   bobFrequency: 8
@@ -7485,7 +7191,7 @@ MonoBehaviour:
   requireLockedCursor: 1
   autoSwingWhileHeld: 1
   syncWithAcceptedAttack: 1
-  combatController: {fileID: 6636937738161070330}
+  combatController: {fileID: 0}
   swingDuration: 0.28
   swingEuler: {x: 55, y: -15, z: 25}
   swingPosition: {x: -0.1, y: -0.1, z: 0.06}
@@ -7789,7 +7495,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 0}
+  - {fileID: 2100000, guid: 969a852a47f77d64cac13d762046fb62, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -8456,11 +8162,6 @@ PrefabInstance:
 --- !u!4 &2009655694767858735 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5808044873815777695, guid: cb8195192f76f2b42a553b9fe13eabb2, type: 3}
-  m_PrefabInstance: {fileID: 5438634480613705136}
-  m_PrefabAsset: {fileID: 0}
---- !u!82 &3228295398403737801 stripped
-AudioSource:
-  m_CorrespondingSourceObject: {fileID: 7472840335484898681, guid: cb8195192f76f2b42a553b9fe13eabb2, type: 3}
   m_PrefabInstance: {fileID: 5438634480613705136}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &5937258583011481668

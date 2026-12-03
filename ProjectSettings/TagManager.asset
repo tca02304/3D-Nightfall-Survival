@@ -13,6 +13,10 @@ TagManager:
   - Build
   - Enemy
   - NoHpBar
+  - Count
+  - Terrain
+  - Local
+  - Online
   layers:
   - Default
   - TransparentFX
@@ -20,17 +24,17 @@ TagManager:
   - Ground
   - Water
   - UI
-  - PlayerBody
+  - Player
   - WorldWeapon
   - Village
   - ViewModel
   - PlayerHeldItem
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
+  - pp
+  - Enemy
+  - Object
+  - PlayerOnly
+  - PlayerAndObjectOnly
+  - Interact
   - 
   - 
   - 
