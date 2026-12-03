@@ -136,6 +136,7 @@ Transform:
   - {fileID: 939839311347901024}
   - {fileID: 6420283423817051398}
   - {fileID: 6084877181243136242}
+  - {fileID: 8080944576136490323}
   m_Father: {fileID: 554731852638608558}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1670779546231331515
@@ -399,12 +400,12 @@ Transform:
   - {fileID: 2011218351216457680}
   - {fileID: 3373617131717812122}
   - {fileID: 6655503521422787394}
-  - {fileID: 8080944576136490323}
   - {fileID: 2913220592909246147}
   - {fileID: 2417777572268624976}
   - {fileID: 642719438229259466}
   - {fileID: 8695131309638260896}
   - {fileID: 2046407289819518152}
+  - {fileID: 5707143332740362001}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2722527315897697253
@@ -1911,6 +1912,83 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   rayFromScreenCenter: 0
+--- !u!1 &5504210336236197151
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5707143332740362001}
+  - component: {fileID: 5396316205766131909}
+  m_Layer: 0
+  m_Name: Grass
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5707143332740362001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5504210336236197151}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 347.49347, y: 26.932205, z: 364.5033}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 554731852638608558}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5396316205766131909
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5504210336236197151}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8235eb6c4d7395e44b285aa00fc232a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  targetTerrain: {fileID: 205167879297587557}
+  player: {fileID: 3843558666199095490, guid: f568385198ff6b240b5d76b674207ce2, type: 3}
+  playerTag: Player
+  fallbackToMainCamera: 1
+  grassVariants:
+  - name: 
+    prefab: {fileID: 5098166735730487887, guid: e1911aeff5cba5f47861e9584df91e0e, type: 3}
+    minScale: 0.7
+    maxScale: 1
+  - name: 
+    prefab: {fileID: 4025141361983464341, guid: 28d66e7e8dab6da44af849ea5753aa44, type: 3}
+    minScale: 0.7
+    maxScale: 1
+  - name: 
+    prefab: {fileID: 5103869435317970775, guid: 0aa5aec3e867e104c8e0b8d6529d7397, type: 3}
+    minScale: 0.7
+    maxScale: 1
+  - name: 
+    prefab: {fileID: 4355197091694618660, guid: 2aa93eb3d14fd5149b199fa7eea1b141, type: 3}
+    minScale: 0.7
+    maxScale: 1
+  useTerrainBounds: 0
+  followTargetArea: 1
+  customAreaCenter: {x: 0, y: 0}
+  customAreaSize: {x: 50, y: 50}
+  yOffset: 0
+  totalGrassPoints: 10000
+  randomSeed: 12345
+  drawDistance: 254.8
+  maxActivePrefabs: 599
+  updateInterval: 0.46
+  poolParent: {fileID: 0}
+  enableDebugLog: 1
 --- !u!1 &5552582817289537668
 GameObject:
   m_ObjectHideFlags: 0
@@ -2107,7 +2185,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   terrain: {fileID: 205167879297587557}
   treePrefabs:
-  - {fileID: 4110785973445957803, guid: 9e3e32ea0327c194e98b265e1daf8d83, type: 3}
+  - {fileID: 3557289926290716966, guid: a8a6216d7597b0240a5a0473127219d8, type: 3}
   centerPoint: {fileID: 2046407289819518152}
   spawnRadius: 500
   numberOfTrees: 120
@@ -2323,7 +2401,7 @@ Terrain:
   m_TreeBillboardDistance: 50
   m_TreeCrossFadeLength: 5
   m_TreeMaximumFullLODCount: 50
-  m_DetailObjectDistance: 80
+  m_DetailObjectDistance: 50
   m_DetailObjectDensity: 1
   m_HeightmapPixelError: 5
   m_SplatMapDistance: 1000
@@ -2982,11 +3060,11 @@ Transform:
   m_GameObject: {fileID: 7916126259564126273}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 12.731247, y: -3.5173645, z: -27.069427}
+  m_LocalPosition: {x: -385.44836, y: 124.68512, z: -223.36642}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 554731852638608558}
+  m_Father: {fileID: 2417777572268624976}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &5220737440736246381
 MonoBehaviour:
