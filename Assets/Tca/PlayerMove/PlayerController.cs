@@ -3,6 +3,8 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using Nightfall.Stats;
+using DucThanh;
 
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -36,6 +38,7 @@ namespace DucThanh
         [SerializeField] private float gravity = -19.62f;
         [SerializeField] private float coyoteTime = 0.12f;
         [SerializeField] private float jumpBufferTime = 0.12f;
+        [SerializeField] private float jumpStaminaCost = 15f;
         [SerializeField] private float groundStickForce = 2f;
 
         // =========================================================
@@ -69,6 +72,7 @@ namespace DucThanh
         [Header("Weapon")]
         [SerializeField] private bool hasWeapon = false;
         [SerializeField] private bool requireWeapon = false;
+        [SerializeField] private bool autoSetupKatana = true;
 
         // =========================================================
         // COMPONENTS
@@ -76,7 +80,9 @@ namespace DucThanh
 
         private CharacterController characterController;
         private PlayerStats playerStats;
-        private PlayerCombat playerCombat;
+        private PlayerStatProvider statProvider;
+        private float moveSpeedMultiplier = 1f;
+        private float jumpPowerMultiplier = 1f;
 
         // =========================================================
         // MOVEMENT STATE
@@ -143,7 +149,7 @@ namespace DucThanh
 
         public bool IsSprinting => isSprinting;
 
-        public bool IsAttacking => Time.time < attackEndTime || (playerCombat != null && playerCombat.IsAttacking);
+        public bool IsAttacking => Time.time < attackEndTime;
 
         public bool HasWeapon => hasWeapon;
 
@@ -154,14 +160,16 @@ namespace DucThanh
         private bool IsDead =>
             playerStats != null && playerStats.IsDead;
 
+        // Receive multiplicative movement and jump values from the ManhInGame stat bridge.
+        public void ApplyStatMultipliers(float moveMultiplier, float jumpMultiplier)
+        {
+            moveSpeedMultiplier = Mathf.Max(0.05f, moveMultiplier);
+            jumpPowerMultiplier = Mathf.Max(0.05f, jumpMultiplier);
+        }
+
         public void SetHasWeapon(bool value)
         {
             hasWeapon = value;
-        }
-
-        public void SetAttackDamage(float newDamage)
-        {
-            attackDamage = Mathf.Max(0f, newDamage);
         }
 
         // =========================================================
@@ -172,7 +180,7 @@ namespace DucThanh
         {
             characterController = GetComponent<CharacterController>();
             playerStats = GetComponent<PlayerStats>();
-            playerCombat = GetComponent<PlayerCombat>();
+            statProvider = GetComponent<PlayerStatProvider>();
 
             if (attackLimiter == null)
                 attackLimiter = GetComponent<AttackRateLimiter>();
@@ -198,6 +206,8 @@ namespace DucThanh
                 playerStats.OnPlayerDied -= HandlePlayerDied;
         }
 
+       
+
         private void Update()
         {
             GatherInput();
@@ -213,8 +223,8 @@ namespace DucThanh
         {
             moveInput = Vector2.zero;
             isSprinting = false;
-
-            if (IsDead)
+            if (IsDead || Time.timeScale == 0f || Cursor.lockState != CursorLockMode.Locked ||
+                (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked))
                 return;
 
             float horizontal = 0f;
@@ -310,7 +320,7 @@ namespace DucThanh
             if (wishDir.sqrMagnitude > 1f)
                 wishDir.Normalize();
 
-            float speed = isSprinting ? sprintSpeed : walkSpeed;
+            float speed = (isSprinting ? sprintSpeed : walkSpeed) * moveSpeedMultiplier;
 
             if (IsAttacking)
                 speed *= moveSpeedWhileAttacking;
@@ -334,21 +344,18 @@ namespace DucThanh
 
         private bool HandleJump(bool grounded)
         {
-            bool jumpBuffered =
-                Time.time - lastJumpPressedTime <= jumpBufferTime;
-
-            bool canJump =
-                Time.time - lastGroundedTime <= coyoteTime;
+            bool jumpBuffered = Time.time - lastJumpPressedTime <= jumpBufferTime;
+            bool canJump = Time.time - lastGroundedTime <= coyoteTime;
 
             if (jumpBuffered && canJump && !IsDead)
             {
-                verticalVelocity = Mathf.Sqrt(
-                    jumpHeight * -2f * gravity
-                );
+                // Trừ 15 thể lực khi nhảy; nếu không đủ thì không cho nhảy
+                if (jumpStaminaCost > 0f && playerStats != null && !playerStats.ConsumeStamina(jumpStaminaCost))
+                    return grounded;
 
+                verticalVelocity = Mathf.Sqrt(jumpHeight * jumpPowerMultiplier * -2f * gravity);
                 lastJumpPressedTime = -999f;
                 lastGroundedTime = -999f;
-
                 return false;
             }
 
@@ -475,17 +482,11 @@ namespace DucThanh
 
         private void TryAttack()
         {
-            if (playerCombat == null)
-                playerCombat = GetComponent<PlayerCombat>();
-
-            if (playerCombat != null && playerCombat.isActiveAndEnabled)
-                return;
-
             if (IsDead || (requireWeapon && !hasWeapon))
                 return;
 
-            if (attackLimiter != null && !attackLimiter.TryAttack())
-                return;
+            //if (attackLimiter != null && !attackLimiter.TryAttack())
+            //    return;
 
             if (attackStaminaCost > 0f &&
                 playerStats != null &&
@@ -520,16 +521,14 @@ namespace DucThanh
 
         private void CheckHitAndDamageEnemies()
         {
-            if (IsDead)
+            if (IsDead || Time.timeScale == 0f || Cursor.lockState != CursorLockMode.Locked ||
+                (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked))
                 return;
 
-            Vector3 origin =
-                transform.position +
-                Vector3.up * attackOriginHeight;
-
-            Vector3 center =
-                origin +
-                transform.forward * (attackRange * 0.5f);
+            float effectiveRange = statProvider != null ?
+                Mathf.Max(0.1f, attackRange + statProvider.GetStat(StatType.AttackRange) - statProvider.GetBase(StatType.AttackRange)) : attackRange;
+            Vector3 origin = transform.position + Vector3.up * attackOriginHeight;
+            Vector3 center = origin + transform.forward * (effectiveRange * 0.5f);
 
             int count = Physics.OverlapSphereNonAlloc(
                 center,
@@ -546,32 +545,46 @@ namespace DucThanh
                 if (col == null || col.transform.IsChildOf(transform))
                     continue;
 
-                EnemyStats stats = col.GetComponentInParent<EnemyStats>();
-                GameObject key = stats != null
-                    ? stats.gameObject
-                    : (col.attachedRigidbody != null ? col.attachedRigidbody.gameObject : col.gameObject);
+                var enemy = col.GetComponentInParent<EnemyStats>();
+                var fallbackEnemy = col.GetComponentInParent<EnemyTest>();
+                GameObject key = enemy != null ? enemy.gameObject :
+                    fallbackEnemy != null ? fallbackEnemy.gameObject :
+                    col.attachedRigidbody != null ? col.attachedRigidbody.gameObject : col.gameObject;
 
                 if (!hitThisSwing.Add(key))
                     continue;
 
-                ApplyDamage(col, attackDamage);
+                // Roll one final hit using held weapon, buffs and critical modifiers.
+                AttackRoll roll = statProvider != null ? statProvider.RollCombatHit() : new AttackRoll { damage = attackDamage };
+                ApplyDamage(col, roll);
             }
         }
 
-        private void ApplyDamage(Collider target, float amount)
+        // Route combat through the existing enemy HP owner and reward only confirmed kills.
+        private void ApplyDamage(Collider target, AttackRoll roll)
         {
-            EnemyStats enemyStats = target.GetComponentInParent<EnemyStats>();
-            if (enemyStats != null)
+            if (roll.damage <= 0f) return;
+            EnemyStats enemy = target.GetComponentInParent<EnemyStats>();
+            if (enemy != null)
             {
-                enemyStats.TakeDamage(amount);
+                if (enemy.IsDead) return;
+                var reward = EnemyLootAutoBinder.EnsureFor(enemy);
+                float before = enemy.CurrentHealth;
+                enemy.TakeDamage(roll.damage);
+                float applied = Mathf.Max(0f, before - enemy.CurrentHealth);
+                if (applied > 0f && statProvider != null) statProvider.NotifyHitApplied(roll, applied);
+                if (enemy.IsDead && statProvider != null)
+                {
+                    if (reward == null || !reward.TryRewardDeath(statProvider))
+                    {
+                        if (reward == null) Debug.LogWarning("[Loot] No table for " + enemy.name, enemy);
+                        if (reward == null || !reward.Rewarded) statProvider.NotifyEnemyKilled();
+                    }
+                }
                 return;
             }
-
-            target.SendMessageUpwards(
-                "TakeDamage",
-                amount,
-                SendMessageOptions.DontRequireReceiver
-            );
+            // Other teammate health implementations remain supported without altering their API.
+            target.SendMessageUpwards("TakeDamage", roll.damage, SendMessageOptions.DontRequireReceiver);
         }
 
         private void OnDrawGizmosSelected()
@@ -588,6 +601,8 @@ namespace DucThanh
             Gizmos.DrawWireSphere(center, attackRadius);
         }
 
+
+        
         // =========================================================
         // ANIMATION EVENTS
         // =========================================================

@@ -1,43 +1,101 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 public class UiPauseGame : UiBase
 {
+    [Header("Buttons")]
     public Button resumeButton;
     public Button settingButton;
     public Button menuButton;
 
-    private void OnEnable()
+    [Header("Scene Settings")]
+    [Tooltip("Tên scene Home/Menu để quay về khi nhấn Back To Game/Menu")]
+    public string homeSceneName = "Home";
+
+    private void Awake()
     {
-        resumeButton.onClick.AddListener(ResumeGame);
-        settingButton.onClick.AddListener(OpenSettings);
-        menuButton.onClick.AddListener(ReturnToMenu);
+        SetupButtonListeners();
+    }
+
+    // Leave all pause and cursor state to UIManager.
+    private void OnEnable() => SetupButtonListeners();
+
+    // The panel only controls its own visibility; UIManager pauses gameplay.
+    public override void Show() => base.Show();
+
+    private void SetupButtonListeners()
+    {
+        if (resumeButton != null)
+        {
+            resumeButton.onClick.RemoveListener(ResumeGame);
+            resumeButton.onClick.AddListener(ResumeGame);
+        }
+
+        if (settingButton != null)
+        {
+            settingButton.onClick.RemoveListener(OpenSettings);
+            settingButton.onClick.AddListener(OpenSettings);
+        }
+
+        if (menuButton != null)
+        {
+            menuButton.onClick.RemoveListener(ReturnToMenu);
+            menuButton.onClick.AddListener(ReturnToMenu);
+        }
     }
 
     private void OnDisable()
     {
-        resumeButton.onClick.RemoveAllListeners();
-        settingButton.onClick.RemoveAllListeners();
-        menuButton.onClick.RemoveAllListeners();
+        if (resumeButton != null)
+            resumeButton.onClick.RemoveListener(ResumeGame);
+
+        if (settingButton != null)
+            settingButton.onClick.RemoveListener(OpenSettings);
+
+        if (menuButton != null)
+            menuButton.onClick.RemoveListener(ReturnToMenu);
     }
 
     // --- Các hàm khi bấm nút ---
 
-    private void ResumeGame()
+    /// <summary>
+    /// Đóng UiPauseGame, mở lại thời gian và khóa chuột cho gameplay
+    /// </summary>
+    public void ResumeGame()
     {
-        // Phát sự kiện Resume ra ngoài
-        GameEvents.OnResumeGame?.Invoke();
+        if (UIManager.Instance != null) UIManager.Instance.HidePauseMenu();
+        else { Hide(); Time.timeScale = 1f; }
     }
 
-    private void OpenSettings()
+    /// <summary>
+    /// Mở UiSetting và tạm ẩn UiPauseGame
+    /// </summary>
+    public void OpenSettings()
     {
-        // Yêu cầu mở UI Setting
-        GameEvents.OnRequestSettingsUI?.Invoke();
+        if (UIManager.Instance != null)
+        {
+            UIManager.Instance.previousSceneName = "GamePlay";
+            UIManager.Instance.ShowSetting();
+        }
+        else
+        {
+            UiSetting settingUI = Object.FindFirstObjectByType<UiSetting>(FindObjectsInactive.Include);
+            if (settingUI != null)
+            {
+                settingUI.gameObject.SetActive(true);
+                settingUI.Show();
+                Hide();
+            }
+        }
     }
 
-    private void ReturnToMenu()
+    /// <summary>
+    /// Khôi phục thời gian và quay trở lại Scene Home
+    /// </summary>
+    public void ReturnToMenu()
     {
-        // Yêu cầu chuyển cảnh về Menu
-        GameEvents.OnReturnToMainMenu?.Invoke();
+        if (UIManager.Instance != null) GameEvents.OnReturnToMainMenu?.Invoke();
+        else { Time.timeScale = 1f; SceneManager.LoadScene(string.IsNullOrEmpty(homeSceneName) ? "Home" : homeSceneName); }
     }
 }

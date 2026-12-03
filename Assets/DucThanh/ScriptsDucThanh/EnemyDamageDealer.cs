@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using Nightfall.Stats;
 
 namespace DucThanh
 {
@@ -552,7 +553,13 @@ namespace DucThanh
                 rawDamage *= mitigation;
             }
 
-            return Mathf.Max(1f, Mathf.Round(rawDamage * 10f) / 10f);
+            // Every enemy and boss using this damage dealer respects current Player defense buffs.
+            if (playerStats != null)
+            {
+                var derived = playerStats.GetComponent<PlayerStatProvider>();
+                if (derived != null) rawDamage = derived.GetDamageAfterDefense(rawDamage);
+            }
+            return Mathf.Max(0f, Mathf.Round(rawDamage * 10f) / 10f);
         }
 
         private void FindPlayerTarget()

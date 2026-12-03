@@ -1,5 +1,11 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.SceneManagement;
+using Nightfall.Crafting;
+
+/// <summary>
+/// Coordinates gameplay overlays, pause state and cursor visibility.
+/// Does not own player input or inventory data.
+/// </summary>
 public class UIManager : MonoBehaviour
 {
     public static UIManager Instance { get; private set; }
@@ -7,12 +13,40 @@ public class UIManager : MonoBehaviour
     [Header("UI Panels")]
     public UiBase uiSetting;
     public UiBase uiInventory;
-    
-    public UiPauseGame uiPause;     // Kéo object UiPause vào đây
-    public UiGameOver uiGameOver;   // Kéo object UiGameOver vào đây
+    public UiPauseGame uiPause;
+    public UiGameOver uiGameOver;
     public UiBase uiCrafting;
-    // Khai báo thêm biến này ở đầu class UIManager
+
+    [Header("Furnace (ManhInGame Core)")]
+    [SerializeField] private FurnacePanelUI furnacePanel;
+
+    [Header("In-game hotbar only")]
+    [Tooltip("HUDCanvas/HUD/HotbarContainer on the spawned Player. Do not assign inventory's embedded hotbar.")]
+    [SerializeField] private GameObject gameplayHotbarRoot;
+    private FurnaceController activeFurnace;
+
+    public bool OwnsGameplayCursor => manageGameplayCursor && IsGameplayScene();
+    public bool IsGameplayInputBlocked => !IsGameplayScene() || isChangingScene || Time.timeScale <= 0f ||
+        IsOpen(uiInventory) || IsOpen(uiCrafting) || IsFurnaceOpen ||
+        IsOpen(uiPause) || IsOpen(uiSetting) || IsOpen(uiGameOver);
+    public bool IsFurnaceOpen => furnacePanel != null && furnacePanel.gameObject.activeInHierarchy;
+
+    [Header("Scene / Cursor")]
+    [SerializeField] private string gameplaySceneName = "GamePlay";
+    [SerializeField] private bool manageGameplayCursor = true;
+
+    // Kept public for compatibility with existing menu scripts.
     public string previousSceneName = "";
+
+    [Header("Gameplay HUD (hide during Pause / Settings / Game Over)")]
+    [Tooltip("Assign the HUD child under Player/HUDCanvas when possible. If Player is spawned, it is found automatically.")]
+    [SerializeField] private GameObject gameplayHudRoot;
+
+    private bool isChangingScene;
+    private bool hudHiddenByUIManager;
+    private float nextPanelDiscovery;
+
+    // Keep a single UIManager across scenes.
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -25,195 +59,466 @@ public class UIManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
-    // --- MẪU CHUẨN 3 BƯỚC CHO OBSERVER PATTERN ---
-
+    // Subscribe once per enabled lifecycle; avoid orphan event subscriptions.
     private void OnEnable()
     {
-        // 1. Đăng ký (Subscribe): Lắng nghe tín hiệu từ Scene Home Menu
-        GameEvents.OnRequestSettingsUI += ShowSetting;
-        // Đăng ký thêm các sự kiện Game Over và Load Menu
         GameEvents.OnPlayerDied += ShowGameOver;
         GameEvents.OnReturnToMainMenu += LoadHomeScene;
-
-        // Thêm sự kiện Pause/Resume
         GameEvents.OnPauseGame += ShowPauseMenu;
         GameEvents.OnResumeGame += HidePauseMenu;
-        // ... (các đăng ký cũ)
-        GameEvents.OnRequestCraftingUI += ShowCrafting; // Lắng nghe sự kiện
-                                                        // Thêm dòng này để lắng nghe yêu cầu mở túi đồ
+        GameEvents.OnRequestCraftingUI += ShowCrafting;
         GameEvents.OnRequestInventoryUI += ShowInventory;
         GameEvents.OnToggleInventoryUI += ToggleInventory;
-        GameEvents.OnSettingsClosed += HandleSettingsClosed;
+        SceneManager.sceneLoaded += HandleSceneLoaded;
     }
 
+    // Remove all subscriptions when the manager is disabled or destroyed.
     private void OnDisable()
     {
-        // 2. Hủy đăng ký (Unsubscribe): Tránh lỗi Memory Leak
-        GameEvents.OnRequestSettingsUI -= ShowSetting;
         GameEvents.OnPlayerDied -= ShowGameOver;
         GameEvents.OnReturnToMainMenu -= LoadHomeScene;
         GameEvents.OnPauseGame -= ShowPauseMenu;
         GameEvents.OnResumeGame -= HidePauseMenu;
-        // ... (các hủy đăng ký cũ)
         GameEvents.OnRequestCraftingUI -= ShowCrafting;
-        // Hủy lắng nghe
         GameEvents.OnRequestInventoryUI -= ShowInventory;
         GameEvents.OnToggleInventoryUI -= ToggleInventory;
-        GameEvents.OnSettingsClosed -= HandleSettingsClosed;
+        SceneManager.sceneLoaded -= HandleSceneLoaded;
     }
+
+    // Release the singleton reference when this instance is destroyed.
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+    }
+
+    // Route keyboard shortcuts through one mutually exclusive UI state.
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.I))
-        {
-            GameEvents.OnToggleInventoryUI?.Invoke();
-        }
+        if (!IsGameplayScene() || isChangingScene || IsOpen(uiGameOver))
+            return;
 
-        // Bật tắt nút Tạm dừng (Pause) bằng phím ESC
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            // Không cho bật Pause nếu đang ở màn hình Game Over
-            if (uiGameOver != null && uiGameOver.gameObject.activeInHierarchy) return;
-
-            if (uiPause.gameObject.activeInHierarchy)
+            if (IsOpen(uiSetting))
             {
-                // Nếu đang bật thì giả lập bấm nút Resume
-                uiPause.resumeButton.onClick.Invoke();
+                HideSetting();
+            }
+            else if (IsOpen(uiPause))
+            {
+                ResumeFromPause();
+            }
+            else if (IsFurnaceOpen)
+            {
+                CloseFurnace();
             }
             else
             {
-                uiPause.Show();
+                ShowPauseMenu();
             }
+            return;
         }
 
-        // Bắt sự kiện phím Tab
-        if (Input.GetKeyDown(KeyCode.Tab))
+        if (IsOpen(uiPause) || IsOpen(uiSetting))
+            return;
+
+        // ESC must close an active furnace before opening the pause menu.
+        // Inventory/Tab toggles close the furnace together with its inventory view.
+
+        if (Input.GetKeyDown(KeyCode.I) || Input.GetKeyDown(KeyCode.Tab))
+            ToggleInventory();
+    }
+
+    // Restore gameplay HUD if a Resume button closes Pause without raising OnResumeGame.
+    private void LateUpdate()
+    {
+        if (IsGameplayScene() && (uiInventory == null || uiCrafting == null || uiPause == null || furnacePanel == null) &&
+            Time.unscaledTime >= nextPanelDiscovery)
         {
-            // Phát sự kiện yêu cầu bật/tắt túi đồ
-            GameEvents.OnToggleInventoryUI?.Invoke();
+            nextPanelDiscovery = Time.unscaledTime + 1f;
+            BindScenePanels();
+        }
+        if (hudHiddenByUIManager && IsGameplayScene() && !isChangingScene &&
+            Time.timeScale > 0f && !IsOpen(uiPause) && !IsOpen(uiSetting) &&
+            !IsOpen(uiGameOver))
+        {
+            SetGameplayHudVisible(true);
+        }
+
+        UpdateHotbarVisibility();
+        RefreshCursor();
+    }
+
+    // Detect whether the active scene is the gameplay scene.
+    private bool IsGameplayScene()
+    {
+        return SceneManager.GetActiveScene().name == gameplaySceneName;
+    }
+
+    // Read actual UI visibility rather than relying on a stale boolean.
+    private static bool IsOpen(Component panel)
+    {
+        return panel != null && panel.gameObject.activeInHierarchy;
+    }
+
+    // Explicitly show or fully deactivate a panel, even when Hide only animates.
+    private static void SetPanel(UiBase panel, bool show)
+    {
+        if (panel == null)
+            return;
+
+        if (show)
+        {
+            panel.gameObject.SetActive(true);
+            panel.Show();
+        }
+        else
+        {
+            if (panel.gameObject.activeSelf)
+                panel.Hide();
+            panel.gameObject.SetActive(false);
         }
     }
 
-    // 3. Xử lý (Notify): Đánh thức UiSetting dậy
-    public void ShowSetting()
+    // Explicitly hide pause without relying on UiPauseGame inheriting UiBase.
+    private void SetPausePanel(bool show)
     {
-        // Nếu UI Pause đang hiển thị, hãy tạm ẩn nó đi
-        if (uiPause != null && uiPause.gameObject.activeInHierarchy)
-        {
-            uiPause.Hide();
-        }
-        if (uiSetting != null)
-        {
-            // Bật GameObject chứa UiSetting lên (dù trước đó nó đang tắt dấu tích)
-            uiSetting.gameObject.SetActive(true);
-            uiSetting.Show();
-        }
-    }
+        if (uiPause == null)
+            return;
 
-    public void HideSetting()
-    {
-        if (uiSetting != null) uiSetting.Hide();
-        // Nếu thời gian đang bị đóng băng (Time.timeScale == 0), tức là game đang Pause
-        // thì hãy bật lại UI Pause sau khi đã đóng Setting.
-        if (Time.timeScale == 0f && uiPause != null)
+        if (show)
         {
             uiPause.gameObject.SetActive(true);
             uiPause.Show();
         }
+        else
+        {
+            if (uiPause.gameObject.activeSelf)
+                uiPause.Hide();
+            uiPause.gameObject.SetActive(false);
+        }
     }
 
+    // Hide both inventory-related panels to prevent them surviving pause.
+    private void CloseGameplayPanels()
+    {
+        SetPanel(uiInventory, false);
+        SetPanel(uiCrafting, false);
+        CloseFurnaceInternal();
+        UpdateHotbarVisibility();
+    }
+
+    // Resolve the HUD nested under HUDCanvas, including dynamically spawned players.
+    private GameObject ResolveGameplayHud()
+    {
+        if (gameplayHudRoot != null)
+            return gameplayHudRoot;
+
+        // Search once at the moment visibility is changed; do not scan every frame.
+        Canvas[] canvases = FindObjectsByType<Canvas>(
+            FindObjectsInactive.Include, FindObjectsSortMode.None);
+
+        foreach (Canvas canvas in canvases)
+        {
+            Transform current = canvas.transform;
+            while (current != null)
+            {
+                if (current.name == "HUDCanvas")
+                {
+                    Transform hud = current.Find("HUD");
+                    if (hud != null)
+                    {
+                        gameplayHudRoot = hud.gameObject;
+                        return gameplayHudRoot;
+                    }
+                    break;
+                }
+                current = current.parent;
+            }
+        }
+
+        return null;
+    }
+
+    // Hide or restore gameplay-only HUD without disabling the pause/menu canvas.
+    private void SetGameplayHudVisible(bool visible)
+    {
+        GameObject hud = ResolveGameplayHud();
+        if (hud == null)
+            return;
+
+        if (hud.activeSelf != visible)
+            hud.SetActive(visible);
+
+        hudHiddenByUIManager = !visible;
+    }
+
+    // Locate only the in-game hotbar, preserving hotbar slots embedded in Inventory UI.
+    private GameObject ResolveGameplayHotbar()
+    {
+        if (gameplayHotbarRoot != null) return gameplayHotbarRoot;
+        var hud = ResolveGameplayHud();
+        if (hud == null) return null;
+        var t = hud.transform.Find("HotbarContainer");
+        if (t != null) gameplayHotbarRoot = t.gameObject;
+        return gameplayHotbarRoot;
+    }
+
+    // Hide only the gameplay hotbar while interacting with Inventory, Crafting or Furnace.
+    private void UpdateHotbarVisibility()
+    {
+        var hotbar = ResolveGameplayHotbar();
+        if (hotbar == null) return;
+        bool visible = !IsOpen(uiInventory) && !IsOpen(uiCrafting) && !IsFurnaceOpen &&
+                       !IsOpen(uiPause) && !IsOpen(uiSetting) && !IsOpen(uiGameOver);
+        if (hotbar.activeSelf != visible) hotbar.SetActive(visible);
+    }
+
+    // Only the UI manager determines whether the gameplay cursor is visible.
+    public void RefreshGameplayCursor() => RefreshCursor();
+
+    // Apply mouse focus consistently for gameplay, panels and pause menus.
+    private void RefreshCursor()
+    {
+        if (!manageGameplayCursor || !IsGameplayScene() || isChangingScene)
+            return;
+
+        bool needPointer = IsFurnaceOpen || IsOpen(uiInventory) || IsOpen(uiCrafting) ||
+                           IsOpen(uiPause) || IsOpen(uiSetting) || IsOpen(uiGameOver) ||
+                           Time.timeScale == 0f;
+
+        CursorLockMode targetLock = needPointer
+            ? CursorLockMode.None
+            : CursorLockMode.Locked;
+
+        if (Cursor.lockState != targetLock)
+            Cursor.lockState = targetLock;
+
+        if (Cursor.visible != needPointer)
+            Cursor.visible = needPointer;
+    }
+
+    // Show settings without leaving a pause overlay in front of it.
+    public void ShowSetting()
+    {
+        if (previousSceneName == "")
+            previousSceneName = SceneManager.GetActiveScene().name;
+
+        CloseGameplayPanels();
+        SetGameplayHudVisible(false);
+        SetPausePanel(false);
+        SetPanel(uiSetting, true);
+        if (IsGameplayScene())
+            Time.timeScale = 0f;
+        RefreshCursor();
+    }
+
+    // Return from settings to the originating menu or gameplay pause state.
+    public void HideSetting()
+    {
+        SetPanel(uiSetting, false);
+        string origin = previousSceneName;
+        previousSceneName = "";
+
+        if (origin == "Home" && SceneManager.GetActiveScene().name != "Home")
+        {
+            LoadSceneSafely("Home");
+            return;
+        }
+
+        if (origin == gameplaySceneName && IsGameplayScene())
+        {
+            ShowPauseMenu();
+            return;
+        }
+
+        if (IsGameplayScene() && !IsOpen(uiGameOver))
+        {
+            Time.timeScale = 1f;
+            SetGameplayHudVisible(true);
+        }
+        RefreshCursor();
+    }
+
+    // Show game over as an exclusive, paused overlay.
     private void ShowGameOver()
     {
+        SetGameplayHudVisible(false);
+        CloseGameplayPanels();
+        SetPausePanel(false);
+        SetPanel(uiSetting, false);
         if (uiGameOver != null)
         {
             uiGameOver.gameObject.SetActive(true);
             uiGameOver.Show();
-            Time.timeScale = 0f; // Đóng băng thời gian
         }
+        Time.timeScale = 0f;
+        RefreshCursor();
     }
 
-    // Hàm thực hiện chuyển đổi
+    // Open crafting only when gameplay is not paused or game-over.
     private void ShowCrafting()
     {
-        if (uiInventory != null) uiInventory.Hide(); // Tắt túi đồ
+        if (!CanOpenGameplayPanel())
+            return;
 
-        if (uiCrafting != null)
-        {
-            uiCrafting.gameObject.SetActive(true);
-            uiCrafting.Show(); // Bật chế tạo
-        }
+        SetPanel(uiInventory, false);
+        SetPanel(uiCrafting, true);
+        UpdateHotbarVisibility();
+        RefreshCursor();
     }
-    // Hàm chuyển về Inventory
+
+    // Open inventory and close crafting first.
     private void ShowInventory()
     {
-        if (uiCrafting != null) uiCrafting.Hide(); // Tắt bảng chế tạo
+        if (!CanOpenGameplayPanel())
+            return;
 
-        if (uiInventory != null)
-        {
-            uiInventory.gameObject.SetActive(true);
-            uiInventory.Show(); // Bật lại túi đồ
-        }
+        SetPanel(uiCrafting, false);
+        SetPanel(uiInventory, true);
+        UpdateHotbarVisibility();
+        RefreshCursor();
     }
-    // Hàm xử lý việc chuyển đổi trạng thái (Toggle)
+
+    // Toggle inventory with no duplicate I/Tab event or hidden crafting overlap.
     private void ToggleInventory()
     {
-        if (uiInventory != null)
-        {
-            // Quan trọng: Kiểm tra GameObject, KHÔNG phải check component
-            if (uiInventory.gameObject.activeSelf)
-            {
-                uiInventory.Hide(); // Tắt
-            }
-            else
-            {
-                uiInventory.gameObject.SetActive(true);
-                uiInventory.Show(); // Bật
-            }
-        }
+        if (!CanOpenGameplayPanel())
+            return;
+
+        if (IsFurnaceOpen || IsOpen(uiInventory))
+            CloseGameplayPanels();
+        else
+            ShowInventory();
+        UpdateHotbarVisibility();
+        RefreshCursor();
     }
+
+    // Guard gameplay panels against pause, settings, game-over and transition.
+    private bool CanOpenGameplayPanel()
+    {
+        return IsGameplayScene() && !isChangingScene && Time.timeScale > 0f &&
+               !IsOpen(uiPause) && !IsOpen(uiSetting) && !IsOpen(uiGameOver);
+    }
+
+    // Switch to Home without keeping pause state or gameplay panels active.
     private void LoadHomeScene()
     {
-        Time.timeScale = 1f; // Bắt buộc mở khóa thời gian trước khi chuyển cảnh
-
-        // Tắt bảng Game Over đi trước khi về Home
-        if (uiGameOver != null) uiGameOver.Hide();
-        if (uiPause != null) uiPause.Hide(); // Đảm bảo tắt Pause khi về Menu
-
-        SceneManager.LoadScene("Home");
+        SetGameplayHudVisible(false);
+        CloseGameplayPanels();
+        SetPausePanel(false);
+        SetPanel(uiSetting, false);
+        if (uiGameOver != null)
+        {
+            uiGameOver.Hide();
+            uiGameOver.gameObject.SetActive(false);
+        }
+        previousSceneName = "";
+        LoadSceneSafely("Home");
     }
 
-    // --- Hàm xử lý Pause/Resume ---
+    // Pause gameplay and close any inventory or crafting panel first.
     private void ShowPauseMenu()
     {
-        if (uiPause != null)
-        {
-            uiPause.gameObject.SetActive(true);
-            uiPause.Show();
-            Time.timeScale = 0f; // Đóng băng thời gian
-        }
+        if (!IsGameplayScene() || isChangingScene || IsOpen(uiGameOver) || IsOpen(uiSetting))
+            return;
+
+        CloseGameplayPanels();
+        SetGameplayHudVisible(false);
+        SetPausePanel(true);
+        Time.timeScale = 0f;
+        RefreshCursor();
     }
 
-    private void HandleSettingsClosed()
+    // Hide the pause overlay without calling ResumeGame again from its event.
+    public void HidePauseMenu()
     {
-        // Nếu trước đó người chơi đi từ màn hình chính vào
-        if (previousSceneName == "Home")
+        SetPausePanel(false);
+        if (IsGameplayScene() && !IsOpen(uiSetting) && !IsOpen(uiGameOver))
         {
-            // Chuyển lại về scene Home
-            SceneManager.LoadScene("Home");
+            Time.timeScale = 1f;
+            SetGameplayHudVisible(true);
         }
-        // Nếu trước đó đi từ GamePlay (đang chơi pause game lại)
-        else if (previousSceneName == "GamePlay")
-        {
-            // Chỉ cần bật lại Pause Menu, không cần LoadScene
-            // Giả sử có event: GameEvents.OnPauseGame?.Invoke();
-        }
+        RefreshCursor();
     }
 
-    private void HidePauseMenu()
+    // Resume from the Pause button or Escape, and always restore HUD even if no event fires.
+    public void ResumeFromPause()
     {
-        if (uiPause != null)
+        if (uiPause != null && IsOpen(uiPause))
+            uiPause.ResumeGame();
+
+        // UiPauseGame.ResumeGame may or may not raise OnResumeGame; either path is safe.
+        HidePauseMenu();
+    }
+
+    // Normalize time scale before a synchronous scene transition.
+    private void LoadSceneSafely(string sceneName)
+    {
+        isChangingScene = true;
+        Time.timeScale = 1f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        SceneManager.LoadScene(sceneName);
+    }
+
+    // Rebind persistent UIManager references after entering a gameplay scene.
+    private void BindScenePanels()
+    {
+        if (uiPause == null) uiPause = FindFirstObjectByType<UiPauseGame>(FindObjectsInactive.Include);
+        if (uiSetting == null) uiSetting = FindFirstObjectByType<UiSetting>(FindObjectsInactive.Include);
+        if (uiGameOver == null) uiGameOver = FindFirstObjectByType<UiGameOver>(FindObjectsInactive.Include);
+        if (furnacePanel == null) furnacePanel = FindFirstObjectByType<FurnacePanelUI>(FindObjectsInactive.Include);
+        foreach (var panel in FindObjectsByType<ManhPanelAdapter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
-            uiPause.Hide();
-            Time.timeScale = 1f; // Tiếp tục thời gian
+            if (uiInventory == null && panel.name.StartsWith("InventoryPanel")) uiInventory = panel;
+            if (uiCrafting == null && panel.name.StartsWith("CraftingPanel")) uiCrafting = panel;
         }
+        if (uiInventory == null) uiInventory = FindFirstObjectByType<UiInventory>(FindObjectsInactive.Include);
+        if (uiCrafting == null) uiCrafting = FindFirstObjectByType<UiCraftingManager>(FindObjectsInactive.Include);
+    }
+
+    // Reset transient state after a new scene loads; gameplay panels need valid references.
+    private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        isChangingScene = false;
+        gameplayHudRoot = null; // Any cached HUD from the previous scene may have been destroyed.
+        gameplayHotbarRoot = null;
+        activeFurnace = null;
+        hudHiddenByUIManager = false;
+        Time.timeScale = 1f;
+        BindScenePanels();
+        UpdateHotbarVisibility();
+        RefreshCursor();
+    }
+
+    // Open a particular world furnace alongside the player's existing Inventory UI.
+    public void OpenFurnace(FurnaceController furnace)
+    {
+        if (furnace == null || furnacePanel == null || !CanOpenGameplayPanel()) return;
+        if (!furnace.Initialize()) { Debug.LogWarning("[Furnace] ItemDatabase or recipes are not ready.", furnace); return; }
+        CloseGameplayPanels();
+        activeFurnace = furnace;
+        furnacePanel.Bind(furnace);
+        SetPanel(uiInventory, true);
+        furnacePanel.gameObject.SetActive(true);
+        UpdateHotbarVisibility();
+        RefreshCursor();
+    }
+
+    // Close the furnace without removing any materials or stopping world simulation.
+    public void CloseFurnace()
+    {
+        CloseFurnaceInternal();
+        SetPanel(uiInventory, false);
+        UpdateHotbarVisibility();
+        RefreshCursor();
+    }
+
+    // Hide the furnace panel and clear the active workstation reference.
+    private void CloseFurnaceInternal()
+    {
+        if (furnacePanel != null) furnacePanel.gameObject.SetActive(false);
+        activeFurnace = null;
     }
 }

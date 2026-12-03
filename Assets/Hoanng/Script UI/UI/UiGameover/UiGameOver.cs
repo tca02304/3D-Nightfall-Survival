@@ -17,8 +17,8 @@ public class UiGameOver : UiBase
     private void OnDisable()
     {
         // Hủy đăng ký nút bấm
-        restartButton.onClick.RemoveAllListeners();
-        menuButton.onClick.RemoveAllListeners();
+        restartButton.onClick.RemoveListener(RestartGame);
+        menuButton.onClick.RemoveListener(ReturnToMenu);
     }
 
     private void RestartGame()
