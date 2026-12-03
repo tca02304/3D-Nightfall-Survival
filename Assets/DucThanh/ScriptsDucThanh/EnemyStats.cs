@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -38,7 +39,16 @@ namespace DucThanh
         [SerializeField] private float appliedNightProgress = 0f;
         [SerializeField] private float destroyDelay = 0.3f;
 
+        [Header("Debug")]
+        [SerializeField] private bool logDamageDebug = true;
+
+        private static readonly List<EnemyStats> activeBosses = new List<EnemyStats>();
+        public static IReadOnlyList<EnemyStats> ActiveBosses => activeBosses;
+        public static event Action<EnemyStats> OnBossRegistered;
+        public static event Action<EnemyStats> OnBossUnregistered;
+
         private bool isDead = false;
+        private bool isRegisteredAsBoss = false;
         private DayNightController dayNightController;
 
         // Cache chỉ số gốc của Transform & di chuyển để không bị nhân dồn khi tái sử dụng từ Pool
@@ -49,6 +59,18 @@ namespace DucThanh
         private float baseChaseSpeed = 5f;
         private NavMeshAgent cachedAgent;
         private NavMeshEnemyAI cachedNavAI;
+        private EnemyDamageDealer cachedDamageDealer;
+        private EnemyMeleeHit cachedMeleeHit;
+        private GronkBossAI cachedGronkAI;
+        private GronkSwordThrower cachedGronkSwordThrower;
+        private GronkGroundSlash cachedGronkGroundSlash;
+        private GolemBossAI cachedGolemAI;
+        private GolemHandHitbox cachedGolemHandHitbox;
+        private float baseSwordThrowDamage = 25f;
+        private float baseGroundSlashDamage = 35f;
+        private float baseGolemGroundDamage = 20f;
+        private float baseGolemBoulderDamage = 40f;
+        private float baseGolemHandDamage = 30f;
 
         public float MaxHealth => currentMaxHealth;
         public float CurrentHealth => currentHealth;
@@ -59,10 +81,22 @@ namespace DucThanh
         public bool IsElite => isElite;
         public EnemyEliteModifier EliteModifier => eliteModifier;
         public bool IsBoss => typeConfig != null && typeConfig.IsBoss;
+        public string DisplayName =>
+            typeConfig != null && !string.IsNullOrWhiteSpace(typeConfig.EnemyTypeName)
+                ? typeConfig.EnemyTypeName
+                : gameObject.name.Replace("(Clone)", "").Trim();
 
         public event Action<float, float> OnHealthChanged; // (current, max)
         public event Action<float> OnDamageUpdated;         // (currentDamage)
         public event Action OnDeath;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticBossRegistry()
+        {
+            activeBosses.Clear();
+            OnBossRegistered = null;
+            OnBossUnregistered = null;
+        }
 
         private void Awake()
         {
@@ -91,6 +125,34 @@ namespace DucThanh
                 basePatrolSpeed = cachedNavAI.patrolSpeed;
                 baseChaseSpeed = cachedNavAI.chaseSpeed;
             }
+
+            cachedDamageDealer = GetComponent<EnemyDamageDealer>();
+            cachedMeleeHit = GetComponent<EnemyMeleeHit>();
+            cachedGronkAI = GetComponent<GronkBossAI>();
+            cachedGronkSwordThrower = GetComponent<GronkSwordThrower>();
+            if (cachedGronkSwordThrower != null)
+            {
+                baseSwordThrowDamage = cachedGronkSwordThrower.damage;
+            }
+
+            cachedGronkGroundSlash = GetComponent<GronkGroundSlash>();
+            if (cachedGronkGroundSlash != null)
+            {
+                baseGroundSlashDamage = cachedGronkGroundSlash.damage;
+            }
+
+            cachedGolemAI = GetComponent<GolemBossAI>();
+            if (cachedGolemAI != null)
+            {
+                baseGolemGroundDamage = cachedGolemAI.groundAttackDamage;
+                baseGolemBoulderDamage = cachedGolemAI.boulderDamage;
+            }
+
+            cachedGolemHandHitbox = GetComponentInChildren<GolemHandHitbox>(true);
+            if (cachedGolemHandHitbox != null)
+            {
+                baseGolemHandDamage = cachedGolemHandHitbox.damage;
+            }
         }
 
         private void OnEnable()
@@ -99,6 +161,8 @@ namespace DucThanh
             {
                 dayNightController.OnDayChanged += HandleDayChanged;
             }
+
+            RegisterAsBossIfNeeded();
         }
 
         private void OnDisable()
@@ -106,6 +170,44 @@ namespace DucThanh
             if (dayNightController != null)
             {
                 dayNightController.OnDayChanged -= HandleDayChanged;
+            }
+
+            UnregisterAsBoss();
+        }
+
+        private void OnDestroy()
+        {
+            UnregisterAsBoss();
+        }
+
+        private void RegisterAsBossIfNeeded()
+        {
+            if (IsBoss && !isDead && gameObject.activeInHierarchy && enabled)
+            {
+                if (!activeBosses.Contains(this))
+                {
+                    activeBosses.Add(this);
+                }
+
+                if (!isRegisteredAsBoss)
+                {
+                    isRegisteredAsBoss = true;
+                    OnBossRegistered?.Invoke(this);
+                }
+            }
+            else if (isRegisteredAsBoss)
+            {
+                UnregisterAsBoss();
+            }
+        }
+
+        private void UnregisterAsBoss()
+        {
+            bool removed = activeBosses.Remove(this);
+            if (isRegisteredAsBoss || removed)
+            {
+                isRegisteredAsBoss = false;
+                OnBossUnregistered?.Invoke(this);
             }
         }
 
@@ -232,15 +334,39 @@ namespace DucThanh
                 cachedNavAI.chaseSpeed = baseChaseSpeed * speedMultiplier;
             }
 
-            // Đồng bộ sang EnemyDamageDealer nếu có gắn cùng GameObject
-            EnemyDamageDealer damageDealer = GetComponent<EnemyDamageDealer>();
-            if (damageDealer != null)
+            // Đồng bộ sát thương sang các hệ thống tấn công của Enemy & Boss (không cộng dồn)
+            if (cachedDamageDealer == null) cachedDamageDealer = GetComponent<EnemyDamageDealer>();
+            if (cachedDamageDealer != null)
             {
-                damageDealer.SetBaseDamage(currentDamage);
+                cachedDamageDealer.SetBaseDamage(currentDamage);
+            }
+
+            float baseDmgRef = typeConfig != null && typeConfig.BaseDamage > 0f
+                ? typeConfig.BaseDamage
+                : Mathf.Max(1f, baseDamage);
+            float damageScale = Mathf.Max(0.1f, currentDamage / baseDmgRef);
+
+            if (cachedGronkSwordThrower != null)
+            {
+                cachedGronkSwordThrower.damage = Mathf.Round(baseSwordThrowDamage * damageScale * 10f) / 10f;
+            }
+            if (cachedGronkGroundSlash != null)
+            {
+                cachedGronkGroundSlash.damage = Mathf.Round(baseGroundSlashDamage * damageScale * 10f) / 10f;
+            }
+            if (cachedGolemAI != null)
+            {
+                cachedGolemAI.groundAttackDamage = Mathf.Round(baseGolemGroundDamage * damageScale * 10f) / 10f;
+                cachedGolemAI.boulderDamage = Mathf.Round(baseGolemBoulderDamage * damageScale * 10f) / 10f;
+            }
+            if (cachedGolemHandHitbox != null)
+            {
+                cachedGolemHandHitbox.damage = Mathf.Round(baseGolemHandDamage * damageScale * 10f) / 10f;
             }
 
             OnHealthChanged?.Invoke(currentHealth, currentMaxHealth);
             OnDamageUpdated?.Invoke(currentDamage);
+            RegisterAsBossIfNeeded();
         }
 
         /// <summary>
@@ -275,10 +401,17 @@ namespace DucThanh
         {
             if (isDead) return;
 
+            float beforeHealth = currentHealth;
             currentHealth -= damage;
             if (currentHealth < 0f)
             {
                 currentHealth = 0f;
+            }
+
+            if (logDamageDebug)
+            {
+                float applied = Mathf.Max(0f, beforeHealth - currentHealth);
+                Debug.Log($"<color=#ffaa33>[DamageDebug][Enemy Nhận Dame]</color> {DisplayName} ({gameObject.name}) nhận {damage:0.##} dame (thực mất: {applied:0.##}) | HP còn: {currentHealth:0.##}/{currentMaxHealth:0.##}", this);
             }
 
             OnHealthChanged?.Invoke(currentHealth, currentMaxHealth);
@@ -294,6 +427,60 @@ namespace DucThanh
             if (isDead) return;
             isDead = true;
 
+            if (cachedDamageDealer != null)
+            {
+                cachedDamageDealer.DisableWeaponHitbox();
+                cachedDamageDealer.enabled = false;
+            }
+            if (cachedMeleeHit != null)
+            {
+                cachedMeleeHit.enabled = false;
+            }
+            if (cachedGronkAI != null)
+            {
+                cachedGronkAI.enabled = false;
+            }
+            if (cachedGronkSwordThrower != null)
+            {
+                cachedGronkSwordThrower.enabled = false;
+            }
+            if (cachedGronkGroundSlash != null)
+            {
+                cachedGronkGroundSlash.enabled = false;
+            }
+            if (cachedGolemHandHitbox != null)
+            {
+                cachedGolemHandHitbox.Close();
+                cachedGolemHandHitbox.enabled = false;
+            }
+            if (cachedGolemAI != null)
+            {
+                cachedGolemAI.enabled = false;
+            }
+
+            if (cachedNavAI != null)
+            {
+                cachedNavAI.Die();
+            }
+            else
+            {
+                if (cachedAgent != null && cachedAgent.enabled)
+                {
+                    if (cachedAgent.isOnNavMesh)
+                    {
+                        cachedAgent.isStopped = true;
+                        cachedAgent.velocity = Vector3.zero;
+                    }
+                    cachedAgent.enabled = false;
+                }
+
+                foreach (Collider col in GetComponentsInChildren<Collider>(true))
+                {
+                    if (col != null) col.enabled = false;
+                }
+            }
+
+            UnregisterAsBoss();
             OnDeath?.Invoke();
             Debug.Log($"<color=gray>[EnemyStats] {gameObject.name} đã chết!</color>");
             Destroy(gameObject, destroyDelay);

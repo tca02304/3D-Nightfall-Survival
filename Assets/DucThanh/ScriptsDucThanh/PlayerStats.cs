@@ -49,6 +49,9 @@ namespace DucThanh
 
         private float staminaCooldownTimer = 0f;
 
+        [Header("Debug")]
+        [SerializeField] private bool logDamageDebug = true;
+
         private PlayerController playerController;
         private PlayerStatProvider derivedStats;
         private bool isDead = false;
@@ -106,6 +109,8 @@ namespace DucThanh
 
             if (playerController == null)
                 Debug.LogError("<color=red>[PlayerStats] KHÔNG TÌM THẤY PlayerController trên GameObject này!</color>");
+            else if (GetComponent<PlayerAttackAnimationSync>() == null)
+                gameObject.AddComponent<PlayerAttackAnimationSync>();
 
             OnStatsChanged?.Invoke();
         }
@@ -195,16 +200,22 @@ namespace DucThanh
                 ? rawDamage
                 : rawDamage * (100f / (100f + Mathf.Max(0f, defense)));
 
+            float shieldAbsorbed = 0f;
             if (currentShield > 0f)
             {
-                float absorbed = Mathf.Min(currentShield, finalDamage);
-                currentShield -= absorbed;
-                finalDamage -= absorbed;
+                shieldAbsorbed = Mathf.Min(currentShield, finalDamage);
+                currentShield -= shieldAbsorbed;
+                finalDamage -= shieldAbsorbed;
             }
 
             if (finalDamage > 0f)
             {
                 currentHealth = Mathf.Clamp(currentHealth - finalDamage, 0f, maxHealth);
+            }
+
+            if (logDamageDebug)
+            {
+                Debug.Log($"<color=#ff5555>[DamageDebug][Player Nhận Dame]</color> Raw={rawDamage:0.##} | Trừ Giáp={shieldAbsorbed:0.##} | Trừ Máu={finalDamage:0.##} | HP còn: {currentHealth:0.##}/{maxHealth:0.##} (Shield: {currentShield:0.##}/{maxShield:0.##})", this);
             }
 
             OnStatsChanged?.Invoke();

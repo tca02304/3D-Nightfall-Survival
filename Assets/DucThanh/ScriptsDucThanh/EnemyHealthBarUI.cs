@@ -41,10 +41,13 @@ namespace DucThanh
         [SerializeField] private Color lowHealthColor = new Color(0.65f, 0.05f, 0.05f, 1f);
 
         [Header("Visibility & Display")]
+        [SerializeField] private bool hideForBoss = true;
         [SerializeField] private bool hideWhenFullHealth = false;
         [SerializeField] private bool hideOnDeath = true;
         [SerializeField] private float maxVisibleDistance = 0f;
         [SerializeField] private bool showHealthNumbers = true;
+
+        private bool ShouldHideForBoss => hideForBoss && enemyStats != null && enemyStats.IsBoss;
 
         private Camera targetCamera;
         private bool isSubscribed = false;
@@ -70,15 +73,20 @@ namespace DucThanh
 
             targetCamera = Camera.main;
             SetHitFlashAlpha(0f);
+
+            if (ShouldHideForBoss && targetCanvas != null)
+            {
+                targetCanvas.enabled = false;
+            }
         }
 
         private void OnEnable()
         {
             SubscribeToStats();
 
-            if (enemyStats != null && !enemyStats.IsDead && targetCanvas != null)
+            if (targetCanvas != null)
             {
-                targetCanvas.enabled = true;
+                targetCanvas.enabled = !ShouldHideForBoss && (enemyStats == null || !enemyStats.IsDead);
             }
 
             if (enemyStats != null && enemyStats.MaxHealth > 0f)
@@ -207,6 +215,15 @@ namespace DucThanh
 
         private void LateUpdate()
         {
+            if (ShouldHideForBoss)
+            {
+                if (targetCanvas != null && targetCanvas.enabled)
+                {
+                    targetCanvas.enabled = false;
+                }
+                return;
+            }
+
             if (targetCamera == null)
             {
                 targetCamera = Camera.main;
@@ -284,7 +301,11 @@ namespace DucThanh
 
             bool shouldShow = true;
 
-            if (enemyStats != null)
+            if (ShouldHideForBoss)
+            {
+                shouldShow = false;
+            }
+            else if (enemyStats != null)
             {
                 if (hideOnDeath && enemyStats.IsDead)
                 {

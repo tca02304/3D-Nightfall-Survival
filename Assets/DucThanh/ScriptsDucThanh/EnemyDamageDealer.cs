@@ -51,6 +51,7 @@ namespace DucThanh
         [Tooltip("Danh sách tên state tấn công trong Animator. Ngoài các state này hitbox sẽ luôn bị ép tắt.")]
         [SerializeField] private string[] attackStateNames = {
             "Attack",
+            "Attack1_hogblin",
             "Attack2_hogoblin",
             "GoblinMelee",
             "AttackMelee",
