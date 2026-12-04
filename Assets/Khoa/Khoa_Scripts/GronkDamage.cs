@@ -13,7 +13,7 @@ public static class GronkDamage
         var stats = target.GetComponentInParent<DucThanh.PlayerStats>();
         if (stats)
         {
-            if (!stats.IsDead) stats.ModifyHealth(-amount);
+            if (!stats.IsDead) stats.TakeDamage(amount);
             return;
         }
         target.SendMessageUpwards("TakeDamage", amount, SendMessageOptions.DontRequireReceiver);

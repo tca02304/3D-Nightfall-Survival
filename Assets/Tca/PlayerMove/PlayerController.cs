@@ -106,7 +106,10 @@ namespace DucThanh
 
         private float attackEndTime;
 
-        private WaitForSeconds hitDelayWait;
+        private Coroutine pendingCoreHit;
+        private bool coreHitPending;
+        private HeldItemSwing coreSwing;
+        private bool UsesCoreCombat => statProvider != null && statProvider.Powerups != null;
 
         private readonly HashSet<GameObject> hitThisSwing = new();
 
@@ -186,7 +189,7 @@ namespace DucThanh
             if (animator == null)
                 animator = GetComponentInChildren<Animator>();
 
-            hitDelayWait = new WaitForSeconds(attackHitDelay);
+            coreSwing = GetComponentInChildren<HeldItemSwing>(true);
         }
 
         private void OnEnable()
@@ -197,6 +200,8 @@ namespace DucThanh
 
         private void OnDisable()
         {
+            if (pendingCoreHit != null) StopCoroutine(pendingCoreHit);
+            pendingCoreHit = null; coreHitPending = false;
             if (playerStats != null)
                 playerStats.OnPlayerDied -= HandlePlayerDied;
         }
@@ -498,7 +503,21 @@ namespace DucThanh
             if (animator != null)
                 animator.SetTrigger(AttackHash);
 
-            if (!useAnimationEventForHit)
+            if (UsesCoreCombat)
+            {
+                if (pendingCoreHit != null) StopCoroutine(pendingCoreHit);
+                coreHitPending = true;
+                var profile = coreSwing != null ? coreSwing.GetEffectiveProfile() : null;
+                float delay = attackHitDelay;
+                if (profile != null && profile.enabled)
+                {
+                    float duration = Mathf.Max(.05f, profile.duration);
+                    if (profile.scaleWithAttackSpeed) duration /= attackSpeedMultiplier;
+                    delay = duration * .50f;
+                }
+                pendingCoreHit = StartCoroutine(CoreHitAfterDelay(Mathf.Clamp(delay, .001f, cooldown * .95f)));
+            }
+            else if (!useAnimationEventForHit)
                 StartCoroutine(HitAfterDelay());
 
 
@@ -508,8 +527,17 @@ namespace DucThanh
         private IEnumerator HitAfterDelay()
         {
             if (attackHitDelay > 0f)
-                yield return hitDelayWait;
+                yield return new WaitForSeconds(attackHitDelay);
 
+            CheckHitAndDamageEnemies();
+        }
+
+        private IEnumerator CoreHitAfterDelay(float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            pendingCoreHit = null;
+            if (!coreHitPending) yield break;
+            coreHitPending = false;
             CheckHitAndDamageEnemies();
         }
 
@@ -634,7 +662,7 @@ namespace DucThanh
 
         public void UseHitbox()
         {
-            if (useAnimationEventForHit)
+            if (!UsesCoreCombat && useAnimationEventForHit)
                 CheckHitAndDamageEnemies();
         }
     }

@@ -76,6 +76,12 @@ namespace DucThanh
             playerController = GetComponent<PlayerController>();
             playerStats = GetComponent<PlayerStats>();
 
+            if (GetComponent<Nightfall.Stats.PlayerStatProvider>() != null)
+            {
+                enabled = false; // ManhInGame/Tca accepted attack owns the hit window
+                return;
+            }
+
             if (playerController != null)
             {
                 animator = playerController.Animator != null
@@ -162,7 +168,7 @@ namespace DucThanh
 
         private void SubscribeFallbackIfNeeded()
         {
-            if (hasAnimatorAttackState || isSubscribedToOnAttack || playerController == null) return;
+            if (!enabled || hasAnimatorAttackState || isSubscribedToOnAttack || playerController == null) return;
 
             playerController.OnAttack += HandleFallbackAttack;
             isSubscribedToOnAttack = true;

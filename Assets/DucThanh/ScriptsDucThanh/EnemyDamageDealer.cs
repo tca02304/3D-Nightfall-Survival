@@ -548,18 +548,16 @@ namespace DucThanh
         /// </summary>
         public float CalculateDamage(float rawDamage)
         {
+            var derived = playerStats != null ? playerStats.GetComponent<PlayerStatProvider>() : null;
+            if (derived != null && derived.Powerups != null)
+                return Mathf.Max(0f, Mathf.Round(derived.GetDamageAfterDefense(rawDamage) * 10f) / 10f);
+
             if (useArmorMitigation && targetArmor > 0f)
             {
                 float mitigation = 100f / (100f + targetArmor);
                 rawDamage *= mitigation;
             }
 
-            // Every enemy and boss using this damage dealer respects current Player defense buffs.
-            if (playerStats != null)
-            {
-                var derived = playerStats.GetComponent<PlayerStatProvider>();
-                if (derived != null) rawDamage = derived.GetDamageAfterDefense(rawDamage);
-            }
             return Mathf.Max(0f, Mathf.Round(rawDamage * 10f) / 10f);
         }
 

@@ -29,6 +29,7 @@ namespace Nightfall.Stats
         // Listen for data changes and apply each configured absolute setter once on enable.
         private void OnEnable()
         {
+            if(GetComponent<PlayerGameplayStatLink>() != null) { enabled=false; return; }
             if(provider==null) return;
             regenElapsed=0f; last=new float[bindings.Length]; initialized=new bool[bindings.Length];
             provider.StatsChanged+=Refresh; provider.HealRequested+=OnHealRequested; Refresh();

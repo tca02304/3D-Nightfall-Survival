@@ -52,7 +52,7 @@ public class EnemyMeleeHit : MonoBehaviour
             if (col.transform == playerTransform || col.transform.IsChildOf(playerTransform) || col.CompareTag(playerTag))
             {
                 float damage = Mathf.Max(1f, CurrentDamage);
-                playerStats.ModifyHealth(-damage);
+                playerStats.TakeDamage(damage);
                 if (logHits) Debug.Log($"[EnemyMeleeHit] {name} đánh trúng Player: -{damage:F1} HP", this);
                 return true;
             }

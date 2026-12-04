@@ -55,6 +55,17 @@ namespace DucThanh
         private PlayerController playerController;
         private PlayerStatProvider derivedStats;
         private bool isDead = false;
+        [SerializeField, Min(0f)] private float shieldRegenRate = 9f;
+        [SerializeField, Min(0f)] private float shieldRegenDelay = 3f;
+        private float lastCombatHit = -999f;
+        private bool HasCore => derivedStats != null && derivedStats.Powerups != null;
+        private bool GrantCore(string code, int amount)
+        {
+            if (!HasCore) return false;
+            if (!derivedStats.Powerups.TryAdd(code, amount))
+                Debug.LogWarning("[PlayerStats] Core powerup grant rejected: " + code, this);
+            return true; // never apply legacy modifiers when Core owns the grant
+        }
 
         // Getters
         public float MaxHealth => maxHealth;
@@ -65,7 +76,7 @@ namespace DucThanh
         public float CurrentShield => currentShield;
         public float ShieldPercent => maxShield > 0f ? Mathf.Clamp01(currentShield / maxShield) : 0f;
         public float TotalHealth => currentHealth + currentShield;
-        public float Defense => defense;
+        public float Defense => HasCore ? derivedStats.GetStat(StatType.Defense) : defense;
 
         public float MaxHunger => maxHunger;
         public float CurrentHunger => currentHunger;
@@ -75,11 +86,11 @@ namespace DucThanh
         public float CurrentStamina => currentStamina;
         public float StaminaPercent => Mathf.Clamp01(currentStamina / Mathf.Max(1f, maxStamina));
 
-        public int RedPillCount => redPillCount;
-        public int BluePillCount => bluePillCount;
-        public int BroccoliCount => broccoliCount;
-        public int SpoooBeansCount => spoooBeansCount;
-        public int PeanutButterCount => peanutButterCount;
+        public int RedPillCount => HasCore ? derivedStats.Powerups.GetStacks("red_pill") : redPillCount;
+        public int BluePillCount => HasCore ? derivedStats.Powerups.GetStacks("blue_pill") : bluePillCount;
+        public int BroccoliCount => HasCore ? derivedStats.Powerups.GetStacks("broccoli") : broccoliCount;
+        public int SpoooBeansCount => HasCore ? derivedStats.Powerups.GetStacks("spooo_bean") : spoooBeansCount;
+        public int PeanutButterCount => HasCore ? derivedStats.Powerups.GetStacks("peanut_butter") : peanutButterCount;
 
         public bool CanSprint => !isDead && currentStamina > 0.1f;
         public bool IsDead => isDead;
@@ -109,7 +120,7 @@ namespace DucThanh
 
             if (playerController == null)
                 Debug.LogError("<color=red>[PlayerStats] KHÔNG TÌM THẤY PlayerController trên GameObject này!</color>");
-            else if (GetComponent<PlayerAttackAnimationSync>() == null)
+            else if (!HasCore && GetComponent<PlayerAttackAnimationSync>() == null)
                 gameObject.AddComponent<PlayerAttackAnimationSync>();
 
             OnStatsChanged?.Invoke();
@@ -119,7 +130,9 @@ namespace DucThanh
         {
             if (isDead) return;
 
-            HandleHealthRegenLogic();
+            if (!HasCore) HandleHealthRegenLogic();
+            if (Time.time - lastCombatHit >= shieldRegenDelay && currentShield < maxShield)
+                RestoreShield(shieldRegenRate * Time.deltaTime);
             HandleHungerLogic();
             HandleStaminaLogic();
         }
@@ -147,7 +160,7 @@ namespace DucThanh
                 bool isSprinting = playerController != null && playerController.IsMoving && playerController.IsSprinting;
                 float rate = isSprinting ? sprintHungerDrainRate : baseHungerDrainRate;
 
-                float spoooFactor = 1f + Mathf.Exp(-0.2f * Mathf.Max(0, spoooBeansCount));
+                float spoooFactor = HasCore ? 1f : 1f + Mathf.Exp(-0.2f * Mathf.Max(0, spoooBeansCount));
                 float extraMultiplier = derivedStats != null ? derivedStats.GetStat(StatType.HungerDrainMultiplier) : 1f;
 
                 float hungerLoss = rate * spoooFactor * extraMultiplier * Time.deltaTime;
@@ -189,16 +202,34 @@ namespace DucThanh
             }
         }
 
+        public float ApplyCombatDamage(float damage)
+        {
+            if (isDead ||
+                damage <= 0f ||
+                float.IsNaN(damage) ||
+                float.IsInfinity(damage))
+            {
+                return 0f;
+            }
+
+            float healthBefore = currentHealth;
+
+            TakeDamage(damage, ignoreDefense: true);
+
+            return Mathf.Max(0f, healthBefore - currentHealth);
+        }
+
         /// <summary>
         /// Nhận sát thương (có tính Phòng thủ và trừ Giáp trước Máu)
         /// </summary>
         public void TakeDamage(float rawDamage, bool ignoreDefense = false)
         {
-            if (isDead || rawDamage <= 0f) return;
+            if (isDead || !(rawDamage > 0f) || float.IsInfinity(rawDamage)) return;
+            lastCombatHit = Time.time;
 
             float finalDamage = ignoreDefense
                 ? rawDamage
-                : rawDamage * (100f / (100f + Mathf.Max(0f, defense)));
+                : (HasCore ? derivedStats.GetDamageAfterDefense(rawDamage) : rawDamage * (100f / (100f + Mathf.Max(0f, defense))));
 
             float shieldAbsorbed = 0f;
             if (currentShield > 0f)
@@ -233,6 +264,7 @@ namespace DucThanh
         public void AddRedPill(int amount = 1)
         {
             if (amount <= 0) return;
+            if (GrantCore("red_pill", amount)) return;
             redPillCount += amount;
             float bonus = amount * healthPerRedPill;
             maxHealth += bonus;
@@ -243,6 +275,7 @@ namespace DucThanh
         public void AddBluePill(int amount = 1)
         {
             if (amount <= 0) return;
+            if (GrantCore("blue_pill", amount)) return;
             bluePillCount += amount;
             float bonus = amount * shieldPerBluePill;
             maxShield += bonus;
@@ -253,6 +286,7 @@ namespace DucThanh
         public void AddBroccoli(int amount = 1)
         {
             if (amount <= 0) return;
+            if (GrantCore("broccoli", amount)) return;
             broccoliCount += amount;
             OnStatsChanged?.Invoke();
         }
@@ -260,6 +294,7 @@ namespace DucThanh
         public void AddSpoooBeans(int amount = 1)
         {
             if (amount <= 0) return;
+            if (GrantCore("spooo_bean", amount)) return;
             spoooBeansCount += amount;
             OnStatsChanged?.Invoke();
         }
@@ -267,6 +302,7 @@ namespace DucThanh
         public void AddPeanutButter(int amount = 1)
         {
             if (amount <= 0) return;
+            if (GrantCore("peanut_butter", amount)) return;
 
             float ratio = maxStamina > 0f ? Mathf.Clamp01(currentStamina / maxStamina) : 1f;
             peanutButterCount += amount;
@@ -277,7 +313,28 @@ namespace DucThanh
 
         public void AddDefense(float amount)
         {
+            if (HasCore) { Debug.LogWarning("[PlayerStats] AddDefense ignored: use Core equipment or buff modifiers.", this); return; }
             defense = Mathf.Max(0f, defense + amount);
+            OnStatsChanged?.Invoke();
+        }
+
+        public void SetShieldCap(float cap)
+        {
+            if (float.IsNaN(cap) || float.IsInfinity(cap))
+                return;
+
+            cap = Mathf.Max(0f, cap);
+
+            if (Mathf.Approximately(maxShield, cap))
+                return;
+
+            float gain = Mathf.Max(0f, cap - maxShield);
+            maxShield = cap;
+
+            currentShield = isDead
+                ? 0f
+                : Mathf.Clamp(currentShield + gain, 0f, maxShield);
+
             OnStatsChanged?.Invoke();
         }
 
@@ -325,9 +382,9 @@ namespace DucThanh
 
             baseMaxStamina = Mathf.Max(1f, staminaCap);
 
-            float finalHealthCap = Mathf.Max(1f, healthCap + redPillCount * healthPerRedPill);
+            float finalHealthCap = Mathf.Max(1f, healthCap + (HasCore ? 0f : redPillCount * healthPerRedPill));
             float finalHungerCap = Mathf.Max(1f, hungerCap);
-            float finalStaminaCap = Mathf.Max(1f, baseMaxStamina * (1f + peanutButterCount * staminaBonusPerPeanutButter));
+            float finalStaminaCap = Mathf.Max(1f, baseMaxStamina * (1f + (HasCore ? 0f : peanutButterCount * staminaBonusPerPeanutButter)));
 
             if (Mathf.Approximately(maxHealth, finalHealthCap) &&
                 Mathf.Approximately(maxHunger, finalHungerCap) &&
@@ -390,6 +447,7 @@ namespace DucThanh
             isDead = false;
             currentHealth = Mathf.Clamp(maxHealth * healthPercent, 1f, maxHealth);
             currentShield = maxShield;
+            lastCombatHit = -999f;
             OnStatsChanged?.Invoke();
         }
     }
