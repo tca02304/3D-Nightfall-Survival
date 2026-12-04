@@ -8,6 +8,12 @@ public sealed class InventoryWorldDropHandler : MonoBehaviour
     [Header("UI Areas Where World Drop Is Forbidden")]
     [Tooltip("Inventory, Hotbar, Equipment, Crafting, and other protected panels.")]
     [SerializeField] private RectTransform[] protectedAreas;
+    [Header("V35 - custom drop boundary")]
+    [Tooltip("World drop is allowed only outside this rectangle. Assign a child RectTransform, not the full InventoryPanel.")]
+    [SerializeField] private RectTransform customDropBoundary;
+    [Tooltip("Optional additional boundaries, e.g. a separate crafting or furnace window.")]
+    [SerializeField] private RectTransform[] additionalDropBoundaries;
+    [SerializeField] private bool useCustomDropBoundary = true;
 
     private void OnEnable()
     {
@@ -39,27 +45,53 @@ public sealed class InventoryWorldDropHandler : MonoBehaviour
         if (!inventory.CursorSlot.isEmpty())
             return false;
 
-        if (protectedAreas == null || protectedAreas.Length == 0)
-        {
-            Debug.LogWarning("[WorldDrop] Protected Areas not configured.", this);
-            return false;
-        }
-
-        foreach (RectTransform area in protectedAreas)
-        {
-            if (area == null || !area.gameObject.activeInHierarchy)
-                continue;
-
-            Camera camera = GetAreaCamera(area, uiCamera);
-            if (RectTransformUtility.RectangleContainsScreenPoint(area, screenPosition, camera))
-                return false;
-        }
+        if (IsProtected(screenPosition, uiCamera)) return false;
 
         InventorySlotData slot = inventory.Slots[sourceSlotIndex];
         if (slot == null || slot.isEmpty())
             return false;
 
-        return itemDropper.DropFullSlot(sourceSlotIndex);
+        return itemDropper.DropFromSlot(sourceSlotIndex, Mathf.Min(amount, slot.Amount));
+    }
+
+    public bool IsProtected(Vector2 point, Camera fallback)
+    {
+        if (useCustomDropBoundary && customDropBoundary != null)
+        {
+            if (!customDropBoundary.gameObject.activeInHierarchy) return true;
+            if (RectTransformUtility.RectangleContainsScreenPoint(customDropBoundary, point, GetAreaCamera(customDropBoundary, fallback))) return true;
+            if (additionalDropBoundaries != null) foreach (var area in additionalDropBoundaries)
+                if (area != null && area.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(area, point, GetAreaCamera(area, fallback))) return true;
+            // Explicit interactive slots stay protected even if accidentally outside the custom rectangle.
+            foreach (var area in FindObjectsByType<RectTransform>(FindObjectsSortMode.None))
+            {
+                if (area.GetComponent<ItemSlot>() == null && area.GetComponent<EquipmentSlotUI>() == null && !area.name.Trim().StartsWith("EquipSlot", System.StringComparison.OrdinalIgnoreCase)) continue;
+                if (RectTransformUtility.RectangleContainsScreenPoint(area, point, GetAreaCamera(area, fallback))) return true;
+            }
+            return false;
+        }
+        bool configured = false;
+        if (protectedAreas != null) foreach (var area in protectedAreas)
+        {
+            if (area == null || !area.gameObject.activeInHierarchy) continue;
+            configured = true;
+            if (RectTransformUtility.RectangleContainsScreenPoint(area, point, GetAreaCamera(area, fallback))) return true;
+        }
+        // Include actual inventory/equipment/crafting regions, even when their background has Raycast Target disabled.
+        foreach (var area in FindObjectsByType<RectTransform>(FindObjectsSortMode.None))
+        {
+            string n = area.name.Trim().ToLowerInvariant();
+            if (!(n.Contains("inventorypanel") || n.Contains("inventorygrid") || n.Contains("inventoryhotbar") || n.Contains("equipmentslots") || n.StartsWith("equipslot") || n.Contains("craftingpanel") || n.Contains("furnacepanel") || n.Contains("hotbarcontainer") || n == "statscontainer" || area.GetComponent<ItemSlot>() != null || area.GetComponent<EquipmentSlotUI>() != null)) continue;
+            configured = true;
+            if (RectTransformUtility.RectangleContainsScreenPoint(area, point, GetAreaCamera(area, fallback))) return true;
+        }
+        // Fail closed if the UI has no identifiable protected regions.
+        return !configured;
+    }
+
+    public bool TryDropEquipment(PlayerEquipment owner, ArmorSlot slot, int expectedId, Vector2 point, Camera camera)
+    {
+        return owner != null && !IsProtected(point, camera) && ResolveDropper() && itemDropper.DropEquipped(owner, slot, expectedId);
     }
 
     // Use the correct camera for each protected Canvas, including Screen Space Overlay.

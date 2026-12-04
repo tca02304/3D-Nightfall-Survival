@@ -41,6 +41,9 @@ namespace Nightfall.Stats
         [SerializeField, Min(.01f)] private float worldDefaultSize = .65f;
         [SerializeField, Min(.01f)] private float armorCameraSize = .36f;
         [SerializeField, Min(.01f)] private float armorHandSize = .45f;
+        [Header("V35 - Armor size limits (world units)")]
+        [SerializeField, Min(.01f)] private float maxArmorCameraSize = .36f;
+        [SerializeField, Min(.01f)] private float maxArmorHandSize = .55f;
         [SerializeField] private Vector3 worldDefaultEuler = Vector3.zero;
         [SerializeField] private Vector3 worldDefaultOffset = Vector3.zero;
         [SerializeField] private HeldItemPose[] worldPoses = Array.Empty<HeldItemPose>();
@@ -222,8 +225,10 @@ namespace Nightfall.Stats
             Vector3 euler = GetCategoryEuler(definition.ItemCode);
             foreach (var pose in poses) if (pose.itemCode == definition.ItemCode)
             { size = Mathf.Max(.01f, pose.size); offset = pose.localPosition; euler = pose.localEuler; break; }
+            if (armor) size = Mathf.Min(size, Mathf.Max(.01f, maxArmorCameraSize));
             lastCameraSize = size;
-            FitSize(content.transform, size, armor || (centerWorldPrefabGeometry && definition.HeldVisualPrefab == null));
+            if (armor) visual.transform.localRotation = Quaternion.Euler(euler);
+            FitSize(content.transform, size, armor || (centerWorldPrefabGeometry && definition.HeldVisualPrefab == null), armor);
             visual.transform.localPosition = offset; visual.transform.localRotation = Quaternion.Euler(euler);
         }
 
@@ -277,8 +282,9 @@ namespace Nightfall.Stats
                 }
             // Grip orientation and scale are independent of the camera viewmodel.
             worldVisual.transform.localRotation = Quaternion.Euler(euler);
+            if (armor) size = Mathf.Min(size, Mathf.Max(.01f, maxArmorHandSize));
             lastHandSize = size;
-            FitSize(content.transform, size, armor || (centerWorldPrefabGeometry && definition.HeldVisualPrefab == null));
+            FitSize(content.transform, size, armor || (centerWorldPrefabGeometry && definition.HeldVisualPrefab == null), armor);
             worldVisual.transform.localPosition = offset;
             foreach (var renderer in worldVisual.GetComponentsInChildren<MeshRenderer>())
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
@@ -336,8 +342,31 @@ namespace Nightfall.Stats
         }
 
         // Normalize model dimensions and optionally remove world-prefab mesh offsets.
-        private void FitSize(Transform content, float desired, bool centerGeometry)
+        private void FitSize(Transform content, float desired, bool centerGeometry, bool armor)
         {
+            if (armor)
+            {
+                if (!ArmorGeometry.TryBounds(content, out var b))
+                    return;
+
+                float armorLargest = Mathf.Max(
+                    b.size.x,
+                    Mathf.Max(b.size.y, b.size.z));
+
+                if (armorLargest > .00001f)
+                    content.localScale *= desired / armorLargest;
+
+                if (centerGeometry &&
+                    ArmorGeometry.TryBounds(content, out b) &&
+                    content.parent != null)
+                {
+                    content.localPosition -=
+                        content.parent.InverseTransformVector(
+                            b.center - content.parent.position);
+                }
+
+                return;
+            }
             var renderers = content.GetComponentsInChildren<Renderer>();
             if (renderers.Length == 0) return;
             Bounds bounds = renderers[0].bounds;

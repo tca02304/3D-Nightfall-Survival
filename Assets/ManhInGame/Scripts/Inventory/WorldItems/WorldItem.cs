@@ -26,6 +26,9 @@ public class WorldItem : MonoBehaviour
     private float nextPickupAttemptTime;
 
     private bool isBeingPickedUp;
+    private bool preparedArmor;
+    private readonly Collider[] nearby = new Collider[32];
+    [SerializeField, Min(.1f)] private float armorDropSize = .55f;
 
     public int ItemId => itemId;
     public int Amount => amount;
@@ -51,6 +54,8 @@ public class WorldItem : MonoBehaviour
 
         nextPickupAttemptTime = Time.time;
     }
+
+    private void Start() { if (!preparedArmor) PrepareForDrop(); }
 
     // Dynamic rigidbodies require convex mesh colliders or primitive colliders.
     private void ConfigureSolidPhysics()
@@ -113,7 +118,8 @@ public class WorldItem : MonoBehaviour
         }
 
         sphere.isTrigger = true;
-        sphere.radius = pickupRadius;
+        sphere.radius = pickupRadius / Mathf.Max(.001f, Mathf.Max(Mathf.Abs(child.lossyScale.x), Mathf.Abs(child.lossyScale.y), Mathf.Abs(child.lossyScale.z)));
+        child.gameObject.SetActive(true);
         sphere.enabled = true;
 
         return sphere;
@@ -136,6 +142,47 @@ public class WorldItem : MonoBehaviour
         amount = newAmount;
     }
 
+    // Called only after the actual catalog ID has been assigned by ItemDropper.
+    public void PrepareForDrop()
+    {
+        if (preparedArmor) return;
+        var db = ItemDatabase.Instance;
+        var d = db != null ? db.GetDefinitionById(itemId) : null;
+        if (d == null || d.Armor == null || !string.Equals(d.ItemType, "Armor", System.StringComparison.OrdinalIgnoreCase)) return;
+        preparedArmor = true;
+        Physics.SyncTransforms();
+        bool found = ArmorGeometry.TryBounds(transform, out var bounds);
+        if (found)
+        {
+            float largest = Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
+            if (largest > .00001f) transform.localScale *= Mathf.Min(1f, armorDropSize / largest);
+        }
+        // Match ordinary world item physics layer; keep a pickup trigger of world-space radius.
+        gameObject.layer = 0;
+        foreach (var c in GetComponentsInChildren<Collider>(true)) if (c.attachedRigidbody == body) c.gameObject.layer = 0;
+        pickupCollider = ResolvePickupCollider();
+        Physics.SyncTransforms();
+        if (found)
+        {
+            bool has = ArmorGeometry.TryBounds(transform, out var b);
+            if (has)
+            {
+                // Replace inconsistent imported solid colliders with one box fitted to the scaled visible armor.
+                foreach (var c in GetComponentsInChildren<Collider>(true))
+                    if (!c.isTrigger && c.attachedRigidbody == body) c.enabled = false;
+                var box = gameObject.AddComponent<BoxCollider>();
+                Bounds local = new Bounds(transform.InverseTransformPoint(b.center), Vector3.zero);
+                for (int i = 0; i < 8; i++) local.Encapsulate(transform.InverseTransformPoint(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1))));
+                box.center = local.center; box.size = Vector3.Max(local.size, Vector3.one * .001f);
+                if (pickupCollider != null) pickupCollider.center = pickupCollider.transform.InverseTransformPoint(b.center);
+                // Keep the visible geometry at the requested throw origin even if the imported model has an offset pivot.
+                body.position += transform.position - b.center;
+            }
+        }
+        body.mass = 1f; body.linearDamping = 0f; body.angularDamping = .05f; body.constraints = RigidbodyConstraints.None; body.detectCollisions = true;
+        Physics.SyncTransforms();
+    }
+
     // Temporarily block the thrower from immediately picking up the dropped item.
     public void SetDropOwner(Transform owner)
     {
@@ -150,7 +197,8 @@ public class WorldItem : MonoBehaviour
     private bool IsPlayer(Collider other)
     {
         return other.CompareTag("Player") ||
-               other.transform.root.CompareTag("Player");
+               other.transform.root.CompareTag("Player") ||
+               other.GetComponentInParent<PlayerEquipment>() != null;
     }
 
     // Check whether the player is still within the temporary owner cooldown.
@@ -201,6 +249,22 @@ public class WorldItem : MonoBehaviour
         TryPickup();
     }
 
+    // A fallback for armor prefab trigger/layer setup: query the actual pickup volume.
+    // The same pickup transaction, inventory capacity and owner cooldown remain authoritative.
+    private void FixedUpdate()
+    {
+        if (!preparedArmor || pickupCollider == null || amount <= 0 || isBeingPickedUp || Time.time < nextPickupAttemptTime) return;
+        Vector3 center = pickupCollider.transform.TransformPoint(pickupCollider.center);
+        int n = Physics.OverlapSphereNonAlloc(center, pickupRadius, nearby, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++)
+        {
+            var other = nearby[i];
+            if (other == null || !IsPlayer(other) || IsBlockedOwner(other)) continue;
+            HandlePlayerContact(other); return;
+        }
+        nextPickupAttemptTime = Time.time + retryInterval;
+    }
+
     // Transfer available items to inventory and preserve any remainder.
     private void TryPickup()
     {
@@ -219,6 +283,10 @@ public class WorldItem : MonoBehaviour
 
         ItemData item = database.GetItemById(itemId);
 
+        if (item == null && database.GetDefinitionById(itemId) != null)
+        {
+            database.LoadCatalog(); item = database.GetItemById(itemId);
+        }
         if (item == null)
         {
             Debug.LogWarning(
@@ -266,6 +334,7 @@ public class WorldItem : MonoBehaviour
                 return;
             }
 
+            if (picked == 0 && preparedArmor) Debug.LogWarning($"[ARMOR PICKUP] Inventory has no free slot for {itemId}.", this);
             nextPickupAttemptTime =
                 Time.time + retryInterval;
         }

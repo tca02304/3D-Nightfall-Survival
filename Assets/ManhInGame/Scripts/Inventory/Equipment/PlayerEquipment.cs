@@ -65,6 +65,26 @@ public sealed class PlayerEquipment : MonoBehaviour
         if (target.isEmpty()) { Write(target, old); ids[(int)slot] = 0; Publish(inv); return true; }
         return Swap(target, slot, inv); // only valid matching armor can swap
     }
+
+    public bool TryRemoveForWorldDrop(ArmorSlot slot, int expectedId)
+    {
+        var inv = InventoryManager.Instance;
+
+        if (inv == null ||
+            !inv.CursorSlot.isEmpty() ||
+            expectedId <= 0 ||
+            GetId(slot) != expectedId ||
+            GetDefinition(slot) == null)
+        {
+            return false;
+        }
+
+        ids[(int)slot] = 0;
+
+        Publish(inv);
+
+        return true;
+    }
     private void Publish(InventoryManager inv)
     {
         Recalculate(); inv.NotifyChanged(); Changed?.Invoke();

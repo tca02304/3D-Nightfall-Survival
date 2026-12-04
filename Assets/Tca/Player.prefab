@@ -3020,6 +3020,8 @@ GameObject:
   - component: {fileID: 2747959371278029398}
   - component: {fileID: 1977997824875086203}
   - component: {fileID: 1598655101236953351}
+  - component: {fileID: 3723213370173551529}
+  - component: {fileID: 5248611160542504653}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -3335,6 +3337,8 @@ MonoBehaviour:
   worldDefaultSize: 0.65
   armorCameraSize: 0.36
   armorHandSize: 0.45
+  maxArmorCameraSize: 0.36
+  maxArmorHandSize: 0.55
   worldDefaultEuler: {x: 0, y: 0, z: 0}
   worldDefaultOffset: {x: 0, y: 0, z: 0}
   worldPoses:
@@ -3539,6 +3543,49 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 36fa3542400c52449b5168c7eda53665, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &3723213370173551529
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3110114742508631718}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a95112af1d3e2748bd13b324a2f72f5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  helmet: {fileID: 7882676397191060613}
+  pants: {fileID: 3106020113473072128}
+  torso: {fileID: 457832959217018637}
+  boots: {fileID: 800063582259334326}
+  overrides: []
+  useLocalPlayerEquipment: 0
+  bodyRenderer: {fileID: 6612725063359157612}
+  matchBodyRenderLayer: 1
+--- !u!114 &5248611160542504653
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3110114742508631718}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e262cb50eb73134cbe90bfba60a56b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  combatController: {fileID: 6636937738161070330}
+  heldController: {fileID: 160114792053717203}
+  cameraSwing: {fileID: 1618378106302729171}
+  animator: {fileID: 7915510997157584487}
+  rightShoulder: {fileID: 7820433542660269186}
+  rightHand: {fileID: 1129465036415105972}
+  shoulderEuler: {x: -65, y: -18, z: 12}
+  handEuler: {x: -22, y: -8, z: 0}
+  fallbackDuration: 0.4
+  useHeldSwingTiming: 1
+  animateWhenEmptyHand: 1
 --- !u!1 &3189695152462586032
 GameObject:
   m_ObjectHideFlags: 0
@@ -11153,6 +11200,8 @@ MonoBehaviour:
   swingPosition: {x: -0.1, y: -0.1, z: 0.06}
   allowLegacyMouseFallback: 0
   heldController: {fileID: 0}
+  cosmeticSwingForOtherItems: 1
+  unifySwingRotation: 1
 --- !u!1 &8879497051225367983
 GameObject:
   m_ObjectHideFlags: 0

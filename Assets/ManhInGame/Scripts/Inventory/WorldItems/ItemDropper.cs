@@ -100,6 +100,37 @@ public class ItemDropper : MonoBehaviour
         return slot != null && !slot.isEmpty() && DropFromSlot(slotIndex, slot.Amount);
     }
 
+    public bool DropEquipped(
+    PlayerEquipment owner,
+    ArmorSlot slot,
+    int expectedId)
+    {
+        if (owner == null ||
+            playerRoot == null ||
+            owner.transform != playerRoot ||
+            expectedId <= 0 ||
+            owner.GetId(slot) != expectedId)
+        {
+            return false;
+        }
+
+        WorldItem spawned = SpawnWorldItem(expectedId, 1);
+
+        if (spawned == null)
+            return false;
+
+        if (!owner.TryRemoveForWorldDrop(slot, expectedId))
+        {
+            spawned.gameObject.SetActive(false);
+            Destroy(spawned.gameObject);
+            return false;
+        }
+
+        LaunchWorldItem(spawned);
+
+        return true;
+    }
+
     // Drop a chosen amount from the selected Hotbar slot.
     public bool DropSelectedItem(int amount = 1)
     {
