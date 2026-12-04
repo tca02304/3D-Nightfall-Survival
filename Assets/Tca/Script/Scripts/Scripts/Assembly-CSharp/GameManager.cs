@@ -91,39 +91,119 @@ public class GameManager : MonoBehaviour
         }
         players = new Dictionary<int, PlayerManager>();
         currentDay = 0;
+        state = GameState.Loading;
     }
 
     private void Start()
     {
         if (gameSettings == null && NetworkController.Instance == null)
         {
-            Debug.Log("Starting standalone offline session");
-            gameSettings = new GameSettings(44430);
-            gameSettings.gameMode = GameSettings.GameMode.Survival;
-            gameSettings.difficulty = GameSettings.Difficulty.Normal;
-            if (gameSettings.gameMode == GameSettings.GameMode.Versus && zone != null)
-            {
-                UnityEngine.Object.Instantiate(zone, Vector3.zero, Quaternion.identity);
-            }
-            Server.InitializeServerPackets();
-            LocalClient.InitializeClientData();
-            if (testGame != null)
-            {
-                UnityEngine.Object.Instantiate(testGame);
-            }
-            LocalClient.instance.serverHost = default;
-            Server.clients.Add(0, new Client(0));
-            Server.clients[0].player = new Player(0, "Player", Color.black);
-            LocalClient.serverOwner = true;
-            ClientSend.PlayerFinishedLoading();
-            DayCycle.dayDuration = 10f;
+            StartCoroutine(StartStandaloneOffline());
         }
         else
         {
             StartCoroutine(GenerateWorldRoutine());
-            LoadingScreen.Instance.Show(0f);
+            if (LoadingScreen.Instance != null)
+            {
+                LoadingScreen.Instance.Show(0f);
+            }
             DayCycle.dayDuration = gameSettings.DayLength();
         }
+    }
+
+    private IEnumerator StartStandaloneOffline()
+    {
+        Debug.Log("Starting standalone offline session");
+
+        gameSettings = new GameSettings(44430);
+        gameSettings.gameMode = GameSettings.GameMode.Survival;
+        gameSettings.difficulty = GameSettings.Difficulty.Normal;
+
+        if (gameSettings.gameMode == GameSettings.GameMode.Versus && zone != null)
+        {
+            UnityEngine.Object.Instantiate(zone, Vector3.zero, Quaternion.identity);
+        }
+
+        Server.InitializeServerPackets();
+        LocalClient.InitializeClientData();
+
+        if (testGame != null)
+        {
+            UnityEngine.Object.Instantiate(testGame);
+        }
+
+        if (LocalClient.instance == null)
+        {
+            LocalClient existingClient = FindAnyObjectByType<LocalClient>();
+            if (existingClient == null)
+            {
+                new GameObject("LocalClient_Offline").AddComponent<LocalClient>();
+            }
+        }
+
+        int localId = 0;
+        if (LocalClient.instance != null)
+        {
+            LocalClient.instance.serverHost = default;
+            localId = LocalClient.instance.myId;
+        }
+
+        if (!Server.clients.ContainsKey(localId))
+        {
+            Server.clients.Add(localId, new Client(localId));
+        }
+        Server.clients[localId].player = new Player(localId, "Player", Color.black);
+        LocalClient.serverOwner = true;
+        DayCycle.dayDuration = gameSettings.DayLength();
+
+        if (LoadingScreen.Instance != null)
+        {
+            LoadingScreen.Instance.Show(0f);
+            LoadingScreen.Instance.SetText("Generating World Mesh", 0.25f);
+        }
+        yield return null;
+
+        if (mapGenerator != null)
+        {
+            mapGenerator.GenerateMap(GetSeed());
+        }
+        if (Map.Instance != null)
+        {
+            Map.Instance.GenerateMap();
+        }
+        yield return null;
+
+        if (LoadingScreen.Instance != null)
+        {
+            LoadingScreen.Instance.SetText("Generating resources", 0.5f);
+        }
+        if (resourceGen != null)
+        {
+            resourceGen.SetActive(value: true);
+        }
+        yield return null;
+
+        if (LoadingScreen.Instance != null)
+        {
+            LoadingScreen.Instance.SetText("Generating navmesh", 0.75f);
+        }
+        if (generateNavmesh != null)
+        {
+            generateNavmesh.GenerateNavMesh();
+        }
+        yield return null;
+
+        List<Vector3> spawns = FindSurvivalSpawnPositions(1);
+        Vector3 spawnPos = spawns.Count > 0 ? spawns[0] : new Vector3(0f, 50f, 0f);
+        SpawnPlayer(localId, "Player", Color.black, spawnPos, 0f);
+
+        if (LoadingScreen.Instance != null)
+        {
+            LoadingScreen.Instance.SetText("Finished loading", 1f);
+            LoadingScreen.Instance.FinishLoading();
+        }
+
+        StartGame();
     }
 
     public static int GetSeed()
@@ -163,13 +243,22 @@ public class GameManager : MonoBehaviour
     public void UpdateDay(int day)
     {
         currentDay = day;
-        dayUi.SetDay(day);
-        extraUi.UpdateDay(currentDay);
-        if (gameSettings.gameMode == GameSettings.GameMode.Versus)
+        if (dayUi != null)
+        {
+            dayUi.SetDay(day);
+        }
+        if (extraUi != null)
+        {
+            extraUi.UpdateDay(currentDay);
+        }
+        if (gameSettings.gameMode == GameSettings.GameMode.Versus && ZoneController.Instance != null)
         {
             ZoneController.Instance.NextDay(currentDay);
         }
-        AchievementManager.Instance.NewDay(currentDay);
+        if (AchievementManager.Instance != null)
+        {
+            AchievementManager.Instance.NewDay(currentDay);
+        }
     }
 
     public void SpawnPlayer(int id, string username, Color color, Vector3 position, float orientationY)
@@ -178,7 +267,8 @@ public class GameManager : MonoBehaviour
         {
             MonoBehaviour.print("Spawning player");
             PlayerManager component;
-            if (id == LocalClient.instance.myId)
+            int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+            if (id == localId)
             {
                 UnityEngine.Object.Instantiate(localPlayerPrefab, position, Quaternion.Euler(0f, 0f, 0f));
                 component = PlayerMovement.Instance.gameObject.GetComponent<PlayerManager>();
@@ -193,7 +283,7 @@ public class GameManager : MonoBehaviour
             component.username = username;
             component.color = color;
             players.Add(id, component);
-            if ((gameSettings.gameMode == GameSettings.GameMode.Versus && id == LocalClient.instance.myId) || gameSettings.gameMode != GameSettings.GameMode.Versus)
+            if (extraUi != null && ((gameSettings.gameMode == GameSettings.GameMode.Versus && id == localId) || gameSettings.gameMode != GameSettings.GameMode.Versus))
             {
                 extraUi.InitPlayerStatus(id, username, component);
             }
@@ -343,7 +433,8 @@ public class GameManager : MonoBehaviour
             {
                 players[id].RemoveGrave();
             }
-            if (LocalClient.instance.myId == id)
+            int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+            if (localId == id)
             {
                 PlayerMovement.Instance.transform.position = position + Vector3.up * 3f;
                 PlayerMovement.Instance.gameObject.SetActive(value: true);
@@ -358,15 +449,27 @@ public class GameManager : MonoBehaviour
 
     public void StartGame()
     {
-        LoadingScreen.Instance.Hide();
-        lobbyCamera.SetActive(value: false);
+        if (LoadingScreen.Instance != null)
+        {
+            LoadingScreen.Instance.Hide();
+        }
+        if (lobbyCamera != null)
+        {
+            lobbyCamera.SetActive(value: false);
+        }
         state = GameState.Playing;
-        if (LocalClient.serverOwner)
+        if (LocalClient.serverOwner && GameLoop.Instance != null)
         {
             GameLoop.Instance.StartLoop();
         }
-        Hotbar.Instance.UpdateHotbar();
-        AchievementManager.Instance.StartGame(gameSettings.difficulty);
+        if (Hotbar.Instance != null)
+        {
+            Hotbar.Instance.UpdateHotbar();
+        }
+        if (AchievementManager.Instance != null)
+        {
+            AchievementManager.Instance.StartGame(gameSettings.difficulty);
+        }
     }
 
     public void DisconnectPlayer(int id)
@@ -418,7 +521,10 @@ public class GameManager : MonoBehaviour
 
     public void GameOver()
     {
-        MusicController.Instance.StopSong();
+        if (MusicController.Instance != null)
+        {
+            MusicController.Instance.StopSong();
+        }
         Invoke("ShowEndScreen", 4f);
     }
 
@@ -427,8 +533,14 @@ public class GameManager : MonoBehaviour
         Debug.LogError("game over");
         this.winnerId = winnerId;
         Invoke("ShowEndScreen", time);
-        MusicController.Instance.StopSong();
-        AchievementManager.Instance.CheckGameOverAchievements(winnerId);
+        if (MusicController.Instance != null)
+        {
+            MusicController.Instance.StopSong();
+        }
+        if (AchievementManager.Instance != null)
+        {
+            AchievementManager.Instance.CheckGameOverAchievements(winnerId);
+        }
     }
 
     public void LeaveGame()
@@ -438,7 +550,7 @@ public class GameManager : MonoBehaviour
             Debug.LogError("Host left game");
             HostLeftGame();
         }
-        else
+        else if (NetworkController.Instance != null)
         {
             ClientSend.PlayerDisconnect();
         }
@@ -447,15 +559,19 @@ public class GameManager : MonoBehaviour
             SteamManager.Instance.LeaveLobby();
         }
         SceneManager.LoadScene("Menu");
-        LocalClient.instance.serverHost = default;
+        if (LocalClient.instance != null)
+        {
+            LocalClient.instance.serverHost = default;
+        }
         LocalClient.serverOwner = false;
     }
 
     private void HostLeftGame()
     {
+        int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
         foreach (Client value in Server.clients.Values)
         {
-            if (value != null && value.player != null && value.player.id != LocalClient.instance.myId)
+            if (value != null && value.player != null && value.player.id != localId)
             {
                 ServerSend.DisconnectPlayer(value.player.id);
                 MonoBehaviour.print("sending disconnect to all players");
@@ -466,7 +582,10 @@ public class GameManager : MonoBehaviour
     private void ShowEndScreen()
     {
         state = GameState.GameOver;
-        gameoverUi.SetActive(value: true);
+        if (gameoverUi != null)
+        {
+            gameoverUi.SetActive(value: true);
+        }
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
     }
@@ -526,14 +645,18 @@ public class GameManager : MonoBehaviour
 
     private void OnApplicationQuit()
     {
-        ClientSend.PlayerDisconnect();
+        if (LocalClient.instance != null && NetworkController.Instance != null)
+        {
+            ClientSend.PlayerDisconnect();
+        }
     }
 
     public bool KickPlayer(string username)
     {
+        int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
         foreach (Client value in Server.clients.Values)
         {
-            if (value != null && value.player != null && value.player.id != LocalClient.instance.myId && value.player.username.ToLower() == username.ToLower())
+            if (value != null && value.player != null && value.player.id != localId && value.player.username.ToLower() == username.ToLower())
             {
                 ServerHandle.KickPlayer(value.player.id);
                 Debug.Log("Kicking player: " + value.player.username + " with id " + value.player.id);

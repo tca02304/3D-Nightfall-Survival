@@ -11,9 +11,9 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d10a7ababe5c3bb01a132af5db07ccb4, type: 3}
   m_Name: Bob
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   name: Bob
-  mobPrefab: {fileID: 1709254077376921, guid: 8c237f6345e9d1a41893d7c10b95577c, type: 2}
+  mobPrefab: {fileID: 1709254077376921, guid: 0c12f2096d954a34fbe5b67dab0f6549, type: 3}
   behaviour: 3
   ranged: 0
   rangedCooldown: 2
@@ -30,5 +30,5 @@ MonoBehaviour:
   followPlayerDistance: 12
   followPlayerAccuracy: 1
   onlyRangedInRangedPattern: 1
-  weaknesses:
+  weaknesses: 
   boss: 1

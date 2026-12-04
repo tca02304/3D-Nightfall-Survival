@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c85e150089712192db53cc152f2a3f0f, type: 3}
+  m_Name: Shroom_Gulpon
+  m_EditorClassIdentifier: 
+  important: 0
+  id: 51
+  name: Gulpon Shroom
+  description: yummy
+  type: 8
+  tier: 0
+  sprite: {fileID: 21300000, guid: 79ef7fdc2557c2f4881c89ee47552647, type: 2}
+  material: {fileID: 2100000, guid: 8d0cd1c95349fcf468555af9208c18a5, type: 2}
+  mesh: {fileID: 4300000, guid: af9e5f9b84bac954da099a7d36822652, type: 2}
+  rotationOffset: {x: 90, y: 0, z: 0}
+  positionOffset: {x: 0, y: -0.1, z: 0}
+  scale: 1
+  stackable: 1
+  amount: 64
+  max: 69
+  resourceDamage: 1
+  attackDamage: 1
+  attackSpeed: 1
+  attackRange: 0
+  sharpness: 0
+  craftable: 0
+  unlockWithFirstRequirementOnly: 0
+  requirements: []
+  craftAmount: 0
+  stationRequirement: {fileID: 0}
+  buildable: 0
+  grid: 0
+  prefab: {fileID: 1709254077376921, guid: 2da23dae281c5ea48ad32c2c788aee48, type: 3}
+  buildRotation: {x: 0, y: 0, z: 0}
+  processable: 0
+  processType: 2
+  processedItem: {fileID: 11400000, guid: a30c41979af8f104fbf940ca7806c0f5, type: 2}
+  processTime: 1
+  heal: 12
+  hunger: 0
+  stamina: 0
+  armor: 0
+  swingFx: 0
+  bowComponent: {fileID: 0}
+  armorComponent: {fileID: 0}
+  fuel: {fileID: 0}
+  tag: 2
+  rarity: 0
+  attackTypes: 

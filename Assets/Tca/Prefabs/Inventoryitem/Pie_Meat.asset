@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c85e150089712192db53cc152f2a3f0f, type: 3}
+  m_Name: Pie_Meat
+  m_EditorClassIdentifier: 
+  important: 0
+  id: 59
+  name: Meat Pie
+  description: yummy
+  type: 8
+  tier: 0
+  sprite: {fileID: 21300000, guid: 03205ce9ee396c24fad20fdb089bb63b, type: 2}
+  material: {fileID: 2100000, guid: 1143b8b42787f9845b81952357e53030, type: 2}
+  mesh: {fileID: 4300000, guid: df5f9609662e4d843a247756e6dade4b, type: 2}
+  rotationOffset: {x: 0, y: -30, z: -10}
+  positionOffset: {x: 0, y: 0.1, z: 0}
+  scale: 0.6
+  stackable: 1
+  amount: 60
+  max: 69
+  resourceDamage: 1
+  attackDamage: 1
+  attackSpeed: 1
+  attackRange: 0
+  sharpness: 0
+  craftable: 0
+  unlockWithFirstRequirementOnly: 0
+  requirements:
+  - item: {fileID: 11400000, guid: 76d7d6a3256a5d8478cd02c772bd31b2, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: 8f589565ab328ba4d98eee6b33512076, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: c057a9cadde5f85429cbda9ea505f75a, type: 2}
+    amount: 1
+  craftAmount: 1
+  stationRequirement: {fileID: 11400000, guid: 9a674654f5c4e194cab7fbae6c77e0ff, type: 2}
+  buildable: 0
+  grid: 0
+  prefab: {fileID: 0}
+  buildRotation: {x: 0, y: 0, z: 0}
+  processable: 0
+  processType: 1
+  processedItem: {fileID: 11400000, guid: f8b5259a907373f45acccc859758143d, type: 2}
+  processTime: 5
+  heal: 30
+  hunger: 60
+  stamina: 20
+  armor: 0
+  swingFx: 0
+  bowComponent: {fileID: 0}
+  armorComponent: {fileID: 0}
+  fuel: {fileID: 0}
+  tag: 2
+  rarity: 0
+  attackTypes: 

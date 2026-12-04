@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c85e150089712192db53cc152f2a3f0f, type: 3}
+  m_Name: Anvil
+  m_EditorClassIdentifier: 
+  important: 0
+  id: 96
+  name: Anvil
+  description: chonky metal station
+  type: 7
+  tier: 0
+  sprite: {fileID: 21300000, guid: 360afbc3f3267814aa66cc428ced9b79, type: 2}
+  material: {fileID: 2100000, guid: cce1a18f321b98a44bd77ba3ae923cbc, type: 2}
+  mesh: {fileID: 4300000, guid: e43f89f3d5ec45f428cc7adafef63786, type: 2}
+  rotationOffset: {x: 0, y: 0, z: 0}
+  positionOffset: {x: 0, y: 0, z: 0}
+  scale: 1
+  stackable: 1
+  amount: 1
+  max: 69
+  resourceDamage: 1
+  attackDamage: 10
+  attackSpeed: 1
+  attackRange: 0
+  sharpness: 0
+  craftable: 1
+  unlockWithFirstRequirementOnly: 0
+  requirements:
+  - item: {fileID: 11400000, guid: 2558e76c23a18c94a99a259b42ebb732, type: 2}
+    amount: 5
+  - item: {fileID: 11400000, guid: 176ff9f3530256d4b80c3f30f2e7f6e1, type: 2}
+    amount: 15
+  craftAmount: 1
+  stationRequirement: {fileID: 0}
+  buildable: 1
+  grid: 0
+  prefab: {fileID: 1709254077376921, guid: 05259b619d0fb92499d6eff9d8dc53f2, type: 3}
+  buildRotation: {x: 0, y: 0, z: 0}
+  processable: 0
+  processType: 0
+  processedItem: {fileID: 0}
+  processTime: 0
+  heal: 0
+  hunger: 0
+  stamina: 0
+  armor: 0
+  swingFx: 0
+  bowComponent: {fileID: 0}
+  armorComponent: {fileID: 0}
+  fuel: {fileID: 0}
+  tag: 0
+  rarity: 0
+  attackTypes: 

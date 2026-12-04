@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d10a7ababe5c3bb01a132af5db07ccb4, type: 3}
-  m_Name: Chief
-  m_EditorClassIdentifier:
+  m_Name: Chief_0
+  m_EditorClassIdentifier: 
   name: Chief
-  mobPrefab: {fileID: 1709254077376921, guid: 6cfde0a0f1525044c83a4a944a913f8c, type: 2}
+  mobPrefab: {fileID: 1709254077376921, guid: 2f9829179819f344b9c1cebb3766c19c, type: 3}
   behaviour: 2
   ranged: 0
   rangedCooldown: 7
@@ -30,5 +30,5 @@ MonoBehaviour:
   followPlayerDistance: 12
   followPlayerAccuracy: 1
   onlyRangedInRangedPattern: 1
-  weaknesses:
+  weaknesses: 
   boss: 1

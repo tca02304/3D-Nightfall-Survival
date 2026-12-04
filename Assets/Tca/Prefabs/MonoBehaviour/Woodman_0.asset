@@ -11,9 +11,9 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d10a7ababe5c3bb01a132af5db07ccb4, type: 3}
   m_Name: Woodman
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   name: Woodman
-  mobPrefab: {fileID: 1709254077376921, guid: c5f706129c2545346a60c4bc6e05da88, type: 2}
+  mobPrefab: {fileID: 1709254077376921, guid: aff55fb55665e014796c5fece8403a3a, type: 3}
   behaviour: 1
   ranged: 0
   rangedCooldown: 9
@@ -30,5 +30,5 @@ MonoBehaviour:
   followPlayerDistance: 2.5
   followPlayerAccuracy: 0.5
   onlyRangedInRangedPattern: 1
-  weaknesses:
+  weaknesses: 
   boss: 0

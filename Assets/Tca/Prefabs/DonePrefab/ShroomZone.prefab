@@ -2,11 +2,11 @@
 %TAG !u! tag:unity3d.com,2011:
 --- !u!1 &1709254077376921
 GameObject:
-  serializedVersion: 6
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
   m_Component:
   - component: {fileID: 4730242686860875}
   - component: {fileID: 114724804207875695}
@@ -24,12 +24,13 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1709254077376921}
+  serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 27.32, y: 12.8, z: -50.81}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &114724804207875695
 MonoBehaviour:
@@ -41,8 +42,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2bd3975f438e534c07726a6530a6a6b6, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   id: 0
   entities: []
   roamDistance: 12
@@ -53,7 +54,11 @@ MonoBehaviour:
   updateRate: 2
   whatIsGround:
     serializedVersion: 2
-    m_Bits: 512
-  spawnItems: []
+    m_Bits: 8
+  spawnItems:
+  - {fileID: 11400000, guid: bd885c9df9ea8894dbc6eb3040990546, type: 2}
+  - {fileID: 11400000, guid: 1599679bca523ec438cbcdbe1cf6104f, type: 2}
+  - {fileID: 11400000, guid: 12cb88c44a2629c428371323e7f9501f, type: 2}
+  - {fileID: 11400000, guid: 6d50bea349f232244bec33614a21a844, type: 2}
   spawnChance: []
   totalWeight: 0

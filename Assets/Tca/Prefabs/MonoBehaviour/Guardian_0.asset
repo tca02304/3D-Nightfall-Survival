@@ -11,9 +11,9 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d10a7ababe5c3bb01a132af5db07ccb4, type: 3}
   m_Name: Guardian
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   name: Guardian
-  mobPrefab: {fileID: 1709254077376921, guid: 06adfd1cbe2c04e4780668c44fb3e6af, type: 2}
+  mobPrefab: {fileID: 1709254077376921, guid: 966cd779b82b1894b8af89faa0dbc69f, type: 3}
   behaviour: 2
   ranged: 0
   rangedCooldown: 5
@@ -30,5 +30,5 @@ MonoBehaviour:
   followPlayerDistance: 12
   followPlayerAccuracy: 1
   onlyRangedInRangedPattern: 1
-  weaknesses:
+  weaknesses: 
   boss: 1

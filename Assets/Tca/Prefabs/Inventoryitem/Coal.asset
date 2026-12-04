@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c85e150089712192db53cc152f2a3f0f, type: 3}
+  m_Name: Coal
+  m_EditorClassIdentifier: 
+  important: 0
+  id: 2
+  name: Coal
+  description: its flamable rock
+  type: 0
+  tier: 1
+  sprite: {fileID: 21300000, guid: 1f0f5fc7c50caad4eb8107b8eb53bb93, type: 2}
+  material: {fileID: 2100000, guid: 74803b4e0c5e2914eba69af75c8dc6b0, type: 2}
+  mesh: {fileID: 4300000, guid: 44b048344504f684e9d539ff2c0a411b, type: 2}
+  rotationOffset: {x: 0, y: 0, z: 0}
+  positionOffset: {x: 0, y: 0, z: 0}
+  scale: 1
+  stackable: 1
+  amount: 15
+  max: 69
+  resourceDamage: 1
+  attackDamage: 1
+  attackSpeed: 1.2
+  attackRange: 0
+  sharpness: 0
+  craftable: 0
+  unlockWithFirstRequirementOnly: 0
+  requirements: []
+  craftAmount: 0
+  stationRequirement: {fileID: 0}
+  buildable: 0
+  grid: 0
+  prefab: {fileID: 0}
+  buildRotation: {x: 0, y: 0, z: 0}
+  processable: 0
+  processType: 0
+  processedItem: {fileID: 0}
+  processTime: 0
+  heal: 0
+  hunger: 0
+  stamina: 0
+  armor: 3
+  swingFx: 0
+  bowComponent: {fileID: 0}
+  armorComponent: {fileID: 0}
+  fuel: {fileID: 11400000, guid: 409d2756db27991458a84485566dec5e, type: 2}
+  tag: 1
+  rarity: 0
+  attackTypes: 

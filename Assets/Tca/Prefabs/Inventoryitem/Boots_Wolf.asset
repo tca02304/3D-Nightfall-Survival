@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c85e150089712192db53cc152f2a3f0f, type: 3}
+  m_Name: Boots_Wolf
+  m_EditorClassIdentifier: 
+  important: 0
+  id: 118
+  name: Wolfskin Boots
+  description: it protecc foot
+  type: 0
+  tier: 1
+  sprite: {fileID: 21300000, guid: 5a51849174d7cec4aa5bffd7a72ccf16, type: 2}
+  material: {fileID: 2100000, guid: d559fa497eadf004eb6d6b9d51a77008, type: 2}
+  mesh: {fileID: 4300000, guid: 1321b15721878ac49970e25574fc0d56, type: 2}
+  rotationOffset: {x: 0, y: 7, z: 75}
+  positionOffset: {x: 0, y: 0, z: 0}
+  scale: 1
+  stackable: 0
+  amount: 1
+  max: 1
+  resourceDamage: 1
+  attackDamage: 1
+  attackSpeed: 1
+  attackRange: 0
+  sharpness: 1
+  craftable: 1
+  unlockWithFirstRequirementOnly: 0
+  requirements:
+  - item: {fileID: 11400000, guid: dfebfa56a3da1f64fa73c7fe66af74c2, type: 2}
+    amount: 5
+  - item: {fileID: 11400000, guid: d1ec0c9abd8a8b74a9a3f857e6c666cd, type: 2}
+    amount: 5
+  craftAmount: 1
+  stationRequirement: {fileID: 11400000, guid: c4478daffc51d9f47b291bc285f33a4c, type: 2}
+  buildable: 0
+  grid: 0
+  prefab: {fileID: 3446374302837194929, guid: 7748df142f4725b4193e6c0cacf1bbf7, type: 3}
+  buildRotation: {x: 0, y: 0, z: 0}
+  processable: 0
+  processType: 0
+  processedItem: {fileID: 0}
+  processTime: 0
+  heal: 0
+  hunger: 0
+  stamina: 0
+  armor: 2
+  swingFx: 0
+  bowComponent: {fileID: 0}
+  armorComponent: {fileID: 11400000, guid: 7f9ad0da13fbe484b93f3b152313ecaf, type: 2}
+  fuel: {fileID: 0}
+  tag: 7
+  rarity: 0
+  attackTypes: 

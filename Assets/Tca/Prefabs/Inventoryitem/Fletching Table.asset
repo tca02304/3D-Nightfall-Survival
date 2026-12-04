@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c85e150089712192db53cc152f2a3f0f, type: 3}
+  m_Name: Fletching Table
+  m_EditorClassIdentifier: 
+  important: 0
+  id: 98
+  name: Fletching Table
+  description: fletch
+  type: 7
+  tier: 0
+  sprite: {fileID: 21300000, guid: 37a54f007e730b142a6f42490530a5cf, type: 2}
+  material: {fileID: 2100000, guid: 2f81d2a6ce72291469bdbf71d3cafda2, type: 2}
+  mesh: {fileID: 4300000, guid: e1e16cb2d40d79d4fa4f075743d677bb, type: 2}
+  rotationOffset: {x: 0, y: 0, z: 0}
+  positionOffset: {x: 0, y: 0, z: 0}
+  scale: 1
+  stackable: 1
+  amount: 5
+  max: 69
+  resourceDamage: 1
+  attackDamage: 1
+  attackSpeed: 1
+  attackRange: 0
+  sharpness: 0
+  craftable: 1
+  unlockWithFirstRequirementOnly: 0
+  requirements:
+  - item: {fileID: 11400000, guid: f620660dea56ede4785040c79339d021, type: 2}
+    amount: 25
+  - item: {fileID: 11400000, guid: 49d75cd1cc2367b489aa400a9b3ccefd, type: 2}
+    amount: 10
+  craftAmount: 1
+  stationRequirement: {fileID: 0}
+  buildable: 1
+  grid: 0
+  prefab: {fileID: 1709254077376921, guid: 980c61c47784a4044bca06fdb3754340, type: 3}
+  buildRotation: {x: 0, y: 0, z: 0}
+  processable: 0
+  processType: 0
+  processedItem: {fileID: 0}
+  processTime: 0
+  heal: 0
+  hunger: 0
+  stamina: 0
+  armor: 0
+  swingFx: 0
+  bowComponent: {fileID: 0}
+  armorComponent: {fileID: 0}
+  fuel: {fileID: 0}
+  tag: 0
+  rarity: 0
+  attackTypes: 
