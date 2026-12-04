@@ -43,7 +43,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 235b84ae25398594abc09a3ebec50ae4, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 0.4
   m_Pitch: 1
@@ -2691,7 +2691,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sounds:
-  - {fileID: 8300000, guid: d94d0f665f95ec84a86f86c21e1f1a0f, type: 3}
+  - {fileID: 8300000, guid: 22f8f1b67a1d1e346b257c5bd2e6494f, type: 3}
   maxPitch: 0.9
   minPitch: 1.6
   playOnAwake: 0
@@ -2888,7 +2888,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 24726d1d9099d0544824c3b1f8459b08, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 0.6
   m_Pitch: 1
@@ -3103,7 +3103,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 05609aba909fb8640b17266783da11c6, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 0.6
   m_Pitch: 1
@@ -3621,7 +3621,7 @@ CapsuleCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1470112387431263}
-  m_Material: {fileID: 13400000, guid: bccfffd8a83c7a34c9af502f7d140632, type: 2}
+  m_Material: {fileID: 13400000, guid: 890c49002acead04c8f851707175c851, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -3676,21 +3676,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f6d7464efb7ee8d58fb207f9070e1206, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playerJumpSmokeFx: {fileID: 1709254077376921, guid: 1b1a2beeca5110b4c963be2d6c6a12de, type: 2}
-  footstepFx: {fileID: 1709254077376921, guid: b648933353ff16140868208cbb832f2e, type: 2}
+  playerJumpSmokeFx: {fileID: 1709254077376921, guid: d01117130d5f8d54cb688a26c9430013, type: 3}
+  footstepFx: {fileID: 1709254077376921, guid: ca4dd2b66a64a464b834d4cdd5be4d9c, type: 3}
   playerCam: {fileID: 4918264173551851}
   orientation: {fileID: 4658330495870062}
   dead: 0
   grounded: 0
   whatIsGround:
     serializedVersion: 2
-    m_Bits: 9728
+    m_Bits: 139272
   extraGravity: 50
   ps: {fileID: 0}
-  playerSmokeFx: {fileID: 1709254077376921, guid: 686076d54a97bc74098ac2ac5af8f91b, type: 2}
+  playerSmokeFx: {fileID: 1709254077376921, guid: e1bf52c75687c264abc015060232e2cf, type: 3}
   whatIsHittable:
     serializedVersion: 2
-    m_Bits: 5376
+    m_Bits: 10304
 --- !u!114 &114651560128206891
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3772,7 +3772,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   whatIsInteractable:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 65536
   interactUiPrefab: {fileID: 1709254077376921, guid: f6070b72d546da64ebb09fa61f8ce279, type: 3}
 --- !u!114 &114976365255789935
 MonoBehaviour:
@@ -3833,7 +3833,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   whatIsPingable:
     serializedVersion: 2
-    m_Bits: 11776
+    m_Bits: 602120
   pingPrefab: {fileID: 1709254077376921, guid: 2e8bf6bb1896c264c85cfabcd83bdd4e, type: 3}
 --- !u!114 &114499726237547504
 MonoBehaviour:
@@ -4114,7 +4114,7 @@ Camera:
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
-    m_Bits: 245557
+    m_Bits: 245565
   m_RenderingPath: -1
   m_TargetTexture: {fileID: 0}
   m_TargetDisplay: 0
@@ -4228,7 +4228,8 @@ MonoBehaviour:
   m_RequiresDepthTextureOption: 2
   m_RequiresOpaqueTextureOption: 2
   m_CameraType: 0
-  m_Cameras: []
+  m_Cameras:
+  - {fileID: 20518489005915545}
   m_RendererIndex: -1
   m_VolumeLayerMask:
     serializedVersion: 2
@@ -9499,7 +9500,7 @@ Camera:
   m_GameObject: {fileID: 1703437598541787}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 3
+  m_ClearFlags: 4
   m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
@@ -9556,7 +9557,7 @@ MonoBehaviour:
   m_RenderShadows: 1
   m_RequiresDepthTextureOption: 2
   m_RequiresOpaqueTextureOption: 2
-  m_CameraType: 0
+  m_CameraType: 1
   m_Cameras: []
   m_RendererIndex: -1
   m_VolumeLayerMask:
@@ -9838,9 +9839,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 286709b242ce8625224090a0d9ce4f4c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  damagePreset: {fileID: 11400000, guid: b0887bfb1377d654fac76a6af7c7c1aa, type: 2}
-  chargePreset: {fileID: 11400000, guid: 27dd6978af5e766459e377ca0c7b7edb, type: 2}
-  stepShakePreset: {fileID: 11400000, guid: 1028c38a4cc8af34bb2d5cb2148adfd0, type: 2}
+  damagePreset: {fileID: 11400000, guid: b64d8672b9f946d4c84d5709d4b82a16, type: 2}
+  chargePreset: {fileID: 11400000, guid: 4694de641b1d8ad4ab59851f90d1a72a, type: 2}
+  stepShakePreset: {fileID: 11400000, guid: 8e624315ada2d4b4a88e61917deb864b, type: 2}
 --- !u!1 &1730242686860875
 GameObject:
   m_ObjectHideFlags: 0

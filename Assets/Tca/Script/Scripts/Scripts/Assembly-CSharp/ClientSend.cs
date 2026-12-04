@@ -7,12 +7,21 @@ public class ClientSend : MonoBehaviour
 
     public static int bytesSent;
 
+    private static bool IsOnline()
+    {
+        return NetworkController.Instance != null && LocalClient.instance != null && LocalClient.instance.tcp != null && LocalClient.instance.tcp.socket != null && LocalClient.instance.tcp.socket.Connected;
+    }
+
     private static void SendTCPData(Packet packet)
     {
+        if (NetworkController.Instance == null || LocalClient.instance == null || LocalClient.instance.tcp == null || LocalClient.instance.tcp.socket == null || !LocalClient.instance.tcp.socket.Connected)
+        {
+            return;
+        }
         bytesSent += packet.Length();
         packetsSent++;
         packet.WriteLength();
-        if (NetworkController.Instance.networkType == NetworkController.NetworkType.Classic && LocalClient.instance.tcp != null)
+        if (NetworkController.Instance.networkType == NetworkController.NetworkType.Classic)
         {
             LocalClient.instance.tcp.SendData(packet);
         }
@@ -20,10 +29,14 @@ public class ClientSend : MonoBehaviour
 
     private static void SendUDPData(Packet packet)
     {
+        if (NetworkController.Instance == null || LocalClient.instance == null || LocalClient.instance.udp == null || LocalClient.instance.udp.socket == null)
+        {
+            return;
+        }
         bytesSent += packet.Length();
         packetsSent++;
         packet.WriteLength();
-        if (NetworkController.Instance.networkType == NetworkController.NetworkType.Classic && LocalClient.instance.udp != null)
+        if (NetworkController.Instance.networkType == NetworkController.NetworkType.Classic)
         {
             LocalClient.instance.udp.SendData(packet);
         }
@@ -248,6 +261,27 @@ public class ClientSend : MonoBehaviour
 
     public static void PickupItem(int itemID)
     {
+        if (!IsOnline())
+        {
+            if (ItemManager.Instance != null && ItemManager.Instance.list.ContainsKey(itemID))
+            {
+                Item component = ItemManager.Instance.list[itemID].GetComponent<Item>();
+                if (component != null)
+                {
+                    if ((bool)component.powerup)
+                    {
+                        if (GameManager.instance != null) GameManager.instance.powerupsPickedup = true;
+                        if (PowerupInventory.Instance != null) PowerupInventory.Instance.AddPowerup(component.powerup.name, component.powerup.id, itemID);
+                    }
+                    else if ((bool)component.item && InventoryUI.Instance != null)
+                    {
+                        InventoryUI.Instance.AddItemToInventory(component.item);
+                    }
+                }
+                ItemManager.Instance.PickupItem(itemID);
+            }
+            return;
+        }
         try
         {
             using (Packet packet = new Packet(12))
@@ -265,6 +299,20 @@ public class ClientSend : MonoBehaviour
 
     public static void PickupInteract(int objectId)
     {
+        if (!IsOnline())
+        {
+            if (ResourceManager.Instance != null && ResourceManager.Instance.list.ContainsKey(objectId))
+            {
+                Interactable componentInChildren = ResourceManager.Instance.list[objectId].GetComponentInChildren<Interactable>();
+                if (componentInChildren != null)
+                {
+                    componentInChildren.LocalExecute();
+                    componentInChildren.AllExecute();
+                }
+                ResourceManager.Instance.RemoveInteractItem(objectId);
+            }
+            return;
+        }
         try
         {
             using (Packet packet = new Packet(19))
@@ -387,6 +435,25 @@ public class ClientSend : MonoBehaviour
 
     public static void RequestChest(int chestId, bool use)
     {
+        if (!IsOnline())
+        {
+            if (ChestManager.Instance != null && ChestManager.Instance.chests.ContainsKey(chestId))
+            {
+                ChestManager.Instance.UseChest(chestId, use);
+                if (use && OtherInput.Instance != null)
+                {
+                    if (OtherInput.Instance.currentChest != null)
+                    {
+                        ChestManager.Instance.UseChest(OtherInput.Instance.currentChest.id, inUse: false);
+                        OtherInput.Instance.currentChest = null;
+                    }
+                    OtherInput.Instance.currentChest = ChestManager.Instance.chests[chestId];
+                    OtherInput.CraftingState state = ChestManager.Instance.chests[chestId].GetComponentInChildren<ChestInteract>().state;
+                    OtherInput.Instance.ToggleInventory(state);
+                }
+            }
+            return;
+        }
         try
         {
             using (Packet packet = new Packet(17))
@@ -457,6 +524,19 @@ public class ClientSend : MonoBehaviour
 
     public static void StartCombatShrine(int shrineId)
     {
+        if (!IsOnline())
+        {
+            if (ResourceManager.Instance != null && ResourceManager.Instance.list.ContainsKey(shrineId))
+            {
+                Interactable componentInChildren = ResourceManager.Instance.list[shrineId].GetComponentInChildren<Interactable>();
+                if (componentInChildren != null && !componentInChildren.IsStarted())
+                {
+                    componentInChildren.LocalExecute();
+                    componentInChildren.ServerExecute(0);
+                }
+            }
+            return;
+        }
         try
         {
             using (Packet packet = new Packet(22))
@@ -473,6 +553,19 @@ public class ClientSend : MonoBehaviour
 
     public static void Interact(int objectId)
     {
+        if (!IsOnline())
+        {
+            if (ResourceManager.Instance != null && ResourceManager.Instance.list.ContainsKey(objectId))
+            {
+                Interactable componentInChildren = ResourceManager.Instance.list[objectId].GetComponentInChildren<Interactable>();
+                if (componentInChildren != null && !componentInChildren.IsStarted())
+                {
+                    componentInChildren.LocalExecute();
+                    componentInChildren.AllExecute();
+                }
+            }
+            return;
+        }
         try
         {
             using (Packet packet = new Packet(32))

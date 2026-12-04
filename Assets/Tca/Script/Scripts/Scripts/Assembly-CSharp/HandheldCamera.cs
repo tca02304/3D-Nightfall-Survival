@@ -10,6 +10,9 @@ public class HandheldCamera : MonoBehaviour
 	private void Start()
 	{
 		shaker = GetComponent<Shaker>();
-		shaker.Shake(cameraShake);
+		if (shaker != null && cameraShake != null)
+		{
+			shaker.Shake(cameraShake);
+		}
 	}
 }

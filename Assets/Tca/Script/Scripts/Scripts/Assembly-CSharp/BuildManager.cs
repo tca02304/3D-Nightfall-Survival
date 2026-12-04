@@ -43,8 +43,11 @@ public class BuildManager : MonoBehaviour
     private void Awake()
     {
         Instance = this;
-        filter = ghostItem.GetComponent<MeshFilter>();
-        ghostRenderer = ghostItem.GetComponent<Renderer>();
+        if (ghostItem != null)
+        {
+            filter = ghostItem.GetComponent<MeshFilter>();
+            ghostRenderer = ghostItem.GetComponent<Renderer>();
+        }
     }
 
     private void SetNewItem()
@@ -78,6 +81,10 @@ public class BuildManager : MonoBehaviour
 
 	private void NewestBuild()
 	{
+		if (Hotbar.Instance == null || ghostItem == null)
+		{
+			return;
+		}
 		debugInfo = "";
 		if (!currentItem || currentItem != Hotbar.Instance.currentItem)
 		{
@@ -87,7 +94,7 @@ public class BuildManager : MonoBehaviour
 				if (ghostItem.activeInHierarchy)
 				{
 					ghostItem.SetActive(value: false);
-					rotateText.SetActive(value: false);
+					if (rotateText != null) rotateText.SetActive(value: false);
 				}
 				return;
 			}
@@ -95,7 +102,7 @@ public class BuildManager : MonoBehaviour
 		if (!currentItem.buildable)
 		{
 			ghostItem.SetActive(value: false);
-			rotateText.SetActive(value: false);
+			if (rotateText != null) rotateText.SetActive(value: false);
 			canBuild = false;
 			return;
 		}
@@ -106,11 +113,15 @@ public class BuildManager : MonoBehaviour
 				return;
 			}
 			playerCam = PlayerMovement.Instance.playerCam;
+			if (!playerCam)
+			{
+				return;
+			}
 		}
 		if (!ghostItem.activeInHierarchy)
 		{
 			ghostItem.SetActive(value: true);
-			rotateText.SetActive(value: true);
+			if (rotateText != null) rotateText.SetActive(value: true);
 		}
 		SetNewItem();
 		Vector3 extents = filter.mesh.bounds.extents;
@@ -216,8 +227,8 @@ public class BuildManager : MonoBehaviour
 	{
 		if (CanBuild() && canBuild)
 		{
-			Hotbar.Instance.UseItem(1);
-			Gun.Instance.Build();
+			if (Hotbar.Instance != null) Hotbar.Instance.UseItem(1);
+			if (Gun.Instance != null) Gun.Instance.Build();
 			ClientSend.RequestBuild(currentItem.id, lastPosition, yRotation);
 		}
 	}
@@ -280,19 +291,20 @@ public class BuildManager : MonoBehaviour
 			Chest componentInChildren = gameObject.GetComponentInChildren<Chest>();
 			ChestManager.Instance.AddChest(componentInChildren, objectId);
 		}
-		if (buildOwner == LocalClient.instance.myId)
+		int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+		if (buildOwner == localId)
 		{
 			MonoBehaviour.print("i built something");
 			if (inventoryItem.type == InventoryItem.ItemType.Station)
 			{
-				UiEvents.Instance.StationUnlock(itemID);
+				if (UiEvents.Instance != null) UiEvents.Instance.StationUnlock(itemID);
 				if ((bool)Tutorial.Instance && inventoryItem.name == "Workbench")
 				{
 					Tutorial.Instance.stationPlaced = true;
 				}
 			}
 		}
-		if (buildOwner == LocalClient.instance.myId)
+		if (buildOwner == localId && AchievementManager.Instance != null)
 		{
 			AchievementManager.Instance.BuildItem(itemID);
 		}

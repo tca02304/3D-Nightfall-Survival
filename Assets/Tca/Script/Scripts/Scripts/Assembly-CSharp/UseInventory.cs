@@ -40,20 +40,23 @@ public class UseInventory : MonoBehaviour
 	private void Awake()
 	{
 		Instance = this;
-		AnimationClip[] animationClips = animator.runtimeAnimatorController.animationClips;
-		foreach (AnimationClip animationClip in animationClips)
+		if (animator != null && animator.runtimeAnimatorController != null)
 		{
-			switch (animationClip.name)
+			AnimationClip[] animationClips = animator.runtimeAnimatorController.animationClips;
+			foreach (AnimationClip animationClip in animationClips)
 			{
-			case "Attack":
-				attackTime = animationClip.length;
-				break;
-			case "Eat":
-				eatTime = animationClip.length;
-				break;
-			case "Charge":
-				chargeTime = animationClip.length;
-				break;
+				switch (animationClip.name)
+				{
+				case "Attack":
+					attackTime = animationClip.length;
+					break;
+				case "Eat":
+					eatTime = animationClip.length;
+					break;
+				case "Charge":
+					chargeTime = animationClip.length;
+					break;
+				}
 			}
 		}
 		eatingEmission = eatingParticles.emission;
@@ -101,14 +104,14 @@ public class UseInventory : MonoBehaviour
 			eatingEmission.enabled = false;
 		}
 		CancelInvoke();
-		animator.Play("Idle");
-		CooldownBar.Instance.HideBar();
+		if (animator != null) animator.Play("Idle");
+		if (CooldownBar.Instance != null) CooldownBar.Instance.HideBar();
 		eatingEmission.enabled = false;
 	}
 
 	private void Update()
 	{
-		if (IsAnimationPlaying("Eat"))
+		if (IsAnimationPlaying("Eat") && PlayerMovement.Instance != null)
 		{
 			Vector3 vector = PlayerMovement.Instance.GetVelocity();
 			velocity.x = vector.x;
@@ -119,44 +122,60 @@ public class UseInventory : MonoBehaviour
 
 	public void Use()
 	{
-		if (!(currentItem == null) && !OtherInput.Instance.IsAnyMenuOpen() && !IsAnimationPlaying("Attack") && !IsAnimationPlaying("Equip") && !IsAnimationPlaying("Eat") && !IsAnimationPlaying("Charge") && !IsAnimationPlaying("ChargeHold") && !IsAnimationPlaying("Shoot"))
+		bool menuOpen = OtherInput.Instance != null && OtherInput.Instance.IsAnyMenuOpen();
+		if (!(currentItem == null) && !menuOpen && !IsAnimationPlaying("Attack") && !IsAnimationPlaying("Equip") && !IsAnimationPlaying("Eat") && !IsAnimationPlaying("Charge") && !IsAnimationPlaying("ChargeHold") && !IsAnimationPlaying("Shoot"))
 		{
 			float num = attackTime;
 			string text = "";
 			float attackSpeed = currentItem.attackSpeed;
-			attackSpeed *= PowerupInventory.Instance.GetAttackSpeedMultiplier(null);
+			if (PowerupInventory.Instance != null)
+			{
+				attackSpeed *= PowerupInventory.Instance.GetAttackSpeedMultiplier(null);
+			}
 			num /= attackSpeed;
 			bool stayOnScreen = false;
 			if (currentItem.tag == InventoryItem.ItemTag.Food)
 			{
 				num = eatTime / attackSpeed;
 				text = "Eat";
-				eatSfx.Stop();
+				if (eatSfx != null)
+				{
+					eatSfx.Stop();
+					eatSfx.PlayDelayed(0.3f / attackSpeed);
+				}
 				CancelInvoke("FinishEating");
-				eatSfx.PlayDelayed(0.3f / attackSpeed);
 				ClientSend.AnimationUpdate(OnlinePlayer.SharedAnimation.Eat, b: true);
 				Invoke("FinishEating", num * 0.95f);
 				Invoke("StartParticles", num * 0.25f);
 			}
 			else if (currentItem.type == InventoryItem.ItemType.Bow)
 			{
-				float robinMultiplier = PowerupInventory.Instance.GetRobinMultiplier(null);
+				float robinMultiplier = PowerupInventory.Instance != null ? PowerupInventory.Instance.GetRobinMultiplier(null) : 1f;
 				num = chargeTime / (attackSpeed * robinMultiplier);
 				text = "Charge";
 				ClientSend.AnimationUpdate(OnlinePlayer.SharedAnimation.Charge, b: true);
-				chargeSfx.Play();
-				chargeSfx.pitch = currentItem.attackSpeed;
+				if (chargeSfx != null)
+				{
+					chargeSfx.Play();
+					chargeSfx.pitch = currentItem.attackSpeed;
+				}
 				stayOnScreen = true;
 			}
 			else
 			{
-				swingSfx.Randomize(0.15f / attackSpeed);
+				if (swingSfx != null) swingSfx.Randomize(0.15f / attackSpeed);
 				text = "Attack" + Random.Range(1, 4);
 				ClientSend.AnimationUpdate(OnlinePlayer.SharedAnimation.Attack, b: true);
 			}
-			animator.Play(text);
-			animator.SetFloat("AttackSpeed", attackSpeed);
-			CooldownBar.Instance.ResetCooldownTime(num, stayOnScreen);
+			if (animator != null)
+			{
+				animator.Play(text);
+				animator.SetFloat("AttackSpeed", attackSpeed);
+			}
+			if (CooldownBar.Instance != null)
+			{
+				CooldownBar.Instance.ResetCooldownTime(num, stayOnScreen);
+			}
 		}
 	}
 
@@ -169,16 +188,16 @@ public class UseInventory : MonoBehaviour
 	{
 		if (IsAnimationPlaying("Eat"))
 		{
-			animator.Play("Idle");
+			if (animator != null) animator.Play("Idle");
 			eatingEmission.enabled = false;
-			CooldownBar.Instance.HideBar();
-			eatSfx.Stop();
+			if (CooldownBar.Instance != null) CooldownBar.Instance.HideBar();
+			if (eatSfx != null) eatSfx.Stop();
 			ClientSend.AnimationUpdate(OnlinePlayer.SharedAnimation.Eat, b: false);
 			CancelInvoke();
 		}
 		if (IsAnimationPlaying("Charge") || IsAnimationPlaying("ChargeHold"))
 		{
-			chargeSfx.Stop();
+			if (chargeSfx != null) chargeSfx.Stop();
 			ClientSend.AnimationUpdate(OnlinePlayer.SharedAnimation.Charge, b: false);
 			ReleaseWeapon();
 		}
@@ -191,15 +210,15 @@ public class UseInventory : MonoBehaviour
 		{
 			num = 1f;
 		}
-		else
+		else if (animator != null)
 		{
 			num = animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
 			MonoBehaviour.print("charge: " + num);
 		}
 		ClientSend.AnimationUpdate(OnlinePlayer.SharedAnimation.Charge, b: false);
-		animator.Play("Shoot", -1, 0f);
-		CooldownBar.Instance.HideBar();
-		if (InventoryUI.Instance.arrows.currentItem == null)
+		if (animator != null) animator.Play("Shoot", -1, 0f);
+		if (CooldownBar.Instance != null) CooldownBar.Instance.HideBar();
+		if (InventoryUI.Instance == null || InventoryUI.Instance.arrows == null || InventoryUI.Instance.arrows.currentItem == null || Hotbar.Instance == null || PlayerMovement.Instance == null)
 		{
 			return;
 		}
@@ -229,13 +248,14 @@ public class UseInventory : MonoBehaviour
 			float num4 = inventoryItem2.attackDamage;
 			float projectileSpeed = inventoryItem.bowComponent.projectileSpeed;
 			Rigidbody component = obj.GetComponent<Rigidbody>();
-			float num5 = 100f * num * projectileSpeed * PowerupInventory.Instance.GetRobinMultiplier(null);
+			float robinMult = PowerupInventory.Instance != null ? PowerupInventory.Instance.GetRobinMultiplier(null) : 1f;
+			float num5 = 100f * num * projectileSpeed * robinMult;
 			component.AddForce(forward * num5);
 			Physics.IgnoreCollision(obj.GetComponent<Collider>(), PlayerMovement.Instance.GetPlayerCollider(), ignore: true);
 			float num6 = num4 * num3;
 			num6 *= num;
 			Arrow component2 = obj.GetComponent<Arrow>();
-			component2.damage = (int)(num6 * PowerupInventory.Instance.GetRobinMultiplier(null));
+			component2.damage = (int)(num6 * robinMult);
 			component2.fallingWhileShooting = !PlayerMovement.Instance.grounded && PlayerMovement.Instance.GetVelocity().y < 0f;
 			component2.speedWhileShooting = PlayerMovement.Instance.GetVelocity().magnitude;
 			component2.item = inventoryItem2;
@@ -250,20 +270,24 @@ public class UseInventory : MonoBehaviour
 			}
 		}
 		InventoryUI.Instance.arrows.UpdateCell();
-		CameraShaker.Instance.ChargeShake(num);
+		if (CameraShaker.Instance != null) CameraShaker.Instance.ChargeShake(num);
 	}
 
 	private void FinishEating()
 	{
-		eatSfx.Stop();
+		if (eatSfx != null) eatSfx.Stop();
 		eatingEmission.enabled = false;
-		PlayerStatus.Instance.Eat(currentItem);
+		if (PlayerStatus.Instance != null) PlayerStatus.Instance.Eat(currentItem);
 		ClientSend.AnimationUpdate(OnlinePlayer.SharedAnimation.Eat, b: false);
-		Hotbar.Instance.UseItem(1);
+		if (Hotbar.Instance != null) Hotbar.Instance.UseItem(1);
 	}
 
 	private bool IsAnimationPlaying(string animationName)
 	{
+		if (animator == null || animator.runtimeAnimatorController == null || !animator.isActiveAndEnabled)
+		{
+			return false;
+		}
 		if (animator.GetCurrentAnimatorClipInfo(0).Length == 0)
 		{
 			return false;

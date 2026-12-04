@@ -50,13 +50,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   audio: {fileID: 1489413665997646495}
-  openInventory: {fileID: 8300000, guid: c3e3b1e529f598e45877190c4976d3ff, type: 3}
-  closeInventory: {fileID: 8300000, guid: ea458c6d4b4445f44a8073f4c7292d7d, type: 3}
-  pickupItem: {fileID: 8300000, guid: e23fba20552c7cd43910d4fa8042ee47, type: 3}
-  armor: {fileID: 8300000, guid: ee211821d4d09c4489db4fa21f176be8, type: 3}
-  hover: {fileID: 8300000, guid: 8db58158743e4fb47912dbfb6a7d4c4d, type: 3}
-  click: {fileID: 8300000, guid: 09d9f33035a6ce0428bd4fbb926eaeaa, type: 3}
-  tutorialTask: {fileID: 8300000, guid: e2772138149c2d14caeac59312196fe0, type: 3}
+  openInventory: {fileID: 8300000, guid: 10ca74a8e32112c4aa91b9683aad4f46, type: 3}
+  closeInventory: {fileID: 8300000, guid: 5f5b1a972efe77f4e8e6dbe3dd8f11b1, type: 3}
+  pickupItem: {fileID: 8300000, guid: 97b4c408b62ef0c4f8b4a88fe6a9fbef, type: 3}
+  armor: {fileID: 8300000, guid: 5c8a0f711edcffa40949064df880a138, type: 3}
+  hover: {fileID: 8300000, guid: bc684374dd82a3e42915edfcb9387d54, type: 3}
+  click: {fileID: 8300000, guid: b2c0aa51d239ca24486f05479415e018, type: 3}
+  tutorialTask: {fileID: 8300000, guid: f2a5e2784335dbf40ac2d46e3a298f68, type: 3}
 --- !u!82 &1489413665997646495
 AudioSource:
   m_ObjectHideFlags: 0
@@ -197,7 +197,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 643b139397389cd48b85ef5d7a667eda, type: 3}
+  m_Resource: {fileID: 8300000, guid: ee38c733d61c7e748a3bb4c45a32a8b3, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 0.2
   m_Pitch: 1
@@ -364,16 +364,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   day:
-  - {fileID: 8300000, guid: 8e1720faab0804e48a7324d1c609620e, type: 3}
-  - {fileID: 8300000, guid: 91ed4607a0b02b247913bd6931ebda51, type: 3}
-  - {fileID: 8300000, guid: 754238fcb6147d8419cb1a206b8f3e66, type: 3}
+  - {fileID: 8300000, guid: ebdd2534bc4a7c14ba7195850445f706, type: 3}
+  - {fileID: 8300000, guid: 5418fbdda8131f74cbb7bd16832392c0, type: 3}
+  - {fileID: 8300000, guid: 19a69825842b345438aebda7158d901c, type: 3}
   night:
-  - {fileID: 8300000, guid: 9d3340c4983a4ff478ebe4087f76a095, type: 3}
-  - {fileID: 8300000, guid: 0b4f2f110b3749842ac3f67fb7a20c6c, type: 3}
+  - {fileID: 8300000, guid: 5825ecbfb0c5de249bc060303960a725, type: 3}
+  - {fileID: 8300000, guid: acbb1d16bdf92de40b9cd90e65e6fc4b, type: 3}
   boss:
-  - {fileID: 8300000, guid: 48a714dc32195cb44a92add383dbb50b, type: 3}
-  - {fileID: 8300000, guid: e52dbd26cef68f647881e8a2c82b1f43, type: 3}
-  bobTheme: {fileID: 8300000, guid: 23295abf0dc28e34f82adc49e5137aa4, type: 3}
+  - {fileID: 8300000, guid: a0edd38bf38cb134087b91a331b3e31c, type: 3}
+  - {fileID: 8300000, guid: df0497c069bb189408ed6d753a5ba04c, type: 3}
+  bobTheme: {fileID: 8300000, guid: e569729c14324c34f86462827b015485, type: 3}
 --- !u!82 &1510715367797484502
 AudioSource:
   m_ObjectHideFlags: 0

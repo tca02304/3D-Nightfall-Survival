@@ -18,41 +18,76 @@ public class PowerupInventory : MonoBehaviour
 	private void Awake()
 	{
 		Instance = this;
+		EnsureInitialized();
 	}
 
 	private void Start()
 	{
-		powerups = new int[ItemManager.Instance.allPowerups.Count];
+		EnsureInitialized();
+	}
+
+	private void EnsureInitialized()
+	{
+		if (powerups == null && ItemManager.Instance != null && ItemManager.Instance.allPowerups != null)
+		{
+			powerups = new int[ItemManager.Instance.allPowerups.Count];
+		}
+	}
+
+	private int GetCount(int[] playerPowerups, string powerupName)
+	{
+		if (playerPowerups == null)
+		{
+			EnsureInitialized();
+			playerPowerups = powerups;
+		}
+		if (playerPowerups == null || ItemManager.Instance == null || ItemManager.Instance.stringToPowerupId == null)
+		{
+			return 0;
+		}
+		if (!ItemManager.Instance.stringToPowerupId.TryGetValue(powerupName, out int id))
+		{
+			return 0;
+		}
+		if (id < 0 || id >= playerPowerups.Length)
+		{
+			return 0;
+		}
+		return playerPowerups[id];
 	}
 
 	public void AddPowerup(string name, int powerupId, int objectId)
 	{
+		EnsureInitialized();
+		if (powerups == null || ItemManager.Instance == null || powerupId < 0 || powerupId >= powerups.Length)
+		{
+			return;
+		}
 		powerups[powerupId]++;
-		UiEvents.Instance.AddPowerup(ItemManager.Instance.allPowerups[powerupId]);
-		PlayerStatus.Instance.UpdateStats();
-		PowerupUI.Instance.AddPowerup(powerupId);
+		if (UiEvents.Instance != null) UiEvents.Instance.AddPowerup(ItemManager.Instance.allPowerups[powerupId]);
+		if (PlayerStatus.Instance != null) PlayerStatus.Instance.UpdateStats();
+		if (PowerupUI.Instance != null) PowerupUI.Instance.AddPowerup(powerupId);
 		string colorName = ItemManager.Instance.allPowerups[powerupId].GetColorName();
 		string message = "Picked up <color=" + colorName + ">(" + name + ")<color=white>";
-		ChatBox.Instance.SendMessage(message);
-		Vector3 position = ItemManager.Instance.list[objectId].transform.position;
-		ParticleSystem component = Object.Instantiate(powerupFx, position, Quaternion.identity).GetComponent<ParticleSystem>();
-		ParticleSystem.MainModule main = component.main;
-		main.startColor = ItemManager.Instance.allPowerups[powerupId].GetOutlineColor();
-		if (ItemManager.Instance.allPowerups[powerupId].tier == Powerup.PowerTier.Orange)
+		if (ChatBox.Instance != null) ChatBox.Instance.SendMessage(message);
+		if (ItemManager.Instance.list.ContainsKey(objectId) && ItemManager.Instance.list[objectId] != null && powerupFx != null)
 		{
-			component.gameObject.GetComponent<RandomSfx>().sounds = new AudioClip[1] { goodPowerupSfx };
-			component.GetComponent<RandomSfx>().Randomize(0f);
+			Vector3 position = ItemManager.Instance.list[objectId].transform.position;
+			ParticleSystem component = Object.Instantiate(powerupFx, position, Quaternion.identity).GetComponent<ParticleSystem>();
+			ParticleSystem.MainModule main = component.main;
+			main.startColor = ItemManager.Instance.allPowerups[powerupId].GetOutlineColor();
+			if (ItemManager.Instance.allPowerups[powerupId].tier == Powerup.PowerTier.Orange)
+			{
+				component.gameObject.GetComponent<RandomSfx>().sounds = new AudioClip[1] { goodPowerupSfx };
+				component.GetComponent<RandomSfx>().Randomize(0f);
+			}
 		}
-		AchievementManager.Instance.PickupPowerup(name);
+		if (AchievementManager.Instance != null) AchievementManager.Instance.PickupPowerup(name);
 	}
 
 	public float GetDefenseMultiplier([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		return CumulativeDistribution(playerPowerups[ItemManager.Instance.stringToPowerupId["Danis Milk"]], 0.1f, 40f);
+		return CumulativeDistribution(GetCount(playerPowerups, "Danis Milk"), 0.1f, 40f);
 	}
 
 	public static float CumulativeDistribution(int amount, float scaleSpeed, float maxValue)
@@ -63,15 +98,11 @@ public class PowerupInventory : MonoBehaviour
 
 	public float GetStrengthMultiplier([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		int num = playerPowerups[ItemManager.Instance.stringToPowerupId["Dumbbell"]];
+		int num = GetCount(playerPowerups, "Dumbbell");
 		float num2 = 0.1f;
-		int num3 = playerPowerups[ItemManager.Instance.stringToPowerupId["Berserk"]];
+		int num3 = GetCount(playerPowerups, "Berserk");
 		float num4 = 0f;
-		if (num3 > 0)
+		if (num3 > 0 && PlayerStatus.Instance != null && PlayerStatus.Instance.maxHp > 0)
 		{
 			num4 = ((float)PlayerStatus.Instance.maxHp - PlayerStatus.Instance.hp) / (float)PlayerStatus.Instance.maxHp;
 		}
@@ -81,22 +112,14 @@ public class PowerupInventory : MonoBehaviour
 
 	public int GetExtraDamage([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
 		return 0;
 	}
 
 	public float GetAttackSpeedMultiplier([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		float num = CumulativeDistribution(playerPowerups[ItemManager.Instance.stringToPowerupId["Orange Juice"]], 0.12f, 1f);
+		float num = CumulativeDistribution(GetCount(playerPowerups, "Orange Juice"), 0.12f, 1f);
 		float num2 = 1f;
-		if (PlayerStatus.Instance.adrenalineBoost)
+		if (PlayerStatus.Instance != null && PlayerStatus.Instance.adrenalineBoost)
 		{
 			num2 = GetAdrenalineBoost(null);
 		}
@@ -105,14 +128,10 @@ public class PowerupInventory : MonoBehaviour
 
 	public float GetStaminaMultiplier([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		int num = playerPowerups[ItemManager.Instance.stringToPowerupId["Peanut Butter"]];
+		int num = GetCount(playerPowerups, "Peanut Butter");
 		float num2 = 0.15f;
 		float num3 = 1f;
-		if (PlayerStatus.Instance.adrenalineBoost)
+		if (PlayerStatus.Instance != null && PlayerStatus.Instance.adrenalineBoost)
 		{
 			num3 = GetAdrenalineBoost(null);
 		}
@@ -121,47 +140,31 @@ public class PowerupInventory : MonoBehaviour
 
 	public float GetHealingMultiplier([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		int num = playerPowerups[ItemManager.Instance.stringToPowerupId["Broccoli"]];
+		int num = GetCount(playerPowerups, "Broccoli");
 		float num2 = 0.05f;
 		return (float)num * num2;
 	}
 
 	public float GetResourceMultiplier([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
 		float num = 0f;
-		if (GameManager.gameSettings.gameMode == GameSettings.GameMode.Versus)
+		if (GameManager.gameSettings != null && GameManager.gameSettings.gameMode == GameSettings.GameMode.Versus)
 		{
 			num = 1.75f;
 		}
-		int amount = playerPowerups[ItemManager.Instance.stringToPowerupId["Checkered Shirt"]];
+		int amount = GetCount(playerPowerups, "Checkered Shirt");
 		return 1f + CumulativeDistribution(amount, 0.3f, 4f) + num;
 	}
 
 	public float GetLootMultiplier([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		int amount = playerPowerups[ItemManager.Instance.stringToPowerupId["Piggybank"]];
+		int amount = GetCount(playerPowerups, "Piggybank");
 		return 1f + CumulativeDistribution(amount, 0.15f, 1.25f);
 	}
 
 	public float GetSniperScopeMultiplier([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		int amount = playerPowerups[ItemManager.Instance.stringToPowerupId["Sniper Scope"]];
+		int amount = GetCount(playerPowerups, "Sniper Scope");
 		float num = CumulativeDistribution(amount, 0.14f, 0.15f);
 		float result = CumulativeDistribution(amount, 0.25f, 50f);
 		if (num > Random.Range(0f, 1f))
@@ -173,21 +176,13 @@ public class PowerupInventory : MonoBehaviour
 
 	public float GetSniperScopeDamageMultiplier([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		float num = CumulativeDistribution(playerPowerups[ItemManager.Instance.stringToPowerupId["Sniper Scope"]], 0.3f, 70f);
+		float num = CumulativeDistribution(GetCount(playerPowerups, "Sniper Scope"), 0.3f, 70f);
 		return 1f + num;
 	}
 
 	public float GetLightningMultiplier([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		int num = playerPowerups[ItemManager.Instance.stringToPowerupId["Knuts Hammer"]];
+		int num = GetCount(playerPowerups, "Knuts Hammer");
 		if (num <= 0)
 		{
 			return -1f;
@@ -203,78 +198,50 @@ public class PowerupInventory : MonoBehaviour
 
 	public int GetHpMultiplier([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		int num = playerPowerups[ItemManager.Instance.stringToPowerupId["Red Pill"]];
+		int num = GetCount(playerPowerups, "Red Pill");
 		int num2 = 10;
 		return num * num2;
 	}
 
 	public int GetHpIncreasePerKill([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		return playerPowerups[ItemManager.Instance.stringToPowerupId["Dracula"]];
+		return GetCount(playerPowerups, "Dracula");
 	}
 
 	public int GetShield([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		int num = playerPowerups[ItemManager.Instance.stringToPowerupId["Blue Pill"]];
+		int num = GetCount(playerPowerups, "Blue Pill");
 		int num2 = 10;
 		return num * num2;
 	}
 
 	public float GetHungerMultiplier([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		float num = CumulativeDistribution(playerPowerups[ItemManager.Instance.stringToPowerupId["Spooo Bean"]], 0.2f, 0.5f);
+		float num = CumulativeDistribution(GetCount(playerPowerups, "Spooo Bean"), 0.2f, 0.5f);
 		return 1f - num;
 	}
 
 	public float GetJuiceMultiplier([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		float num = CumulativeDistribution(playerPowerups[ItemManager.Instance.stringToPowerupId["Juice"]], 0.3f, 1f);
+		float num = CumulativeDistribution(GetCount(playerPowerups, "Juice"), 0.3f, 1f);
 		return 1f + num;
 	}
 
 	public float GetRobinMultiplier([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		float num = CumulativeDistribution(playerPowerups[ItemManager.Instance.stringToPowerupId["Robin Hood Hat"]], 0.06f, 2f);
+		float num = CumulativeDistribution(GetCount(playerPowerups, "Robin Hood Hat"), 0.06f, 2f);
 		return 1f + num;
 	}
 
 	public float GetEnforcerMultiplier([CanBeNull] int[] playerPowerups, float speed = -1f)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		int num = playerPowerups[ItemManager.Instance.stringToPowerupId["Enforcer"]];
+		int num = GetCount(playerPowerups, "Enforcer");
 		if (num < 1)
 		{
 			return 1f;
 		}
 		float num2 = CumulativeDistribution(num, 0.4f, 2f);
-		float num3 = PlayerMovement.Instance.GetVelocity().magnitude / 20f;
+		float num3 = PlayerMovement.Instance != null ? PlayerMovement.Instance.GetVelocity().magnitude / 20f : 0f;
 		if (speed != -1f)
 		{
 			num3 = speed / 20f;
@@ -285,74 +252,47 @@ public class PowerupInventory : MonoBehaviour
 
 	public float GetSpeedMultiplier([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		float num = CumulativeDistribution(playerPowerups[ItemManager.Instance.stringToPowerupId["Sneaker"]], 0.08f, 1.75f);
+		float num = CumulativeDistribution(GetCount(playerPowerups, "Sneaker"), 0.08f, 1.75f);
 		float num2 = 1f;
-		if (PlayerStatus.Instance.adrenalineBoost)
+		if (PlayerStatus.Instance != null && PlayerStatus.Instance.adrenalineBoost)
 		{
 			num2 = GetAdrenalineBoost(null);
 		}
-		return (1f + num) * num2 * PlayerStatus.Instance.currentSpeedArmorMultiplier;
+		float speedArmor = PlayerStatus.Instance != null ? PlayerStatus.Instance.currentSpeedArmorMultiplier : 1f;
+		return (1f + num) * num2 * speedArmor;
 	}
 
 	public float GetAdrenalineBoost([CanBeNull] int[] playerPowerups)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		float num = CumulativeDistribution(playerPowerups[ItemManager.Instance.stringToPowerupId["Adrenaline"]], 1f, 2f);
+		float num = CumulativeDistribution(GetCount(playerPowerups, "Adrenaline"), 1f, 2f);
 		return 1f + num;
 	}
 
 	public int GetMaxHpAndShield(int[] playerPowerups = null)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
 		return 100 + GetHpMultiplier(playerPowerups) + GetShield(playerPowerups);
 	}
 
 	public float GetCritChance(int[] playerPowerups = null)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		float num = CumulativeDistribution(playerPowerups[ItemManager.Instance.stringToPowerupId["Horseshoe"]], 0.08f, 0.9f);
+		float num = CumulativeDistribution(GetCount(playerPowerups, "Horseshoe"), 0.08f, 0.9f);
 		return 0.1f + num;
 	}
 
 	public float GetJumpMultiplier(int[] playerPowerups = null)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		float num = CumulativeDistribution(playerPowerups[ItemManager.Instance.stringToPowerupId["Jetpack"]], 0.075f, 2.5f);
+		float num = CumulativeDistribution(GetCount(playerPowerups, "Jetpack"), 0.075f, 2.5f);
 		return 1f + num;
 	}
 
 	public int GetExtraJumps(int[] playerPowerups = null)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		return playerPowerups[ItemManager.Instance.stringToPowerupId["Janniks Frog"]];
+		return GetCount(playerPowerups, "Janniks Frog");
 	}
 
 	public float GetFallWingsMultiplier(int[] playerPowerups = null)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		int num = playerPowerups[ItemManager.Instance.stringToPowerupId["Wings of Glory"]];
+		int num = GetCount(playerPowerups, "Wings of Glory");
 		if (num == 0)
 		{
 			return 1f;
@@ -363,11 +303,7 @@ public class PowerupInventory : MonoBehaviour
 
 	public float GetKnockbackMultiplier(int[] playerPowerups = null)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		if (CumulativeDistribution(playerPowerups[ItemManager.Instance.stringToPowerupId["Bulldozer"]], 0.15f, 1f) > Random.Range(0f, 1f))
+		if (CumulativeDistribution(GetCount(playerPowerups, "Bulldozer"), 0.15f, 1f) > Random.Range(0f, 1f))
 		{
 			return 1f;
 		}
@@ -376,11 +312,7 @@ public class PowerupInventory : MonoBehaviour
 
 	public float GetLifestealMultiplier(int[] playerPowerups = null)
 	{
-		if (playerPowerups == null)
-		{
-			playerPowerups = powerups;
-		}
-		return CumulativeDistribution(playerPowerups[ItemManager.Instance.stringToPowerupId["Crimson Dagger"]], 0.1f, 0.5f);
+		return CumulativeDistribution(GetCount(playerPowerups, "Crimson Dagger"), 0.1f, 0.5f);
 	}
 
 	public float GetDamageMultiplier()
@@ -390,7 +322,7 @@ public class PowerupInventory : MonoBehaviour
 
 	public void StartJuice()
 	{
-		if (powerups[ItemManager.Instance.stringToPowerupId["Juice"]] >= 1)
+		if (GetCount(null, "Juice") >= 1)
 		{
 			juiceSpeed = GetJuiceMultiplier(null);
 			CancelInvoke("StopJuice");
@@ -405,11 +337,11 @@ public class PowerupInventory : MonoBehaviour
 
 	public int GetAmount(string powerup)
 	{
-		return powerups[ItemManager.Instance.stringToPowerupId[powerup]];
+		return GetCount(null, powerup);
 	}
 
 	public int GetMaxDraculaStacks()
 	{
-		return powerups[ItemManager.Instance.stringToPowerupId["Dracula"]] * maxStacksPerDracula;
+		return GetCount(null, "Dracula") * maxStacksPerDracula;
 	}
 }

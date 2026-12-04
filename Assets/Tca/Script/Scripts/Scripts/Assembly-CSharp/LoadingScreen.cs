@@ -52,7 +52,7 @@ public class LoadingScreen : MonoBehaviour
 
 	private void CheckAllPlayersLoading()
 	{
-		if (GameManager.state == GameManager.GameState.Playing)
+		if (GameManager.state == GameManager.GameState.Playing || NetworkController.Instance == null || GameManager.gameSettings == null || GameManager.gameSettings.multiplayer == GameSettings.Multiplayer.Off)
 		{
 			CancelInvoke("CheckAllPlayersLoading");
 			return;
@@ -134,6 +134,10 @@ public class LoadingScreen : MonoBehaviour
 	public void InitLoadingPlayers()
 	{
 		loadingParent.gameObject.SetActive(value: false);
+		if (NetworkController.Instance == null || NetworkController.Instance.playerNames == null)
+		{
+			return;
+		}
 		for (int i = 0; i < NetworkController.Instance.playerNames.Length; i++)
 		{
 			PlayerLoading component = Object.Instantiate(loadingPlayerPrefab, loadingParent).GetComponent<PlayerLoading>();

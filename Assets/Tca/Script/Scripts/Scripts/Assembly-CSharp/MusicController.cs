@@ -46,7 +46,10 @@ public class MusicController : MonoBehaviour
 
     private void Start()
     {
-        targetVolume = CurrentSettings.Instance.music;
+        if (CurrentSettings.Instance != null)
+        {
+            targetVolume = CurrentSettings.Instance.music;
+        }
     }
 
     public void SetVolume(float f)

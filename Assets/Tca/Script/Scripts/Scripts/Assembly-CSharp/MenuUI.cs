@@ -15,11 +15,11 @@ public class MenuUI : MonoBehaviour
 
 	private void Start()
 	{
-		lobbyUi.SetActive(value: false);
+		if (lobbyUi != null) lobbyUi.SetActive(value: false);
 		Cursor.visible = true;
 		Cursor.lockState = CursorLockMode.None;
-		PPController.Instance.Reset();
-		version.text = "Version" + Application.version;
+		if (PPController.Instance != null) PPController.Instance.Reset();
+		if (version != null) version.text = "Version" + Application.version;
 	}
 
 	public void StartLobby()

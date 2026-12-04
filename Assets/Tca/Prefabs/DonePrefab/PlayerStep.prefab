@@ -183,8 +183,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 10
-      minScalar: 1
+      scalar: 0.5
+      minScalar: 0
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -2513,7 +2513,7 @@ ParticleSystemRenderer:
   m_VertexStreams: 00010304
   m_UseCustomTrailVertexStreams: 0
   m_TrailVertexStreams: 00010304
-  m_Mesh: {fileID: 4300000, guid: 2aa805a3d8c2a2043b44d8595738cd0c, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 23ef1e89a09b53142ba14a38853bec2b, type: 2}
   m_Mesh1: {fileID: 0}
   m_Mesh2: {fileID: 0}
   m_Mesh3: {fileID: 0}
@@ -2636,12 +2636,12 @@ MonoBehaviour:
     m_Bits: 8200
   randomSfx: {fileID: 114099118695303065}
   woodSfx:
-  - {fileID: 8300000, guid: 706d72f74fad3e44f99326273ef03b76, type: 3}
-  - {fileID: 8300000, guid: 4f69cab67fb578e4891407b9ae5c58a6, type: 3}
-  - {fileID: 8300000, guid: 464be37f1f8cd4143b4cd38e9eda2d15, type: 3}
-  - {fileID: 8300000, guid: 68f819b382667ac40ba0fab86cf84e63, type: 3}
-  - {fileID: 8300000, guid: c12b9a34d802adc40b6b28e47ba63786, type: 3}
-  - {fileID: 8300000, guid: 271d2ba0cb2dfc14892ec242796d1c62, type: 3}
+  - {fileID: 8300000, guid: ca6a9f4139714ec4c97ee82f433aece4, type: 3}
+  - {fileID: 8300000, guid: 7e26d0af22cffda4aa28a07c7a56c4f2, type: 3}
+  - {fileID: 8300000, guid: 234e9bc756f02934db49a3fc1360b728, type: 3}
+  - {fileID: 8300000, guid: 2bf4d9bc06b97f444bebbe894610d904, type: 3}
+  - {fileID: 8300000, guid: fa55aa41e69bb7648a1cb7f6c45c5bc0, type: 3}
+  - {fileID: 8300000, guid: cf0a70d865990734ea785b7b39a1c8b6, type: 3}
 --- !u!114 &114099118695303065
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2655,8 +2655,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sounds:
-  - {fileID: 8300000, guid: a26e603a832b3c345badb7af1777ab89, type: 3}
-  - {fileID: 8300000, guid: 74f4b5a942caadf46a32e7f2d749ba53, type: 3}
+  - {fileID: 8300000, guid: 4f3f7a497f501e24c8a5442f693c2d24, type: 3}
+  - {fileID: 8300000, guid: 643a973b367bd9144a0a061965ff93a5, type: 3}
   maxPitch: 0.8
   minPitch: 1.1
   playOnAwake: 1

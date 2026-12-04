@@ -79,6 +79,14 @@ public class ResourceGenerator : MonoBehaviour
 
 	private void GenerateForest()
 	{
+		if (mapGenerator == null)
+		{
+			mapGenerator = MapGenerator.Instance;
+		}
+		if (mapGenerator == null || drawChunks == null)
+		{
+			return;
+		}
 		int num = 0;
 		num = ((forceSeedOffset == -1) ? ResourceManager.GetNextGenOffset() : forceSeedOffset);
 		float[,] array = mapGenerator.GeneratePerlinNoiseMap(GameManager.GetSeed());
@@ -130,7 +138,11 @@ public class ResourceGenerator : MonoBehaviour
 						{
 							num8 = drawChunks.nChunks - 1;
 						}
-						resources[num8].Add(SpawnTree(vector));
+						GameObject spawned = SpawnTree(vector);
+						if (spawned != null)
+						{
+							resources[num8].Add(spawned);
+						}
 					}
 				}
 			}
@@ -142,12 +154,21 @@ public class ResourceGenerator : MonoBehaviour
 
 	private GameObject SpawnTree(Vector3 pos)
 	{
+		GameObject prefab = FindObjectToSpawn(resourcePrefabs, totalWeight);
+		if (prefab == null)
+		{
+			return null;
+		}
 		Quaternion rotation = Quaternion.Euler((float)(randomGen.NextDouble() - 0.5) * randomRotation.x * 2f, (float)(randomGen.NextDouble() - 0.5) * randomRotation.y * 2f, (float)(randomGen.NextDouble() - 0.5) * randomRotation.z * 2f);
 		float num = (float)randomGen.NextDouble() * (randomScale.y - randomScale.x);
 		Vector3 vector = Vector3.one * (randomScale.x + num);
-		GameObject obj = Object.Instantiate(FindObjectToSpawn(resourcePrefabs, totalWeight), pos, rotation);
+		GameObject obj = Object.Instantiate(prefab, pos, rotation);
 		obj.transform.localScale = vector;
-		obj.GetComponentInChildren<SharedObject>().SetId(ResourceManager.Instance.GetNextId());
+		SharedObject sharedObj = obj.GetComponentInChildren<SharedObject>();
+		if (sharedObj != null && ResourceManager.Instance != null)
+		{
+			sharedObj.SetId(ResourceManager.Instance.GetNextId());
+		}
 		HitableResource component = obj.GetComponent<HitableResource>();
 		if ((bool)component)
 		{

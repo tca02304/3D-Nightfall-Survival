@@ -79,6 +79,17 @@ public class GameManager : MonoBehaviour
 
     public int currentDay { get; set; }
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        instance = null;
+        connected = false;
+        started = false;
+        players = new Dictionary<int, PlayerManager>();
+        state = GameState.Loading;
+        gameSettings = null;
+    }
+
     private void Awake()
     {
         if (instance == null)
@@ -96,7 +107,7 @@ public class GameManager : MonoBehaviour
 
     private void Start()
     {
-        if (gameSettings == null && NetworkController.Instance == null)
+        if (gameSettings == null)
         {
             StartCoroutine(StartStandaloneOffline());
         }
@@ -236,8 +247,38 @@ public class GameManager : MonoBehaviour
         generateNavmesh.GenerateNavMesh();
         yield return 60;
         LoadingScreen.Instance.SetText("Finished loading", 1f);
-        ClientSend.PlayerFinishedLoading();
-        LoadingScreen.Instance.FinishLoading();
+        bool isConnectedOnline = LocalClient.instance != null && LocalClient.instance.tcp != null && LocalClient.instance.tcp.socket != null && LocalClient.instance.tcp.socket.Connected;
+        if (isConnectedOnline)
+        {
+            ClientSend.PlayerFinishedLoading();
+            LoadingScreen.Instance.FinishLoading();
+        }
+        else
+        {
+            if (LocalClient.instance == null)
+            {
+                LocalClient existingClient = FindAnyObjectByType<LocalClient>();
+                if (existingClient == null)
+                {
+                    new GameObject("LocalClient_Offline").AddComponent<LocalClient>();
+                }
+            }
+            int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+            if (!Server.clients.ContainsKey(localId))
+            {
+                Server.clients.Add(localId, new Client(localId));
+            }
+            if (Server.clients[localId].player == null)
+            {
+                Server.clients[localId].player = new Player(localId, "Player", Color.black);
+            }
+            LocalClient.serverOwner = true;
+            List<Vector3> spawns = FindSurvivalSpawnPositions(1);
+            Vector3 spawnPos = spawns.Count > 0 ? spawns[0] : new Vector3(0f, 50f, 0f);
+            SpawnPlayer(localId, "Player", Color.black, spawnPos, 0f);
+            LoadingScreen.Instance.FinishLoading();
+            StartGame();
+        }
     }
 
     public void UpdateDay(int day)
@@ -458,6 +499,7 @@ public class GameManager : MonoBehaviour
             lobbyCamera.SetActive(value: false);
         }
         state = GameState.Playing;
+        Time.timeScale = 1f;
         if (LocalClient.serverOwner && GameLoop.Instance != null)
         {
             GameLoop.Instance.StartLoop();

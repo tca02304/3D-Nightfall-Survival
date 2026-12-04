@@ -22,40 +22,94 @@ public class DetectInteractables : MonoBehaviour
 	private void Awake()
 	{
 		Instance = this;
-		interactUi = Object.Instantiate(interactUiPrefab).transform;
-		interactText = interactUi.GetComponentInChildren<TextMeshProUGUI>();
-		interactUi.gameObject.SetActive(value: false);
+		if (interactUiPrefab != null)
+		{
+			interactUi = Object.Instantiate(interactUiPrefab).transform;
+			interactText = interactUi.GetComponentInChildren<TextMeshProUGUI>();
+			interactUi.gameObject.SetActive(value: false);
+		}
 	}
 
 	private void Start()
 	{
-		playerCam = PlayerMovement.Instance.playerCam;
+		if (PlayerMovement.Instance != null)
+		{
+			playerCam = PlayerMovement.Instance.playerCam;
+		}
 	}
 
 	private void Update()
 	{
-		if (Physics.SphereCast(playerCam.position, 1.5f, playerCam.forward, out var hitInfo, 4f, whatIsInteractable))
+		if (playerCam == null)
 		{
-			if (currentCollider == hitInfo.collider)
+			if (PlayerMovement.Instance == null)
 			{
-				interactText.text = currentInteractable.GetName() ?? "";
+				return;
+			}
+			playerCam = PlayerMovement.Instance.playerCam;
+			if (playerCam == null)
+			{
+				return;
+			}
+		}
+		RaycastHit[] hits = Physics.SphereCastAll(playerCam.position, 1.5f, playerCam.forward, 4f, ~LayerMask.GetMask("Player", "ViewModel"));
+		System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+		Collider bestCollider = null;
+		Interactable bestInteractable = null;
+		for (int i = 0; i < hits.Length; i++)
+		{
+			Collider col = hits[i].collider;
+			Interactable interactable = col.GetComponent<Interactable>() ?? col.GetComponentInParent<Interactable>();
+			if (interactable == null)
+			{
+				continue;
+			}
+			if (col.isTrigger)
+			{
+				bestCollider = col;
+				bestInteractable = interactable;
+				break;
+			}
+			if (bestCollider == null)
+			{
+				bestCollider = col;
+				bestInteractable = interactable;
+			}
+		}
+
+		if (bestCollider != null && bestInteractable != null)
+		{
+			if (currentCollider == bestCollider)
+			{
+				if (interactText != null && currentInteractable != null)
+				{
+					interactText.text = currentInteractable.GetName() ?? "";
+				}
 			}
 			else
 			{
-				if (!hitInfo.collider.isTrigger)
+				currentInteractable = bestInteractable;
+				currentCollider = bestCollider;
+				if (interactUi != null)
 				{
-					return;
-				}
-				currentInteractable = hitInfo.collider.gameObject.GetComponent<Interactable>();
-				if (currentInteractable != null)
-				{
-					if (currentInteractable != null)
-					{
-						currentCollider = hitInfo.collider;
-					}
 					interactUi.gameObject.SetActive(value: true);
+					Bounds b = bestCollider.bounds;
+					Vector3 topPos = b.center + Vector3.up * (b.extents.y + 0.35f);
+					if (topPos.y > playerCam.position.y + 1.4f)
+					{
+						topPos.y = playerCam.position.y + 1.0f;
+						Vector3 toCam = (playerCam.position - b.center);
+						toCam.y = 0f;
+						if (toCam.sqrMagnitude > 0.001f)
+						{
+							topPos += toCam.normalized * (Mathf.Max(b.extents.x, b.extents.z) + 0.4f);
+						}
+					}
+					interactUi.transform.position = topPos;
+				}
+				if (interactText != null)
+				{
 					interactText.text = currentInteractable.GetName() ?? "";
-					interactUi.transform.position = hitInfo.collider.gameObject.transform.position + Vector3.up * hitInfo.collider.bounds.extents.y;
 					interactText.CrossFadeAlpha(1f, 0.25f, ignoreTimeScale: false);
 				}
 			}
@@ -64,7 +118,10 @@ public class DetectInteractables : MonoBehaviour
 		{
 			currentCollider = null;
 			currentInteractable = null;
-			interactText.CrossFadeAlpha(0f, 0.15f, ignoreTimeScale: false);
+			if (interactText != null)
+			{
+				interactText.CrossFadeAlpha(0f, 0.15f, ignoreTimeScale: false);
+			}
 		}
 	}
 }

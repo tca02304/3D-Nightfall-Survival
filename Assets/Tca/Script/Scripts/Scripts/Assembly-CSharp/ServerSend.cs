@@ -107,6 +107,10 @@ public class ServerSend
 
     public static void StartGame(int playerLobbyId, GameSettings settings)
     {
+        if (settings == null)
+        {
+            return;
+        }
         using (Packet packet = new Packet(13))
         {
             packet.Write(playerLobbyId);

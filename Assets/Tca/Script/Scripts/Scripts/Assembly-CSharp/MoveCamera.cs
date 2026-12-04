@@ -70,9 +70,16 @@ public class MoveCamera : MonoBehaviour
 	private void Start()
 	{
 		Instance = this;
-		cam = base.transform.GetChild(0).GetComponent<Camera>();
-		rb = PlayerMovement.Instance.GetRb();
-		UpdateFov(CurrentSettings.Instance.fov);
+		if (base.transform.childCount > 0)
+		{
+			cam = base.transform.GetChild(0).GetComponent<Camera>();
+		}
+		if (PlayerMovement.Instance != null)
+		{
+			rb = PlayerMovement.Instance.GetRb();
+		}
+		int defaultFov = CurrentSettings.Instance != null ? CurrentSettings.Instance.fov : 85;
+		UpdateFov(defaultFov);
 	}
 
 	private void LateUpdate()
@@ -115,11 +122,14 @@ public class MoveCamera : MonoBehaviour
 
 	private void StartSpectating()
 	{
-		if (GameManager.state != GameManager.GameState.GameOver && PlayerStatus.Instance.IsPlayerDead())
+		if (GameManager.state != GameManager.GameState.GameOver && PlayerStatus.Instance != null && PlayerStatus.Instance.IsPlayerDead())
 		{
 			target = null;
 			state = CameraState.Spectate;
-			PPController.Instance.Reset();
+			if (PPController.Instance != null)
+			{
+				PPController.Instance.Reset();
+			}
 		}
 	}
 

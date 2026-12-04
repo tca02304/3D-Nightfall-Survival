@@ -217,7 +217,10 @@ public class PlayerMovement : MonoBehaviour
 			distance += num2 * Time.deltaTime * 50f;
 			if (distance > 300f / num)
 			{
-				UnityEngine.Object.Instantiate(footstepFx, base.transform.position, Quaternion.identity);
+				if (footstepFx != null)
+				{
+					UnityEngine.Object.Instantiate(footstepFx, base.transform.position, Quaternion.identity);
+				}
 				distance = 0f;
 			}
 		}
@@ -232,7 +235,7 @@ public class PlayerMovement : MonoBehaviour
 		}
 		rb.AddForce(Vector3.up * rb.mass * (0f - Physics.gravity.y) * num);
 		float num2 = 1f;
-		if (PlayerStatus.Instance.stamina <= 0f)
+		if (PlayerStatus.Instance != null && PlayerStatus.Instance.stamina <= 0f)
 		{
 			num2 = 0.5f;
 		}
@@ -242,6 +245,10 @@ public class PlayerMovement : MonoBehaviour
 
 	public bool IsUnderWater()
 	{
+		if (World.Instance == null || World.Instance.water == null)
+		{
+			return false;
+		}
 		float num = World.Instance.water.position.y;
 		return base.transform.position.y < num;
 	}
@@ -293,7 +300,7 @@ public class PlayerMovement : MonoBehaviour
 		}
 		float num3 = x;
 		float num4 = y;
-		float num5 = maxSpeed * PowerupInventory.Instance.GetSpeedMultiplier(null);
+		float num5 = maxSpeed * (PowerupInventory.Instance != null ? PowerupInventory.Instance.GetSpeedMultiplier(null) : 1f);
 		if (x > 0f && num > num5)
 		{
 			num3 = 0f;
@@ -402,7 +409,7 @@ public class PlayerMovement : MonoBehaviour
 		{
 			if (grounded)
 			{
-				jumps = PowerupInventory.Instance.GetExtraJumps();
+				jumps = PowerupInventory.Instance != null ? PowerupInventory.Instance.GetExtraJumps() : 0;
 			}
 			rb.isKinematic = false;
 			if (!grounded)
@@ -413,7 +420,7 @@ public class PlayerMovement : MonoBehaviour
 			CancelInvoke("JumpCooldown");
 			Invoke("JumpCooldown", 0.25f);
 			resetJumpCounter = 0;
-			float num = jumpForce * PowerupInventory.Instance.GetJumpMultiplier();
+			float num = jumpForce * (PowerupInventory.Instance != null ? PowerupInventory.Instance.GetJumpMultiplier() : 1f);
 			rb.AddForce(Vector3.up * num * 1.5f, ForceMode.Impulse);
 			rb.AddForce(normalVector * num * 0.5f, ForceMode.Impulse);
 			Vector3 velocity = rb.linearVelocity;
@@ -425,11 +432,17 @@ public class PlayerMovement : MonoBehaviour
 			{
 				rb.linearVelocity = new Vector3(velocity.x, 0f, velocity.z);
 			}
-			ParticleSystem.VelocityOverLifetimeModule velocityOverLifetime = UnityEngine.Object.Instantiate(playerJumpSmokeFx, base.transform.position, Quaternion.LookRotation(Vector3.up)).GetComponent<ParticleSystem>().velocityOverLifetime;
-			velocityOverLifetime.x = rb.linearVelocity.x * 2f;
-			velocityOverLifetime.z = rb.linearVelocity.z * 2f;
+			if (playerJumpSmokeFx != null)
+			{
+				ParticleSystem.VelocityOverLifetimeModule velocityOverLifetime = UnityEngine.Object.Instantiate(playerJumpSmokeFx, base.transform.position, Quaternion.LookRotation(Vector3.up)).GetComponent<ParticleSystem>().velocityOverLifetime;
+				velocityOverLifetime.x = rb.linearVelocity.x * 2f;
+				velocityOverLifetime.z = rb.linearVelocity.z * 2f;
+			}
 			playerStatus.Jump();
-			AchievementManager.Instance.Jump();
+			if (AchievementManager.Instance != null)
+			{
+				AchievementManager.Instance.Jump();
+			}
 		}
 	}
 
@@ -473,10 +486,11 @@ public class PlayerMovement : MonoBehaviour
 		{
 			rb.AddForce(moveSpeed * orientation.transform.forward * 0.02f * (0f - mag.y) * counterMovement * 2f);
 		}
-		if (Mathf.Sqrt(Mathf.Pow(rb.linearVelocity.x, 2f) + Mathf.Pow(rb.linearVelocity.z, 2f)) > maxSpeed * PowerupInventory.Instance.GetSpeedMultiplier(null))
+		float speedMult = PowerupInventory.Instance != null ? PowerupInventory.Instance.GetSpeedMultiplier(null) : 1f;
+		if (Mathf.Sqrt(Mathf.Pow(rb.linearVelocity.x, 2f) + Mathf.Pow(rb.linearVelocity.z, 2f)) > maxSpeed * speedMult)
 		{
 			float num = rb.linearVelocity.y;
-			Vector3 vector = rb.linearVelocity.normalized * maxSpeed * PowerupInventory.Instance.GetSpeedMultiplier(null);
+			Vector3 vector = rb.linearVelocity.normalized * maxSpeed * speedMult;
 			rb.linearVelocity = new Vector3(vector.x, num, vector.z);
 		}
 		if (Math.Abs(x) < 0.05f)
@@ -565,10 +579,13 @@ public class PlayerMovement : MonoBehaviour
 		if ((int)whatIsGround == ((int)whatIsGround | (1 << layer)) && IsFloor(normal) && fallSpeed < -12f)
 		{
 			MoveCamera.Instance.BobOnce(new Vector3(0f, fallSpeed, 0f));
-			Vector3 point = other.contacts[0].point;
-			ParticleSystem.VelocityOverLifetimeModule velocityOverLifetime = UnityEngine.Object.Instantiate(playerSmokeFx, point, Quaternion.LookRotation(base.transform.position - point)).GetComponent<ParticleSystem>().velocityOverLifetime;
-			velocityOverLifetime.x = rb.linearVelocity.x * 2f;
-			velocityOverLifetime.z = rb.linearVelocity.z * 2f;
+			if (playerSmokeFx != null)
+			{
+				Vector3 point = other.contacts[0].point;
+				ParticleSystem.VelocityOverLifetimeModule velocityOverLifetime = UnityEngine.Object.Instantiate(playerSmokeFx, point, Quaternion.LookRotation(base.transform.position - point)).GetComponent<ParticleSystem>().velocityOverLifetime;
+				velocityOverLifetime.x = rb.linearVelocity.x * 2f;
+				velocityOverLifetime.z = rb.linearVelocity.z * 2f;
+			}
 		}
 	}
 

@@ -62,47 +62,53 @@ public class OtherInput : MonoBehaviour
 
 	public void Unpause()
 	{
-		if (GameManager.gameSettings.multiplayer == GameSettings.Multiplayer.Off)
+		if (GameManager.gameSettings == null || GameManager.gameSettings.multiplayer == GameSettings.Multiplayer.Off)
 		{
 			Time.timeScale = 1f;
 		}
 		Cursor.visible = false;
 		Cursor.lockState = CursorLockMode.Locked;
 		paused = false;
-		pauseUi.SetActive(value: false);
+		if (pauseUi != null)
+		{
+			pauseUi.SetActive(value: false);
+		}
 	}
 
 	public void Pause()
 	{
-		if (GameManager.gameSettings.multiplayer == GameSettings.Multiplayer.Off)
+		if (GameManager.gameSettings == null || GameManager.gameSettings.multiplayer == GameSettings.Multiplayer.Off)
 		{
 			Time.timeScale = 0f;
 		}
 		Cursor.visible = true;
 		Cursor.lockState = CursorLockMode.None;
 		paused = true;
-		pauseUi.SetActive(value: true);
+		if (pauseUi != null)
+		{
+			pauseUi.SetActive(value: true);
+		}
 	}
 
 	public bool OtherUiActive()
 	{
-		if (pauseUi.activeInHierarchy || settingsUi.activeInHierarchy)
+		if ((pauseUi != null && pauseUi.activeInHierarchy) || (settingsUi != null && settingsUi.activeInHierarchy))
 		{
 			return true;
 		}
-		if (ChatBox.Instance.typing)
+		if (ChatBox.Instance != null && ChatBox.Instance.typing)
 		{
 			return true;
 		}
-		if (Map.Instance.active)
+		if (Map.Instance != null && Map.Instance.active)
 		{
 			return true;
 		}
-		if (RespawnTotemUI.Instance.root.activeInHierarchy || TraderUI.Instance.root.activeInHierarchy)
+		if ((RespawnTotemUI.Instance != null && RespawnTotemUI.Instance.root != null && RespawnTotemUI.Instance.root.activeInHierarchy) || (TraderUI.Instance != null && TraderUI.Instance.root != null && TraderUI.Instance.root.activeInHierarchy))
 		{
 			return true;
 		}
-		if (InventoryUI.Instance.gameObject.activeInHierarchy && craftingState != CraftingState.Inventory)
+		if (InventoryUI.Instance != null && InventoryUI.Instance.gameObject.activeInHierarchy && craftingState != CraftingState.Inventory)
 		{
 			return true;
 		}
@@ -115,14 +121,17 @@ public class OtherInput : MonoBehaviour
 		{
 			return;
 		}
-		if (pauseUi.activeInHierarchy || settingsUi.activeInHierarchy)
+		if ((pauseUi != null && pauseUi.activeInHierarchy) || (settingsUi != null && settingsUi.activeInHierarchy))
 		{
 			if (Input.GetKeyDown(KeyCode.Escape))
 			{
-				if (settingsUi.activeInHierarchy)
+				if (settingsUi != null && settingsUi.activeInHierarchy)
 				{
 					settingsUi.SetActive(value: false);
-					pauseUi.SetActive(value: true);
+					if (pauseUi != null)
+					{
+						pauseUi.SetActive(value: true);
+					}
 				}
 				else
 				{
@@ -132,28 +141,28 @@ public class OtherInput : MonoBehaviour
 		}
 		else
 		{
-			if (RespawnTotemUI.Instance.root.activeInHierarchy || TraderUI.Instance.root.activeInHierarchy || ChatBox.Instance.typing)
+			if ((RespawnTotemUI.Instance != null && RespawnTotemUI.Instance.root != null && RespawnTotemUI.Instance.root.activeInHierarchy) || (TraderUI.Instance != null && TraderUI.Instance.root != null && TraderUI.Instance.root.activeInHierarchy) || (ChatBox.Instance != null && ChatBox.Instance.typing))
 			{
 				return;
 			}
-			if (Input.GetKeyDown(InputManager.map))
+			if (Input.GetKeyDown(InputManager.map) && Map.Instance != null)
 			{
 				Map.Instance.ToggleMap();
 			}
-			if (Map.Instance.active)
+			if (Map.Instance != null && Map.Instance.active)
 			{
 				return;
 			}
-			if (Input.GetKeyDown(InputManager.inventory) && !PlayerStatus.Instance.IsPlayerDead())
+			if (Input.GetKeyDown(InputManager.inventory) && (PlayerStatus.Instance == null || !PlayerStatus.Instance.IsPlayerDead()))
 			{
 				ToggleInventory(CraftingState.Inventory);
 			}
-			if (Input.GetButton("Cancel") && InventoryUI.Instance.gameObject.activeInHierarchy)
+			if (Input.GetButton("Cancel") && InventoryUI.Instance != null && InventoryUI.Instance.gameObject.activeInHierarchy)
 			{
 				ToggleInventory(CraftingState.Inventory);
 				return;
 			}
-			if (Input.GetKeyDown(InputManager.interact))
+			if (Input.GetKeyDown(InputManager.interact) && DetectInteractables.Instance != null)
 			{
 				DetectInteractables.Instance.currentInteractable?.Interact();
 			}
@@ -166,32 +175,42 @@ public class OtherInput : MonoBehaviour
 
 	public void ToggleInventory(CraftingState state)
 	{
+		if (InventoryUI.Instance == null)
+		{
+			return;
+		}
 		craftingState = state;
 		InventoryUI.Instance.ToggleInventory();
 		lockCamera = InventoryUI.Instance.gameObject.activeInHierarchy;
 		if (InventoryUI.Instance.gameObject.activeInHierarchy)
 		{
-			UiSfx.PlayInventory(open: true);
+			if (UiSfx != null) UiSfx.PlayInventory(open: true);
 			Cursor.visible = true;
 			Cursor.lockState = CursorLockMode.None;
-			crosshair.SetActive(value: false);
-			hotbar.SetActive(value: false);
+			if (crosshair != null) crosshair.SetActive(value: false);
+			if (hotbar != null) hotbar.SetActive(value: false);
 			FindCurrentCraftingState();
 			InventoryUI.Instance.CraftingUi = _currentCraftingUiMenu;
-			_currentCraftingUiMenu.gameObject.SetActive(value: true);
-			_currentCraftingUiMenu.UpdateCraftables();
+			if (_currentCraftingUiMenu != null)
+			{
+				_currentCraftingUiMenu.gameObject.SetActive(value: true);
+				_currentCraftingUiMenu.UpdateCraftables();
+			}
 			CheckStationUnlock();
 			CenterInventory();
 		}
 		else
 		{
-			UiSfx.PlayInventory(open: false);
+			if (UiSfx != null) UiSfx.PlayInventory(open: false);
 			Cursor.visible = false;
 			Cursor.lockState = CursorLockMode.Locked;
-			crosshair.SetActive(value: true);
-			hotbar.SetActive(value: true);
+			if (crosshair != null) crosshair.SetActive(value: true);
+			if (hotbar != null) hotbar.SetActive(value: true);
 			InventoryUI.Instance.CraftingUi = null;
-			_currentCraftingUiMenu.gameObject.SetActive(value: false);
+			if (_currentCraftingUiMenu != null)
+			{
+				_currentCraftingUiMenu.gameObject.SetActive(value: false);
+			}
 			_currentCraftingUiMenu = null;
 			if ((bool)currentChest)
 			{
@@ -200,12 +219,16 @@ public class OtherInput : MonoBehaviour
 				state = CraftingState.Inventory;
 				currentChest = null;
 			}
-			ItemInfo.Instance.Fade(0f, 0f);
+			if (ItemInfo.Instance != null)
+			{
+				ItemInfo.Instance.Fade(0f, 0f);
+			}
 		}
 		switch (state)
 		{
 		case CraftingState.Chest:
 		{
+			if (chest == null || currentChest == null) break;
 			bool addMap = false;
 			if ((bool)Boat.Instance && !chestsOpened.ContainsKey(currentChest.id) && Boat.Instance.status == Boat.BoatStatus.Hidden)
 			{
@@ -223,10 +246,16 @@ public class OtherInput : MonoBehaviour
 			break;
 		}
 		case CraftingState.Furnace:
-			((FurnaceUI)furnace).CopyChest(currentChest);
+			if (furnace != null && currentChest != null)
+			{
+				((FurnaceUI)furnace).CopyChest(currentChest);
+			}
 			break;
 		case CraftingState.Cauldron:
-			((CauldronUI)cauldron).CopyChest(currentChest);
+			if (cauldron != null && currentChest != null)
+			{
+				((CauldronUI)cauldron).CopyChest(currentChest);
+			}
 			break;
 		}
 	}
@@ -245,7 +274,7 @@ public class OtherInput : MonoBehaviour
 
 	public bool IsAnyMenuOpen()
 	{
-		if (InventoryUI.Instance.gameObject.activeInHierarchy)
+		if (InventoryUI.Instance != null && InventoryUI.Instance.gameObject.activeInHierarchy)
 		{
 			return true;
 		}
@@ -255,7 +284,7 @@ public class OtherInput : MonoBehaviour
 	private void CheckStationUnlock()
 	{
 		int stationId = GetStationId();
-		if (stationId != -1)
+		if (stationId != -1 && UiEvents.Instance != null)
 		{
 			UiEvents.Instance.StationUnlock(stationId);
 		}
@@ -263,18 +292,22 @@ public class OtherInput : MonoBehaviour
 
 	private int GetStationId()
 	{
+		if (ItemManager.Instance == null)
+		{
+			return -1;
+		}
 		switch (craftingState)
 		{
 		case CraftingState.Workbench:
-			return ItemManager.Instance.GetItemByName("Workbench").id;
+			return ItemManager.Instance.GetItemByName("Workbench")?.id ?? -1;
 		case CraftingState.Furnace:
-			return ItemManager.Instance.GetItemByName("Furnace").id;
+			return ItemManager.Instance.GetItemByName("Furnace")?.id ?? -1;
 		case CraftingState.Anvil:
-			return ItemManager.Instance.GetItemByName("Anvil").id;
+			return ItemManager.Instance.GetItemByName("Anvil")?.id ?? -1;
 		case CraftingState.Fletch:
-			return ItemManager.Instance.GetItemByName("Fletching Table").id;
+			return ItemManager.Instance.GetItemByName("Fletching Table")?.id ?? -1;
 		case CraftingState.Cauldron:
-			return ItemManager.Instance.GetItemByName("Cauldron").id;
+			return ItemManager.Instance.GetItemByName("Cauldron")?.id ?? -1;
 		default:
 			return -1;
 		}

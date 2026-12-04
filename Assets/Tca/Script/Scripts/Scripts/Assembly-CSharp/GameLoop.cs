@@ -59,7 +59,7 @@ public class GameLoop : MonoBehaviour
 
 	private void Update()
 	{
-		if (LocalClient.serverOwner && GameManager.state == GameManager.GameState.Playing && GameManager.gameSettings.gameMode != GameSettings.GameMode.Creative)
+		if (LocalClient.serverOwner && GameManager.state == GameManager.GameState.Playing && GameManager.gameSettings != null && GameManager.gameSettings.gameMode != GameSettings.GameMode.Creative)
 		{
 			DayLoop();
 		}
@@ -86,7 +86,7 @@ public class GameLoop : MonoBehaviour
 
 	private void NewDay(int day)
 	{
-		if (GameManager.instance.GetPlayersAlive() > 0)
+		if (GameManager.instance != null && GameManager.instance.GetPlayersAlive() > 0)
 		{
 			bossNight = false;
 			nightStarted = false;
@@ -98,7 +98,10 @@ public class GameLoop : MonoBehaviour
 			FindMobCap();
 			float num = 1f - PowerupInventory.CumulativeDistribution(currentDay, 0.05f, 0.5f);
 			checkMobUpdateInterval = maxCheckMobUpdateInterval * num;
-			MusicController.Instance.PlaySong(MusicController.SongType.Day);
+			if (MusicController.Instance != null)
+			{
+				MusicController.Instance.PlaySong(MusicController.SongType.Day);
+			}
 		}
 	}
 
@@ -142,7 +145,7 @@ public class GameLoop : MonoBehaviour
 
 	private void StartNight()
 	{
-		if (currentDay != 0 && currentDay % GameManager.gameSettings.BossDay() == 0 && GameManager.gameSettings.gameMode == GameSettings.GameMode.Survival)
+		if (currentDay != 0 && GameManager.gameSettings != null && currentDay % GameManager.gameSettings.BossDay() == 0 && GameManager.gameSettings.gameMode == GameSettings.GameMode.Survival)
 		{
 			MobType mobType = bossRotation[UnityEngine.Random.Range(0, bossRotation.Count)];
 			bossRotation.Remove(mobType);
@@ -156,9 +159,12 @@ public class GameLoop : MonoBehaviour
 				FindMobCap();
 			}
 			StartBoss(mobType);
-			MusicController.Instance.PlaySong(MusicController.SongType.Boss, chanceToSkip: false);
+			if (MusicController.Instance != null)
+			{
+				MusicController.Instance.PlaySong(MusicController.SongType.Boss, chanceToSkip: false);
+			}
 		}
-		else
+		else if (MusicController.Instance != null)
 		{
 			MusicController.Instance.PlaySong(MusicController.SongType.Night);
 		}
@@ -173,12 +179,20 @@ public class GameLoop : MonoBehaviour
 
 	private void CheckMobSpawns()
 	{
-		if (GameManager.gameSettings.gameMode == GameSettings.GameMode.Creative || GameManager.instance.boatLeft)
+		if (GameManager.instance == null || GameManager.gameSettings == null || GameManager.gameSettings.gameMode == GameSettings.GameMode.Creative || GameManager.instance.boatLeft)
 		{
 			return;
 		}
 		float num = (float)GameManager.instance.GetPlayersAlive() / 2f;
+		if (num <= 0f)
+		{
+			num = 0.5f;
+		}
 		Invoke("CheckMobSpawns", UnityEngine.Random.Range(checkMobUpdateInterval.x / num, checkMobUpdateInterval.y / num));
+		if (MobManager.Instance == null)
+		{
+			return;
+		}
 		activeMobs = MobManager.Instance.GetActiveEnemies();
 		if (GameManager.state != GameManager.GameState.Playing || DayCycle.time < 0.5f || activeMobs > maxMobCap || activeMobs > currentMobCap)
 		{

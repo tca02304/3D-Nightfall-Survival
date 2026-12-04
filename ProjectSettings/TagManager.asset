@@ -17,6 +17,8 @@ TagManager:
   - Terrain
   - Local
   - Online
+  - DontCount
+  - Item
   layers:
   - Default
   - TransparentFX
@@ -37,8 +39,8 @@ TagManager:
   - Interact
   - GroundAndObjectOnly
   - Projectile
-  - 
-  - 
+  - Pickup
+  - PlayerOnly
   - 
   - 
   - 

@@ -18,17 +18,20 @@ public class TopNavigate : MonoBehaviour
 
 	public void Select(int selected)
 	{
+		if (settingMenus == null)
+		{
+			return;
+		}
 		for (int i = 0; i < settingMenus.Length; i++)
 		{
-			if (i == selected)
+			bool isSelected = i == selected;
+			if (settingMenus[i] != null)
 			{
-				settingMenus[i].SetActive(value: true);
-				texts[i].color = selectedColor;
+				settingMenus[i].SetActive(value: isSelected);
 			}
-			else
+			if (texts != null && i < texts.Length && texts[i] != null)
 			{
-				settingMenus[i].SetActive(value: false);
-				texts[i].color = idleColor;
+				texts[i].color = isSelected ? selectedColor : idleColor;
 			}
 		}
 	}

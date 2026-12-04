@@ -6,7 +6,7 @@ public class AudioFreqController : MonoBehaviour
 
 	private void Update()
 	{
-		if ((bool)PlayerStatus.Instance)
+		if ((bool)PlayerStatus.Instance && filter != null)
 		{
 			float num = 0f;
 			if (PlayerStatus.Instance.hp <= 0f)
@@ -18,10 +18,10 @@ public class AudioFreqController : MonoBehaviour
 				float num2 = 0.75f;
 				int num3 = PlayerStatus.Instance.HpAndShield();
 				int num4 = PlayerStatus.Instance.MaxHpAndShield();
-				num = (float)num3 / (float)num4;
+				num = num4 > 0 ? (float)num3 / (float)num4 : 1f;
 				num = ((!(num > num2)) ? ((float)num3 / ((float)num4 * num2)) : 1f);
 			}
-			if (PlayerMovement.Instance.IsUnderWater())
+			if (PlayerMovement.Instance != null && PlayerMovement.Instance.IsUnderWater())
 			{
 				num = 0.05f;
 			}

@@ -127,8 +127,15 @@ public class PlayerStatus : MonoBehaviour
 		stamina = maxStamina;
 		hunger = maxHunger;
 		dead = false;
-		GameManager.players[LocalClient.instance.myId].dead = false;
-		MoveCamera.Instance.PlayerRespawn(PlayerMovement.Instance.transform.position);
+		int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+		if (GameManager.players.ContainsKey(localId))
+		{
+			GameManager.players[localId].dead = false;
+		}
+		if (MoveCamera.Instance != null && PlayerMovement.Instance != null)
+		{
+			MoveCamera.Instance.PlayerRespawn(PlayerMovement.Instance.transform.position);
+		}
 		invincible = true;
 		CancelInvoke("StopInvincible");
 		Invoke("StopInvincible", 3f);
@@ -141,8 +148,11 @@ public class PlayerStatus : MonoBehaviour
 
 	public void UpdateStats()
 	{
-		maxHp = 100 + PowerupInventory.Instance.GetHpMultiplier(null) + draculaStacks;
-		maxShield = PowerupInventory.Instance.GetShield(null);
+		if (PowerupInventory.Instance != null)
+		{
+			maxHp = 100 + PowerupInventory.Instance.GetHpMultiplier(null) + draculaStacks;
+			maxShield = PowerupInventory.Instance.GetShield(null);
+		}
 	}
 
 	public void Damage(int newHp, int damageType = 0, bool ignoreProtection = false)
@@ -195,14 +205,14 @@ public class PlayerStatus : MonoBehaviour
 		{
 			Invoke("RegenShield", regenShieldDelay);
 		}
-		float shakeRatio = (float)damageTaken / (float)MaxHpAndShield();
-		CameraShaker.Instance.DamageShake(shakeRatio);
-		DamageVignette.Instance.VignetteHit();
+		float shakeRatio = MaxHpAndShield() > 0 ? (float)damageTaken / (float)MaxHpAndShield() : 0f;
+		if (CameraShaker.Instance != null) CameraShaker.Instance.DamageShake(shakeRatio);
+		if (DamageVignette.Instance != null) DamageVignette.Instance.VignetteHit();
 	}
 
 	private int OneShotProtection(int damageDone)
 	{
-		if (GameManager.gameSettings.difficulty == GameSettings.Difficulty.Gamer)
+		if (GameManager.gameSettings != null && GameManager.gameSettings.difficulty == GameSettings.Difficulty.Gamer)
 		{
 			return damageDone;
 		}
@@ -241,24 +251,40 @@ public class PlayerStatus : MonoBehaviour
 		shield = 0f;
 		PlayerMovement.Instance.gameObject.SetActive(value: false);
 		dead = true;
-		GameManager.players[LocalClient.instance.myId].dead = true;
-		InventoryCell[] allCells = InventoryUI.Instance.allCells;
-		foreach (InventoryCell inventoryCell in allCells)
+		int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+		if (GameManager.players.ContainsKey(localId))
 		{
-			if (!(inventoryCell.currentItem == null))
+			GameManager.players[localId].dead = true;
+		}
+		if (InventoryUI.Instance != null && InventoryUI.Instance.allCells != null)
+		{
+			InventoryCell[] allCells = InventoryUI.Instance.allCells;
+			foreach (InventoryCell inventoryCell in allCells)
 			{
-				InventoryUI.Instance.DropItemIntoWorld(inventoryCell.currentItem);
-				inventoryCell.currentItem = null;
-				inventoryCell.UpdateCell();
+				if (inventoryCell != null && !(inventoryCell.currentItem == null))
+				{
+					InventoryUI.Instance.DropItemIntoWorld(inventoryCell.currentItem);
+					inventoryCell.currentItem = null;
+					inventoryCell.UpdateCell();
+				}
 			}
 		}
-		Hotbar.Instance.UpdateHotbar();
+		if (Hotbar.Instance != null) Hotbar.Instance.UpdateHotbar();
 		ClientSend.PlayerDied(damageFromPlayer);
-		PlayerRagdoll component = Object.Instantiate(playerRagdoll, PlayerMovement.Instance.transform.position, PlayerMovement.Instance.orientation.rotation).GetComponent<PlayerRagdoll>();
-		MoveCamera.Instance.PlayerDied(component.transform.GetChild(0).GetChild(0).GetChild(0));
-		component.SetRagdoll(LocalClient.instance.myId, -component.transform.forward);
-		GameManager.players[LocalClient.instance.myId].dead = true;
-		if (InventoryUI.Instance.gameObject.activeInHierarchy)
+		if (playerRagdoll != null && PlayerMovement.Instance != null)
+		{
+			PlayerRagdoll component = Object.Instantiate(playerRagdoll, PlayerMovement.Instance.transform.position, PlayerMovement.Instance.orientation.rotation).GetComponent<PlayerRagdoll>();
+			if (MoveCamera.Instance != null)
+			{
+				MoveCamera.Instance.PlayerDied(component.transform.GetChild(0).GetChild(0).GetChild(0));
+			}
+			component.SetRagdoll(localId, -component.transform.forward);
+		}
+		if (GameManager.players.ContainsKey(localId))
+		{
+			GameManager.players[localId].dead = true;
+		}
+		if (InventoryUI.Instance != null && InventoryUI.Instance.gameObject.activeInHierarchy && OtherInput.Instance != null)
 		{
 			OtherInput.Instance.ToggleInventory(OtherInput.CraftingState.Inventory);
 		}
@@ -266,7 +292,10 @@ public class PlayerStatus : MonoBehaviour
 		{
 			UpdateArmor(j, -1);
 		}
-		AchievementManager.Instance.AddDeath((DamageType)damageType);
+		if (AchievementManager.Instance != null)
+		{
+			AchievementManager.Instance.AddDeath((DamageType)damageType);
+		}
 	}
 
 	public bool IsPlayerDead()
@@ -320,28 +349,31 @@ public class PlayerStatus : MonoBehaviour
 
 	private void SlowUpdate()
 	{
-		if (player.playerCam.position.y < World.Instance.water.position.y)
+		if (World.Instance != null && World.Instance.water != null && player != null && player.playerCam != null && player.playerCam.position.y < World.Instance.water.position.y)
 		{
-			if (!underwaterAudio.enabled)
+			if (underwaterAudio != null && !underwaterAudio.enabled)
 			{
 				underwaterAudio.enabled = true;
 				underwaterAudio.Play();
 			}
 		}
-		else if (underwaterAudio.enabled)
+		else if (underwaterAudio != null && underwaterAudio.enabled)
 		{
 			underwaterAudio.enabled = false;
 		}
 		if (stamina <= 0f && underwater && hp > 0f)
 		{
 			DealDamage(5, 2);
-			Object.Instantiate(drownParticles, base.transform.position, Quaternion.LookRotation(player.playerCam.transform.forward));
+			if (drownParticles != null && player != null && player.playerCam != null)
+			{
+				Object.Instantiate(drownParticles, base.transform.position, Quaternion.LookRotation(player.playerCam.transform.forward));
+			}
 		}
 	}
 
 	private void OutOfMap()
 	{
-		if (!dead && (bool)PlayerMovement.Instance && PlayerMovement.Instance.transform.position.y < -200f)
+		if (!dead && (bool)PlayerMovement.Instance && PlayerMovement.Instance.transform.position.y < -200f && GameManager.instance != null)
 		{
 			Damage(1);
 			if (Physics.Raycast(Vector3.up * 500f, Vector3.down, out var hitInfo, 1000f, GameManager.instance.whatIsGround))
@@ -368,7 +400,7 @@ public class PlayerStatus : MonoBehaviour
 	{
 		if (!(hunger <= 0f) && !(hp <= 0f))
 		{
-			float num = 1f * PowerupInventory.Instance.GetHungerMultiplier(null);
+			float num = 1f * (PowerupInventory.Instance != null ? PowerupInventory.Instance.GetHungerMultiplier(null) : 1f);
 			if (healing)
 			{
 				num *= healingDrainMultiplier;
@@ -389,20 +421,25 @@ public class PlayerStatus : MonoBehaviour
 	{
 		if (!(hp <= 0f) && !(hp >= (float)maxHp) && !(hunger <= 0f))
 		{
-			float num = healingRate * Time.deltaTime * PowerupInventory.Instance.GetHealingMultiplier(null);
+			float num = healingRate * Time.deltaTime * (PowerupInventory.Instance != null ? PowerupInventory.Instance.GetHealingMultiplier(null) : 1f);
 			hp += num;
 		}
 	}
 
 	private void Stamina()
 	{
+		if (player == null)
+		{
+			return;
+		}
 		running = player.GetVelocity().magnitude > 5f && player.sprinting;
 		underwater = player.IsUnderWater();
 		if (running || underwater)
 		{
 			if (!(stamina <= 0f))
 			{
-				stamina -= staminaDrainRate * Time.deltaTime / PowerupInventory.Instance.GetStaminaMultiplier(null);
+				float staminaMult = PowerupInventory.Instance != null ? PowerupInventory.Instance.GetStaminaMultiplier(null) : 1f;
+				stamina -= staminaDrainRate * Time.deltaTime / staminaMult;
 			}
 		}
 		else if (stamina < 100f && player.grounded && hunger > 0f)
@@ -442,7 +479,10 @@ public class PlayerStatus : MonoBehaviour
 		{
 			hunger = maxHunger;
 		}
-		AchievementManager.Instance.EatFood(item);
+		if (AchievementManager.Instance != null)
+		{
+			AchievementManager.Instance.EatFood(item);
+		}
 	}
 
 	private void RegenShield()
@@ -484,17 +524,25 @@ public class PlayerStatus : MonoBehaviour
 
 	public void Jump()
 	{
-		stamina -= jumpDrain / PowerupInventory.Instance.GetStaminaMultiplier(null);
+		float staminaMult = PowerupInventory.Instance != null ? PowerupInventory.Instance.GetStaminaMultiplier(null) : 1f;
+		stamina -= jumpDrain / staminaMult;
 	}
 
 	public void AddKill(int killType, Mob mob)
 	{
 		Dracula();
-		AchievementManager.Instance.AddKill((WeaponHitType)killType, mob);
+		if (AchievementManager.Instance != null)
+		{
+			AchievementManager.Instance.AddKill((WeaponHitType)killType, mob);
+		}
 	}
 
 	public void Dracula()
 	{
+		if (PowerupInventory.Instance == null)
+		{
+			return;
+		}
 		int hpIncreasePerKill = PowerupInventory.Instance.GetHpIncreasePerKill(null);
 		draculaStacks += hpIncreasePerKill;
 		int maxDraculaStacks = PowerupInventory.Instance.GetMaxDraculaStacks();

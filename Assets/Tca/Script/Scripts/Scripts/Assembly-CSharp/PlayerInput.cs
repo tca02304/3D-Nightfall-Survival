@@ -46,13 +46,16 @@ public class PlayerInput : MonoBehaviour
 	{
 		Instance = this;
 		playerMovement = (PlayerMovement)GetComponent("PlayerMovement");
-		playerCam = playerMovement.playerCam;
-		orientation = playerMovement.orientation;
+		if (playerMovement != null)
+		{
+			playerCam = playerMovement.playerCam;
+			orientation = playerMovement.orientation;
+		}
 	}
 
 	private void Update()
 	{
-		if (active)
+		if (active && playerMovement != null)
 		{
 			if (GameManager.state == GameManager.GameState.GameOver)
 			{
@@ -66,7 +69,7 @@ public class PlayerInput : MonoBehaviour
 
 	private void FixedUpdate()
 	{
-		if (active)
+		if (active && playerMovement != null)
 		{
 			playerMovement.Movement(x, y);
 		}
@@ -84,7 +87,9 @@ public class PlayerInput : MonoBehaviour
 
 	private void MyInput()
 	{
-		if (OtherInput.Instance.OtherUiActive() && !Map.Instance.active)
+		bool otherUi = OtherInput.Instance != null && OtherInput.Instance.OtherUiActive();
+		bool mapActive = Map.Instance != null && Map.Instance.active;
+		if (otherUi && !mapActive)
 		{
 			StopInput();
 		}
@@ -115,27 +120,27 @@ public class PlayerInput : MonoBehaviour
 			{
 				playerMovement.Jump();
 			}
-			if (Input.GetKey(InputManager.leftClick))
+			if (Input.GetKey(InputManager.leftClick) && UseInventory.Instance != null)
 			{
 				UseInventory.Instance.Use();
 			}
-			if (Input.GetKeyUp(InputManager.leftClick))
+			if (Input.GetKeyUp(InputManager.leftClick) && UseInventory.Instance != null)
 			{
 				UseInventory.Instance.UseButtonUp();
 			}
-			if (Input.GetKeyDown(InputManager.rightClick))
+			if (Input.GetKeyDown(InputManager.rightClick) && BuildManager.Instance != null)
 			{
 				BuildManager.Instance.RequestBuildItem();
 			}
-			if (mouseScroll != 0f)
+			if (mouseScroll != 0f && BuildManager.Instance != null)
 			{
 				BuildManager.Instance.RotateBuild((int)Mathf.Sign(mouseScroll));
 			}
-			if (Input.GetKeyDown(KeyCode.R))
+			if (Input.GetKeyDown(KeyCode.R) && BuildManager.Instance != null)
 			{
 				BuildManager.Instance.RotateBuild(1);
 			}
-			if (Input.GetKey(KeyCode.LeftShift) && Input.GetKey(KeyCode.U) && Input.GetKeyDown(KeyCode.I))
+			if (Input.GetKey(KeyCode.LeftShift) && Input.GetKey(KeyCode.U) && Input.GetKeyDown(KeyCode.I) && UiController.Instance != null)
 			{
 				UiController.Instance.ToggleHud();
 			}
@@ -145,7 +150,7 @@ public class PlayerInput : MonoBehaviour
 
 	private void Look()
 	{
-		if (Cursor.lockState != CursorLockMode.None && !OtherInput.lockCamera)
+		if (Cursor.lockState != CursorLockMode.None && !OtherInput.lockCamera && playerCam != null && orientation != null)
 		{
 			float num = GetMouseX();
 			float num2 = Input.GetAxis("Mouse Y") * sensitivity * 0.02f * sensMultiplier;

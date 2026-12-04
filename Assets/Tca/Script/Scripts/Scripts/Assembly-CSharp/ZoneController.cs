@@ -51,6 +51,10 @@ public class ZoneController : MonoBehaviour
 
     public void NextDay(int day)
     {
+        if (GameManager.gameSettings == null)
+        {
+            return;
+        }
         int gameLength = (int)GameManager.gameSettings.gameLength;
         currentDay = day;
         desiredZoneScale = 1f - (float)currentDay / (float)gameLength;
@@ -60,7 +64,7 @@ public class ZoneController : MonoBehaviour
 
     private void SlowUpdate()
     {
-        if (!PlayerMovement.Instance || PlayerStatus.Instance.IsPlayerDead())
+        if (!PlayerMovement.Instance || PlayerStatus.Instance == null || PlayerStatus.Instance.IsPlayerDead() || GameManager.instance == null)
         {
             return;
         }
@@ -68,22 +72,22 @@ public class ZoneController : MonoBehaviour
         if (Vector3.Distance(Vector3.zero, position) > base.transform.localScale.x)
         {
             PlayerStatus.Instance.DealDamage(baseDamage * GameManager.instance.currentDay + 1);
-            audio.transform.position = position;
-            damageAudio.Play();
+            if (audio != null) audio.transform.position = position;
+            if (damageAudio != null) damageAudio.Play();
             if (!inZone)
             {
-                transition.Play();
+                if (transition != null) transition.Play();
                 inZone = true;
-                PPController.Instance.SetChromaticAberration(1f);
-                ZoneVignette.Instance.SetVignette(on: true);
+                if (PPController.Instance != null) PPController.Instance.SetChromaticAberration(1f);
+                if (ZoneVignette.Instance != null) ZoneVignette.Instance.SetVignette(on: true);
             }
         }
         else if (inZone)
         {
-            transition.Play();
+            if (transition != null) transition.Play();
             inZone = false;
-            ZoneVignette.Instance.SetVignette(on: false);
-            PPController.Instance.SetChromaticAberration(0f);
+            if (ZoneVignette.Instance != null) ZoneVignette.Instance.SetVignette(on: false);
+            if (PPController.Instance != null) PPController.Instance.SetChromaticAberration(0f);
         }
     }
 

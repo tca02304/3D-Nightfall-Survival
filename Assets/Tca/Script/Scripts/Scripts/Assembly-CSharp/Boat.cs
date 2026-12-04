@@ -88,9 +88,15 @@ public class Boat : MonoBehaviour
 		rand = new ConsistentRandom(GameManager.GetSeed());
 		Instance = this;
 		InvokeRepeating("CheckFound", 0.5f, 1f);
-		boatPing = Object.Instantiate(objectivePing, base.transform.position, Quaternion.identity).GetComponent<ObjectivePing>();
-		boatPing.SetText("?");
-		boatPing.gameObject.SetActive(value: false);
+		if (objectivePing != null)
+		{
+			boatPing = Object.Instantiate(objectivePing, base.transform.position, Quaternion.identity).GetComponent<ObjectivePing>();
+			if (boatPing != null)
+			{
+				boatPing.SetText("?");
+				boatPing.gameObject.SetActive(value: false);
+			}
+		}
 		for (int i = 0; i < holes.Length; i++)
 		{
 			if (rand.NextDouble() > 0.5)

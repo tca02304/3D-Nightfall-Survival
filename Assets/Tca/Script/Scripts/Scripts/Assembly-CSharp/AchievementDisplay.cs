@@ -1,3 +1,4 @@
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class AchievementDisplay : MonoBehaviour
@@ -21,7 +22,9 @@ public class AchievementDisplay : MonoBehaviour
     public void StartBattleTotem() { }
     public void ReviveTeammate() { }
     public void MoveDistance(float dist) { }
-    public void NewDay(int day) { }
+    public void NewDay(int day) {
+       
+    }
     public void BeatGame(int difficulty) { }
     public void DamageDone(int dmg) { }
     public void TakeDamage(int dmg) { }

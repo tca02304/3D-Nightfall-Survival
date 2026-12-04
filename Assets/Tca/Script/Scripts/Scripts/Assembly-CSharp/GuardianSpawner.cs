@@ -90,7 +90,7 @@ public class GuardianSpawner : MonoBehaviour
 		}
 		if (structures.Count != 5)
 		{
-			Debug.LogError("Failed to spawn all guardians, whopsie dopsie");
+			Debug.LogWarning("Failed to spawn all guardians, whopsie dopsie");
 		}
 	}
 

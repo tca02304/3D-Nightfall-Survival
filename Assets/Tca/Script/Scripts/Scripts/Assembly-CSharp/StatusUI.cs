@@ -35,7 +35,7 @@ public class StatusUI : MonoBehaviour
 
 	private void Update()
 	{
-		if (playerStatus == null)
+		if (playerStatus == null || PlayerStatus.Instance == null)
 		{
 			if (!(PlayerMovement.Instance == null))
 			{
@@ -44,16 +44,31 @@ public class StatusUI : MonoBehaviour
 			return;
 		}
 		currentHp = Mathf.Lerp(currentHp, PlayerStatus.Instance.hp + PlayerStatus.Instance.shield, Time.deltaTime * 3f);
-		hpText.text = Mathf.Round(currentHp) + " / " + (PlayerStatus.Instance.maxHp + PlayerStatus.Instance.maxShield);
-		float x = Mathf.Lerp(hpBar.localScale.x, playerStatus.GetHpRatio(), Time.deltaTime * speed);
-		hpBar.localScale = new Vector3(x, 1f, 1f);
-		float x2 = Mathf.Lerp(shieldBar.localScale.x, playerStatus.GetShieldRatio(), Time.deltaTime * speed);
-		shieldBar.localScale = new Vector3(x2, 1f, 1f);
-		float x3 = Mathf.Lerp(hungerBar.localScale.x, playerStatus.GetHungerRatio(), Time.deltaTime * speed);
-		hungerBar.localScale = new Vector3(x3, 1f, 1f);
-		float x4 = Mathf.Lerp(staminaBar.localScale.x, playerStatus.GetStaminaRatio(), Time.deltaTime * speed);
-		staminaBar.localScale = new Vector3(x4, 1f, 1f);
-		float x5 = Mathf.Lerp(armorBar.localScale.x, playerStatus.GetArmorRatio(), Time.deltaTime * speed);
-		armorBar.localScale = new Vector3(x5, 1f, 1f);
+		if (hpText != null) hpText.text = Mathf.Round(currentHp) + " / " + (PlayerStatus.Instance.maxHp + PlayerStatus.Instance.maxShield);
+		if (hpBar != null)
+		{
+			float x = Mathf.Lerp(hpBar.localScale.x, playerStatus.GetHpRatio(), Time.deltaTime * speed);
+			hpBar.localScale = new Vector3(x, 1f, 1f);
+		}
+		if (shieldBar != null)
+		{
+			float x2 = Mathf.Lerp(shieldBar.localScale.x, playerStatus.GetShieldRatio(), Time.deltaTime * speed);
+			shieldBar.localScale = new Vector3(x2, 1f, 1f);
+		}
+		if (hungerBar != null)
+		{
+			float x3 = Mathf.Lerp(hungerBar.localScale.x, playerStatus.GetHungerRatio(), Time.deltaTime * speed);
+			hungerBar.localScale = new Vector3(x3, 1f, 1f);
+		}
+		if (staminaBar != null)
+		{
+			float x4 = Mathf.Lerp(staminaBar.localScale.x, playerStatus.GetStaminaRatio(), Time.deltaTime * speed);
+			staminaBar.localScale = new Vector3(x4, 1f, 1f);
+		}
+		if (armorBar != null)
+		{
+			float x5 = Mathf.Lerp(armorBar.localScale.x, playerStatus.GetArmorRatio(), Time.deltaTime * speed);
+			armorBar.localScale = new Vector3(x5, 1f, 1f);
+		}
 	}
 }

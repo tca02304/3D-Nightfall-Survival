@@ -41,21 +41,30 @@ public class ExtraUI : MonoBehaviour
 		playerStatusParent.sizeDelta = sizeDelta;
 		obj.transform.GetComponentInChildren<TextMeshProUGUI>().text = name;
 		float scale = 0.85f;
-		if (pm.id == LocalClient.instance.myId)
+		if (LocalClient.instance != null && pm.id == LocalClient.instance.myId)
 		{
 			scale = 1f;
 		}
-		Map.Instance.AddMarker(pm.transform, Map.MarkerType.Player, null, Color.white, name, scale);
+		if (Map.Instance != null)
+		{
+			Map.Instance.AddMarker(pm.transform, Map.MarkerType.Player, null, Color.white, name, scale);
+		}
 	}
 
 	private void UpdateClock()
 	{
-		clockText.text = TimeToClock();
+		if (clockText != null)
+		{
+			clockText.text = TimeToClock();
+		}
 	}
 
 	private void UpdateMoney()
 	{
-		money.text = string.Concat(InventoryUI.Instance.GetMoney());
+		if (money != null && InventoryUI.Instance != null)
+		{
+			money.text = string.Concat(InventoryUI.Instance.GetMoney());
+		}
 	}
 
 	private void UpdateAllHpBars()
@@ -96,13 +105,20 @@ public class ExtraUI : MonoBehaviour
 		}
 		RawImage rawImage = IdToHpBar[id];
 		float x = 0f;
-		if (id == LocalClient.instance.myId)
+		int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+		if (id == localId)
 		{
-			x = (float)PlayerStatus.Instance.HpAndShield() / (float)PlayerStatus.Instance.MaxHpAndShield();
+			if (PlayerStatus.Instance != null && PlayerStatus.Instance.MaxHpAndShield() > 0)
+			{
+				x = (float)PlayerStatus.Instance.HpAndShield() / (float)PlayerStatus.Instance.MaxHpAndShield();
+			}
 		}
-		else if (GameManager.players[id] != null)
+		else if (GameManager.players.ContainsKey(id) && GameManager.players[id] != null)
 		{
-			x = GameManager.players[id].onlinePlayer.hpRatio;
+			if (GameManager.players[id].onlinePlayer != null)
+			{
+				x = GameManager.players[id].onlinePlayer.hpRatio;
+			}
 			x = Mathf.Clamp(x, 0f, 1f);
 			if (GameManager.players[id].dead || GameManager.players[id].disconnected)
 			{

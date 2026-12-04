@@ -23,7 +23,12 @@ public class PPController : MonoBehaviour
 			return;
 		}
 		Instance = this;
-		profile = GetComponent<PostProcessVolume>().profile;
+		PostProcessVolume volume = GetComponent<PostProcessVolume>();
+		if (volume == null || volume.profile == null)
+		{
+			return;
+		}
+		profile = volume.profile;
 		motionBlur = profile.GetSetting<MotionBlur>();
 		bloom = profile.GetSetting<Bloom>();
 		ao = profile.GetSetting<AmbientOcclusion>();
@@ -32,11 +37,18 @@ public class PPController : MonoBehaviour
 
 	public void SetMotionBlur(bool b)
 	{
-		motionBlur.enabled.value = b;
+		if (motionBlur != null)
+		{
+			motionBlur.enabled.value = b;
+		}
 	}
 
 	public void SetBloom(int i)
 	{
+		if (bloom == null)
+		{
+			return;
+		}
 		switch (i)
 		{
 		case 0:
@@ -55,12 +67,22 @@ public class PPController : MonoBehaviour
 
 	public void SetAO(bool b)
 	{
-		ao.enabled.value = b;
-		chromaticAberration.fastMode.value = !b;
+		if (ao != null)
+		{
+			ao.enabled.value = b;
+		}
+		if (chromaticAberration != null)
+		{
+			chromaticAberration.fastMode.value = !b;
+		}
 	}
 
 	public void SetChromaticAberration(float f)
 	{
+		if (chromaticAberration == null)
+		{
+			return;
+		}
 		if (f <= 0f)
 		{
 			chromaticAberration.enabled.value = false;

@@ -104,27 +104,37 @@ public class CraftingUI : InventoryExtensions
 	{
 		for (int i = 0; i < cells.Count; i++)
 		{
-			if ((bool)cells[i].gameObject)
+			if (cells[i] != null && (bool)cells[i].gameObject)
 			{
 				UnityEngine.Object.Destroy(cells[i].gameObject);
 			}
 		}
 		cells = new List<InventoryCell>();
+		if (tabs == null || tabSelected < 0 || tabSelected >= tabs.Length || tabs[tabSelected] == null || tabs[tabSelected].items == null)
+		{
+			return;
+		}
 		InventoryItem[] items = tabs[tabSelected].items;
 		foreach (InventoryItem inventoryItem in items)
 		{
-			if (UiEvents.Instance.IsSoftUnlocked(inventoryItem.id))
+			if (inventoryItem != null && (UiEvents.Instance == null || UiEvents.Instance.IsSoftUnlocked(inventoryItem.id)))
 			{
 				InventoryCell component = UnityEngine.Object.Instantiate(cellPrefab, cellsParent).GetComponent<InventoryCell>();
 				component.currentItem = ScriptableObject.CreateInstance<InventoryItem>();
 				component.currentItem.Copy(inventoryItem, 1);
 				component.cellType = InventoryCell.CellType.Crafting;
 				InventoryItem.CraftRequirement[] requirements = component.currentItem.requirements;
-				foreach (InventoryItem.CraftRequirement craftRequirement in requirements)
+				if (requirements != null)
 				{
-					GameObject obj = UnityEngine.Object.Instantiate(requirementPrefab);
-					obj.GetComponent<Image>().sprite = craftRequirement.item.sprite;
-					obj.transform.SetParent(component.transform.GetChild(component.transform.childCount - 2));
+					foreach (InventoryItem.CraftRequirement craftRequirement in requirements)
+					{
+						if (craftRequirement != null && craftRequirement.item != null)
+						{
+							GameObject obj = UnityEngine.Object.Instantiate(requirementPrefab);
+							obj.GetComponent<Image>().sprite = craftRequirement.item.sprite;
+							obj.transform.SetParent(component.transform.GetChild(component.transform.childCount - 2));
+						}
+					}
 				}
 				cells.Add(component);
 				component.SetColor(component.idle);

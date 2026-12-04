@@ -14,10 +14,10 @@ public class DamageVignette : MonoBehaviour
 
 	private void Update()
 	{
-		if ((bool)PlayerStatus.Instance)
+		if ((bool)PlayerStatus.Instance && vignette != null)
 		{
 			float num = 0f;
-			if (((bool)MoveCamera.Instance && MoveCamera.Instance.state == MoveCamera.CameraState.Spectate) || MoveCamera.Instance.state == MoveCamera.CameraState.Freecam)
+			if ((bool)MoveCamera.Instance && (MoveCamera.Instance.state == MoveCamera.CameraState.Spectate || MoveCamera.Instance.state == MoveCamera.CameraState.Freecam))
 			{
 				num = 0f;
 			}
@@ -30,7 +30,7 @@ public class DamageVignette : MonoBehaviour
 				float num2 = 0.75f;
 				int num3 = PlayerStatus.Instance.HpAndShield();
 				int num4 = PlayerStatus.Instance.MaxHpAndShield();
-				num = (float)num3 / (float)num4;
+				num = num4 > 0 ? (float)num3 / (float)num4 : 1f;
 				num = ((!(num > num2)) ? (1f - (float)num3 / ((float)num4 * num2)) : 0f);
 			}
 			Color color = vignette.color;

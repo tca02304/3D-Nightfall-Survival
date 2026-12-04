@@ -48,13 +48,20 @@ public class InventoryUI : MonoBehaviour
 	private void Awake()
 	{
 		Instance = this;
+		if (cells == null)
+		{
+			cells = new List<InventoryCell>();
+		}
 	}
 
 	private void Start()
 	{
 		FillCellList();
 		UpdateMouseSprite();
-		backDrop.SetActive(value: false);
+		if (backDrop != null)
+		{
+			backDrop.SetActive(value: false);
+		}
 	}
 
 	public bool CanPickup(InventoryItem i)
@@ -147,15 +154,27 @@ public class InventoryUI : MonoBehaviour
 	{
 		if (currentMouseItem != null)
 		{
-			mouseItemSprite.sprite = currentMouseItem.sprite;
-			mouseItemSprite.color = Color.white;
-			mouseItemText.text = currentMouseItem.GetAmount();
+			if (mouseItemSprite != null)
+			{
+				mouseItemSprite.sprite = currentMouseItem.sprite;
+				mouseItemSprite.color = Color.white;
+			}
+			if (mouseItemText != null)
+			{
+				mouseItemText.text = currentMouseItem.GetAmount();
+			}
 		}
 		else
 		{
-			mouseItemSprite.sprite = null;
-			mouseItemSprite.color = Color.clear;
-			mouseItemText.text = "";
+			if (mouseItemSprite != null)
+			{
+				mouseItemSprite.sprite = null;
+				mouseItemSprite.color = Color.clear;
+			}
+			if (mouseItemText != null)
+			{
+				mouseItemText.text = "";
+			}
 		}
 		if ((bool)CraftingUi)
 		{
@@ -165,7 +184,10 @@ public class InventoryUI : MonoBehaviour
 
 	private void Update()
 	{
-		mouseItemSprite.transform.position = Input.mousePosition;
+		if (mouseItemSprite != null)
+		{
+			mouseItemSprite.transform.position = Input.mousePosition;
+		}
 	}
 
 	public void DropItem([CanBeNull] PointerEventData eventData)
@@ -289,10 +311,14 @@ public class InventoryUI : MonoBehaviour
 
 	public int GetMoney()
 	{
+		if (cells == null)
+		{
+			return 0;
+		}
 		int num = 0;
 		foreach (InventoryCell cell in cells)
 		{
-			if (!(cell.currentItem == null) && cell.currentItem.name == "Coin")
+			if (cell != null && !(cell.currentItem == null) && cell.currentItem.name == "Coin")
 			{
 				num += cell.currentItem.amount;
 			}

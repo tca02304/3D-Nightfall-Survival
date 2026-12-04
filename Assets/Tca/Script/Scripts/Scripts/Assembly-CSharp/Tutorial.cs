@@ -57,7 +57,7 @@ public class Tutorial : MonoBehaviour
 
 	private void Start()
 	{
-		if (!CurrentSettings.Instance.tutorial)
+		if (CurrentSettings.Instance == null || !CurrentSettings.Instance.tutorial)
 		{
 			UnityEngine.Object.Destroy(base.gameObject);
 		}
@@ -104,13 +104,17 @@ public class Tutorial : MonoBehaviour
 
 	private void Workbench()
 	{
+		if (InventoryUI.Instance == null || InventoryUI.Instance.hotkeyCells == null || currentStep == null || currentStep.item == null)
+		{
+			return;
+		}
 		InventoryCell[] hotkeyCells = InventoryUI.Instance.hotkeyCells;
 		foreach (InventoryCell inventoryCell in hotkeyCells)
 		{
-			if (!(inventoryCell.currentItem == null) && inventoryCell.currentItem.id == currentStep.item.id)
+			if (inventoryCell != null && !(inventoryCell.currentItem == null) && inventoryCell.currentItem.id == currentStep.item.id)
 			{
 				ContinueTutorial();
-				tutorialArrow.gameObject.SetActive(value: false);
+				if (tutorialArrow != null) tutorialArrow.gameObject.SetActive(value: false);
 			}
 		}
 	}
@@ -120,13 +124,13 @@ public class Tutorial : MonoBehaviour
 		if (stationPlaced)
 		{
 			ContinueTutorial();
-			tutorialArrow.gameObject.SetActive(value: false);
+			if (tutorialArrow != null) tutorialArrow.gameObject.SetActive(value: false);
 		}
 	}
 
 	private void Inventory()
 	{
-		if (InventoryUI.Instance.gameObject.activeInHierarchy)
+		if (InventoryUI.Instance != null && InventoryUI.Instance.gameObject.activeInHierarchy)
 		{
 			ContinueTutorial();
 		}
@@ -134,35 +138,42 @@ public class Tutorial : MonoBehaviour
 
 	private void TargetFollowUI()
 	{
-		if (!currentStep.arrowTargetPos || !InventoryUI.Instance.gameObject.activeInHierarchy)
+		if (currentStep == null || !currentStep.arrowTargetPos || InventoryUI.Instance == null || !InventoryUI.Instance.gameObject.activeInHierarchy)
 		{
-			tutorialArrow.gameObject.SetActive(value: false);
+			if (tutorialArrow != null) tutorialArrow.gameObject.SetActive(value: false);
 			return;
 		}
-		tutorialArrow.gameObject.SetActive(value: true);
-		tutorialArrow.position = currentStep.arrowTargetPos.position;
+		if (tutorialArrow != null)
+		{
+			tutorialArrow.gameObject.SetActive(value: true);
+			tutorialArrow.position = currentStep.arrowTargetPos.position;
+		}
+		if (InventoryUI.Instance.hotkeyCells == null || currentStep.item == null)
+		{
+			return;
+		}
 		InventoryCell[] hotkeyCells = InventoryUI.Instance.hotkeyCells;
 		foreach (InventoryCell inventoryCell in hotkeyCells)
 		{
-			if (!(inventoryCell.currentItem == null) && inventoryCell.currentItem.id == currentStep.item.id)
+			if (inventoryCell != null && !(inventoryCell.currentItem == null) && inventoryCell.currentItem.id == currentStep.item.id)
 			{
 				ContinueTutorial();
-				tutorialArrow.gameObject.SetActive(value: false);
+				if (tutorialArrow != null) tutorialArrow.gameObject.SetActive(value: false);
 			}
 		}
 	}
 
 	private void TargetFollowItem()
 	{
-		if (UiEvents.Instance.IsHardUnlocked(currentStep.item.id))
+		if (UiEvents.Instance != null && currentStep != null && currentStep.item != null && UiEvents.Instance.IsHardUnlocked(currentStep.item.id))
 		{
 			ContinueTutorial();
-			tutorialArrow.gameObject.SetActive(value: false);
+			if (tutorialArrow != null) tutorialArrow.gameObject.SetActive(value: false);
 			return;
 		}
-		if (!target)
+		if (!target || Camera.main == null || tutorialArrow == null || canvasRect == null)
 		{
-			tutorialArrow.gameObject.SetActive(value: false);
+			if (tutorialArrow != null) tutorialArrow.gameObject.SetActive(value: false);
 			return;
 		}
 		tutorialArrow.gameObject.SetActive(value: true);
@@ -240,7 +251,10 @@ public class Tutorial : MonoBehaviour
 			currentTaskUi.StartFade();
 		}
 		currentTaskUi = null;
-		UiSfx.Instance.PlayTaskComplete();
+		if (UiSfx.Instance != null)
+		{
+			UiSfx.Instance.PlayTaskComplete();
+		}
 		if (progress >= steps.Length)
 		{
 			currentStep = null;

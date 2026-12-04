@@ -15,6 +15,10 @@ public class WaterSplash : MonoBehaviour
 
 	private void SlowUpdate()
 	{
+		if (World.Instance == null || World.Instance.water == null)
+		{
+			return;
+		}
 		float y = World.Instance.water.transform.position.y;
 		Vector3 position = base.transform.position;
 		if (lastPos.y < y)
