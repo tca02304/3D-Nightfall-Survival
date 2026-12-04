@@ -13,10 +13,18 @@ MonoBehaviour:
   m_Name: Boss
   m_EditorClassIdentifier: 
   enemyTypeName: Boss Gronk
+  isBoss: 1
+  canBeElite: 0
   baseMaxHealth: 500
-  baseDamage: 50
+  baseDamage: 28
   growthType: 0
   healthGrowthRatePerDay: 0.2
   damageGrowthRatePerDay: 0.15
-  maxDamageCap: 0
-  maxHealthCap: 0
+  scalingStartDay: 3
+  maxScalingDayCap: 20
+  maxHealthCap: 2500
+  maxDamageCap: 85
+  nightEscalationHealthBonus: 0.1
+  nightEscalationDamageBonus: 0.1
+  bloodMoonHealthMultiplier: 1.25
+  bloodMoonDamageMultiplier: 1.2

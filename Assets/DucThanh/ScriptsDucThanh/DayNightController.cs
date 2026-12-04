@@ -123,9 +123,12 @@ namespace DucThanh
         public float CurrentHour => currentInGameTime;
         public int CurrentDay => currentDay;
         public bool IsDayTime => currentInGameTime >= 6f && currentInGameTime < 18f;
+        public bool IsBloodMoonDay => CheckBloodMoonDay(currentDay);
         public float RealSecondsPerInGameHour => realSecondsPerInGameHour;
         public bool IsFastForwardActive => isFastForwardActive;
         public float FastForwardMultiplier => fastForwardMultiplier;
+
+        public static bool CheckBloodMoonDay(int day) => day > 0 && day % 5 == 0;
 
         public event Action<int> OnDayChanged;
         public event Action<bool> OnDayNightStateChanged;

@@ -51,6 +51,9 @@ namespace DucThanh
 
         [Header("Debug & Monitor (Runtime State - Chỉ hiển thị trạng thái)")]
         [SerializeField] private bool isNightSpawningActive = false;
+        [SerializeField] private bool isCurrentNightBloodMoon = false;
+        [Range(0f, 1f)]
+        [SerializeField] private float currentNightProgress = 0f;
         [SerializeField] private int currentNight = 1;
         [SerializeField] private float scheduledStartHour = 21f;
         [SerializeField] private float scheduledEndHour = 4f;
@@ -64,13 +67,15 @@ namespace DucThanh
         private readonly List<GameObject> activeEnemiesList = new List<GameObject>();
 
         public bool IsNightSpawningActive => isNightSpawningActive;
+        public bool IsCurrentNightBloodMoon => isCurrentNightBloodMoon;
+        public float CurrentNightProgress => currentNightProgress;
         public int CurrentNight => currentNight;
         public float ScheduledStartHour => scheduledStartHour;
         public float ScheduledEndHour => scheduledEndHour;
         public int RemainingBudget => remainingBudget;
         public int CurrentAliveEnemies => currentAliveEnemies;
         public int CurrentNightMaxAliveAllowed => currentNightMaxAliveAllowed;
-        public int EffectiveMaxAliveMonsters => config != null ? config.CalculateMaxAliveForNight(currentNight) : 10;
+        public int EffectiveMaxAliveMonsters => config != null ? config.CalculateMaxAliveForNight(currentNight, isCurrentNightBloodMoon) : 10;
 
         private void Awake()
         {
@@ -84,15 +89,30 @@ namespace DucThanh
 
         private void Start()
         {
+            if (dayNightController == null)
+            {
+                dayNightController = FindFirstObjectByType<DayNightController>();
+            }
+
             if (dayNightController != null)
             {
-                currentNight = dayNightController.CurrentDay;
+                currentNight = GetEffectiveNight(dayNightController.CurrentDay, dayNightController.CurrentHour);
+                lastEvaluatedNight = currentNight;
                 ScheduleNightHoursForDay(currentNight);
             }
             else
             {
                 Debug.LogWarning("[NightMonsterSpawner] Không tìm thấy DayNightController trong Scene!");
             }
+        }
+
+        /// <summary>
+        /// Gộp khung giờ 20:00–23:59 của ngày N và 00:00–05:59 của ngày N+1 thành cùng Đêm N
+        /// để tránh việc qua 00:00 bị lập lịch lại giữa đêm.
+        /// </summary>
+        private static int GetEffectiveNight(int day, float currentHour)
+        {
+            return (currentHour < 6f) ? Mathf.Max(1, day - 1) : Mathf.Max(1, day);
         }
 
         private void Update()
@@ -102,14 +122,14 @@ namespace DucThanh
             CleanDeadEnemiesFromList();
 
             float currentHour = dayNightController.CurrentHour;
-            int day = dayNightController.CurrentDay;
+            int effectiveNight = GetEffectiveNight(dayNightController.CurrentDay, currentHour);
 
-            // Khi bước sang ngày mới -> lập lịch lại khung giờ ngẫu nhiên cho đêm này
-            if (day != lastEvaluatedNight)
+            // Chỉ lập lịch lại khi sang chu kỳ ngày mới (từ 06:00 trở đi hoặc bấm N qua ngày)
+            if (effectiveNight != lastEvaluatedNight)
             {
-                currentNight = day;
+                currentNight = effectiveNight;
                 ScheduleNightHoursForDay(currentNight);
-                lastEvaluatedNight = day;
+                lastEvaluatedNight = effectiveNight;
             }
 
             // Kiểm tra trạng thái hiện tại có đang nằm trong khung giờ sinh quái không
@@ -128,13 +148,9 @@ namespace DucThanh
             else if (!shouldSpawn && isNightSpawningActive)
             {
                 // Kết thúc đêm sinh quái khi đã hết ngân sách hoặc đồng hồ chạm mốc kết thúc lập lịch
+                // (Không xóa quái đang sống ở đây — chỉ dọn quái thường khi thực sự tới bình minh 06:00)
                 isNightSpawningActive = false;
                 Debug.Log($"<color=yellow>[NightMonsterSpawner] KẾT THÚC ĐÊM {currentNight} SINH QUÁI! (Đã sinh: {currentNightTotalBudget - remainingBudget}/{currentNightTotalBudget} quái | Giờ game: {currentHour:F1}h | Hạn chót kết thúc: {scheduledEndHour:F1}h)</color>");
-
-                if (config.DespawnRemainingAtDawn)
-                {
-                    ClearRemainingEnemies();
-                }
             }
 
             // Quá trình sinh quái định kỳ
@@ -167,6 +183,8 @@ namespace DucThanh
 
             // Random từ 3h00 đến 5h00 sáng hôm sau
             scheduledEndHour = UnityEngine.Random.Range(minEnd, maxEnd);
+            currentNightProgress = 0f;
+            isCurrentNightBloodMoon = config != null && config.IsBloodMoonNight(night);
 
             // Thu thập danh sách entries (từ Scene override hoặc từ ScriptableObject Config)
             IEnumerable<EnemySpawnEntry> activeEntries = null;
@@ -188,6 +206,15 @@ namespace DucThanh
                 {
                     if (entry == null || entry.prefab == null) continue;
                     int count = entry.GetSpawnCountForNight(night);
+                    if (count > 0 && isCurrentNightBloodMoon && config != null)
+                    {
+                        bool isBossEntry = entry.typeConfig != null && entry.typeConfig.IsBoss;
+                        if (!isBossEntry)
+                        {
+                            count = Mathf.Max(1, Mathf.RoundToInt(count * config.BloodMoonSpawnMultiplier));
+                        }
+                    }
+
                     if (count > 0)
                     {
                         var tracker = new MonsterNightTracker
@@ -207,6 +234,10 @@ namespace DucThanh
             if (totalMonstersTonight == 0 && config != null)
             {
                 totalMonstersTonight = config.CalculateBudgetForNight(night);
+                if (isCurrentNightBloodMoon)
+                {
+                    totalMonstersTonight = Mathf.Max(1, Mathf.RoundToInt(totalMonstersTonight * config.BloodMoonSpawnMultiplier));
+                }
             }
 
             currentNightTotalBudget = totalMonstersTonight;
@@ -222,7 +253,8 @@ namespace DucThanh
             }
 
             string quotaInfo = quotaSummary.Length > 0 ? quotaSummary.ToString() : "Mặc định";
-            Debug.Log($"<color=cyan>[NightMonsterSpawner] Lập lịch Đêm {night}: Spawn từ {FormatHour(scheduledStartHour)} -> {FormatHour(scheduledEndHour)} (Tổng {currentNightTotalBudget} quái | Chi tiết: [{quotaInfo}] | Tối đa sống: {currentNightMaxAliveAllowed})</color>");
+            string bloodMoonTag = isCurrentNightBloodMoon ? " [BLOOD MOON]" : "";
+            Debug.Log($"<color=cyan>[NightMonsterSpawner] Lập lịch Đêm {night}{bloodMoonTag}: Spawn từ {FormatHour(scheduledStartHour)} -> {FormatHour(scheduledEndHour)} (Tổng {currentNightTotalBudget} quái | Chi tiết: [{quotaInfo}] | Tối đa sống: {currentNightMaxAliveAllowed})</color>");
         }
 
         /// <summary>
@@ -264,8 +296,12 @@ namespace DucThanh
             // Nếu bằng cách nào đó đã vượt mốc kết thúc, dừng sinh quái ngay lập tức
             if (remainingGameHours <= 0.01f)
             {
+                currentNightProgress = 1f;
                 return;
             }
+
+            float totalNightHours = Mathf.Max(0.1f, (24f - scheduledStartHour) + scheduledEndHour);
+            currentNightProgress = Mathf.Clamp01(1f - (remainingGameHours / totalNightHours));
 
             // Tính số giây thực tế còn lại trước khi hết đêm
             float realSecondsPerHour = dayNightController != null ? dayNightController.RealSecondsPerInGameHour : 60f;
@@ -462,18 +498,33 @@ namespace DucThanh
                 enemyObj.tag = "Enemy";
             }
 
-            // Thiết lập hoặc cập nhật chỉ số theo loại quái & đêm hiện tại
+            // Thiết lập hoặc cập nhật chỉ số theo Ngày, Tiến trình đêm, Blood Moon & Elite (GDD 12, 12.1, 23)
             EnemyStats stats = enemyObj.GetComponent<EnemyStats>();
             if (stats != null)
             {
                 EnemyTypeConfigSO targetConfig = entry.typeConfig != null ? entry.typeConfig : stats.TypeConfig;
+                bool canRollElite = targetConfig == null || (!targetConfig.IsBoss && targetConfig.CanBeElite);
+                bool rollElite = false;
+                EnemyEliteModifier modifier = EnemyEliteModifier.None;
+
+                if (canRollElite && config != null)
+                {
+                    float eliteChance = config.CalculateEliteChance(currentNight, currentNightProgress, isCurrentNightBloodMoon);
+                    if (eliteChance > 0f && UnityEngine.Random.value < eliteChance)
+                    {
+                        rollElite = true;
+                        int modIndex = UnityEngine.Random.Range(1, 4); // Giant, Berserker, Swift
+                        modifier = (EnemyEliteModifier)modIndex;
+                    }
+                }
+
                 if (targetConfig != null)
                 {
-                    stats.SetTypeConfig(targetConfig, currentNight);
+                    stats.SetTypeConfig(targetConfig, currentNight, currentNightProgress, isCurrentNightBloodMoon, rollElite, modifier);
                 }
                 else
                 {
-                    stats.ApplyStatsForDay(currentNight, isInitialSetup: true);
+                    stats.ApplyStatsForDay(currentNight, isInitialSetup: true, currentNightProgress, isCurrentNightBloodMoon, rollElite, modifier);
                 }
             }
 
@@ -491,6 +542,8 @@ namespace DucThanh
 
             Vector3 center = playerTransform != null ? playerTransform.position : transform.position;
 
+            Vector3 lastCandidate = center;
+
             for (int attempt = 0; attempt < maxPlacementAttempts; attempt++)
             {
                 // Chọn một góc ngẫu nhiên và bán kính ngẫu nhiên trong vành đai [minRadius, maxRadius]
@@ -498,6 +551,7 @@ namespace DucThanh
                 float distance = UnityEngine.Random.Range(config.MinSpawnRadius, config.MaxSpawnRadius);
 
                 Vector3 candidate = center + new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
+                lastCandidate = candidate;
 
                 // 1. Ưu tiên chiếu vị trí lên NavMesh nếu có dữ liệu NavMesh
                 if (useNavMeshIfAvailable && NavMesh.SamplePosition(candidate, out NavMeshHit hit, 8f, NavMesh.AllAreas))
@@ -514,13 +568,11 @@ namespace DucThanh
                     result = groundHit.point;
                     return true;
                 }
-
-                // 3. Fallback dự phòng: Dùng ngay độ cao của người chơi
-                result = new Vector3(candidate.x, center.y, candidate.z);
-                return true;
             }
 
-            return false;
+            // 3. Fallback dự phòng: Chỉ dùng khi đã thử hết maxPlacementAttempts mà không tìm được NavMesh/mặt đất
+            result = new Vector3(lastCandidate.x, center.y, lastCandidate.z);
+            return true;
         }
 
         private void CleanDeadEnemiesFromList()
@@ -538,9 +590,21 @@ namespace DucThanh
 
         private void ClearRemainingEnemies()
         {
-            foreach (var enemy in activeEnemiesList)
+            for (int i = activeEnemiesList.Count - 1; i >= 0; i--)
             {
-                if (enemy == null) continue;
+                GameObject enemy = activeEnemiesList[i];
+                if (enemy == null)
+                {
+                    activeEnemiesList.RemoveAt(i);
+                    continue;
+                }
+
+                // GDD 3.4: Chỉ quái thông thường biến mất lúc Dawn, giữ lại Boss nếu đang giao chiến
+                EnemyStats stats = enemy.GetComponent<EnemyStats>();
+                if (stats != null && stats.IsBoss)
+                {
+                    continue;
+                }
 
                 if (EnemyPoolManager.Instance != null)
                 {
@@ -550,9 +614,9 @@ namespace DucThanh
                 {
                     Destroy(enemy);
                 }
+                activeEnemiesList.RemoveAt(i);
             }
-            activeEnemiesList.Clear();
-            currentAliveEnemies = 0;
+            currentAliveEnemies = activeEnemiesList.Count;
         }
 
         private void FindPlayerIfMissing()

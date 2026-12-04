@@ -2372,7 +2372,6 @@ GameObject:
   - component: {fileID: 273593321386972050}
   - component: {fileID: 8494205253501621514}
   - component: {fileID: 6688448218577272892}
-  - component: {fileID: 4048373597632914588}
   - component: {fileID: 2992142659639510085}
   - component: {fileID: -3180373726570680366}
   - component: {fileID: 5747997519305905048}
@@ -2536,7 +2535,7 @@ MonoBehaviour:
   targetLayer:
     serializedVersion: 2
     m_Bits: 4294967295
-  useAnimationEventForHit: 0
+  useAnimationEventForHit: 1
   attackHitDelay: 0.15
   hasWeapon: 0
   requireWeapon: 0
@@ -2562,28 +2561,6 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!114 &4048373597632914588
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1276817446878940169}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ab1fd6d11d21d11469b8b3a0d3d611e1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  attackCooldown: 0.8
-  attackRange: 2.2
-  attackRadius: 1.2
-  attackAngle: 140
-  targetLayer:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  targetTag: Enemy
-  ignoreDeadTargets: 1
-  requireTargetToAttack: 0
 --- !u!114 &2992142659639510085
 MonoBehaviour:
   m_ObjectHideFlags: 0
