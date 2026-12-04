@@ -14,12 +14,13 @@ namespace Nightfall.Stats
         private void OnEnable()
         {
             if (wallet == null) wallet = GetComponentInParent<GoldWallet>();
-            if (label == null) label = GetComponent<TMP_Text>();
+            if (label == null) label = GetComponentInChildren<TMP_Text>(true);
+            if (label != null) label.text = "0";
             Connect();
         }
 
         // Retry once per frame until the asynchronously spawned Player supplies its wallet.
-        private void Update() { if (!subscribed) Connect(); }
+        private void Update() { if (wallet == null) subscribed = false; if (!subscribed) Connect(); }
 
         // Subscribe once to the Player's authoritative wallet and paint the initial balance.
         private void Connect()

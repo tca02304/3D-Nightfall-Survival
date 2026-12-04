@@ -39,9 +39,29 @@ namespace Nightfall.Stats
         [SerializeField] private Transform worldHandSocket;
         [SerializeField] private string worldModelLayerName = "PlayerHeldItem";
         [SerializeField, Min(.01f)] private float worldDefaultSize = .65f;
+        [SerializeField, Min(.01f)] private float armorCameraSize = .36f;
+        [SerializeField, Min(.01f)] private float armorHandSize = .45f;
         [SerializeField] private Vector3 worldDefaultEuler = Vector3.zero;
         [SerializeField] private Vector3 worldDefaultOffset = Vector3.zero;
         [SerializeField] private HeldItemPose[] worldPoses = Array.Empty<HeldItemPose>();
+        [Header("V32 - Per-item camera swing")]
+        [SerializeField] private HeldItemSwingProfile[] swingProfiles = Array.Empty<HeldItemSwingProfile>();
+        public HeldItemSwingProfile FindSwingProfile(string code)
+        {
+            foreach (var p in swingProfiles ?? Array.Empty<HeldItemSwingProfile>())
+                if (p != null && string.Equals(p.itemCode, code, StringComparison.OrdinalIgnoreCase)) return p;
+            return null;
+        }
+        public void StoreSwingProfile(HeldItemSwingProfile profile)
+        {
+            if (profile == null || string.IsNullOrWhiteSpace(profile.itemCode)) return;
+            var list = new System.Collections.Generic.List<HeldItemSwingProfile>(swingProfiles ?? Array.Empty<HeldItemSwingProfile>());
+            int i = list.FindIndex(p => p != null && string.Equals(p.itemCode, profile.itemCode, StringComparison.OrdinalIgnoreCase));
+            var copy = JsonUtility.FromJson<HeldItemSwingProfile>(JsonUtility.ToJson(profile));
+            if (i < 0) list.Add(copy); else list[i] = copy;
+            swingProfiles = list.ToArray();
+        }
+        private float lastCameraSize, lastHandSize;
         private GameObject worldVisual;
         private ItemDatabase visualDatabase;
         private HotbarManager bound;
@@ -49,6 +69,25 @@ namespace Nightfall.Stats
         private Transform autoSocket;
         private ItemData displayedItem;
         public ItemData CurrentItem => displayedItem;
+        public Transform CameraPoseTransform => visual != null ? visual.transform : null;
+        public Transform HandPoseTransform => worldVisual != null ? worldVisual.transform : null;
+        public void RebuildPosePreview() => RebuildVisual();
+        public HeldItemPose CapturePose(bool world)
+        {
+            var target = world ? HandPoseTransform : CameraPoseTransform;
+            if (target == null || displayedItem == null) throw new InvalidOperationException("Select an item in Play Mode first.");
+            float size = (world ? lastHandSize : lastCameraSize) * Mathf.Abs(target.localScale.x);
+            return new HeldItemPose { itemCode = displayedItem.itemCode, localPosition = target.localPosition, localEuler = target.localEulerAngles, size = Mathf.Max(.01f, size) };
+        }
+        public void StorePose(HeldItemPose pose, bool world)
+        {
+            if (string.IsNullOrWhiteSpace(pose.itemCode) || pose.size <= 0) return;
+            var list = new System.Collections.Generic.List<HeldItemPose>(world ? worldPoses : poses);
+            int index = list.FindIndex(x => x.itemCode == pose.itemCode);
+            if (index < 0) list.Add(pose); else list[index] = pose;
+            if (world) worldPoses = list.ToArray(); else poses = list.ToArray();
+            if (Application.isPlaying) RebuildVisual();
+        }
 
         // Find the provider on the same Player root without adding or modifying teammate scripts.
         private void Awake()
@@ -178,11 +217,13 @@ namespace Nightfall.Stats
                 Debug.LogWarning("[Held 3D] Missing mesh: " + definition.ItemCode, this);
                 ClearVisual(); return;
             }
-            float size = defaultSize; Vector3 offset = Vector3.zero;
+            bool armor = string.Equals(definition.ItemType, "Armor", StringComparison.OrdinalIgnoreCase);
+            float size = armor ? armorCameraSize : defaultSize; Vector3 offset = Vector3.zero;
             Vector3 euler = GetCategoryEuler(definition.ItemCode);
             foreach (var pose in poses) if (pose.itemCode == definition.ItemCode)
             { size = Mathf.Max(.01f, pose.size); offset = pose.localPosition; euler = pose.localEuler; break; }
-            FitSize(content.transform, size, centerWorldPrefabGeometry && definition.HeldVisualPrefab == null);
+            lastCameraSize = size;
+            FitSize(content.transform, size, armor || (centerWorldPrefabGeometry && definition.HeldVisualPrefab == null));
             visual.transform.localPosition = offset; visual.transform.localRotation = Quaternion.Euler(euler);
         }
 
@@ -222,7 +263,8 @@ namespace Nightfall.Stats
             if (copied == 0 && definition.WorldPrefab != null && source != definition.WorldPrefab.transform)
                 copied = CopyRenderTree(definition.WorldPrefab.transform, content.transform, false, layer);
             if (copied == 0) { ClearWorldVisual(); return; }
-            float size = worldDefaultSize;
+            bool armor = string.Equals(definition.ItemType, "Armor", StringComparison.OrdinalIgnoreCase);
+            float size = armor ? armorHandSize : worldDefaultSize;
             Vector3 offset = worldDefaultOffset;
             Vector3 euler = worldDefaultEuler;
             foreach (var pose in worldPoses)
@@ -235,7 +277,8 @@ namespace Nightfall.Stats
                 }
             // Grip orientation and scale are independent of the camera viewmodel.
             worldVisual.transform.localRotation = Quaternion.Euler(euler);
-            FitSize(content.transform, size, centerWorldPrefabGeometry && definition.HeldVisualPrefab == null);
+            lastHandSize = size;
+            FitSize(content.transform, size, armor || (centerWorldPrefabGeometry && definition.HeldVisualPrefab == null));
             worldVisual.transform.localPosition = offset;
             foreach (var renderer in worldVisual.GetComponentsInChildren<MeshRenderer>())
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;

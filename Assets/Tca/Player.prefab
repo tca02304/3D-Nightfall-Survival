@@ -2070,7 +2070,7 @@ Canvas:
   m_GameObject: {fileID: 2509132431086194536}
   m_Enabled: 1
   serializedVersion: 3
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_Camera: {fileID: 2190215844995012528}
   m_PlaneDistance: 0.2
   m_PixelPerfect: 0
@@ -2082,7 +2082,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 50
   m_TargetDisplay: 0
 --- !u!114 &8242997748596834510
 MonoBehaviour:
@@ -2244,6 +2244,7 @@ GameObject:
   - component: {fileID: 4415873056067744562}
   - component: {fileID: 5962483103781672138}
   - component: {fileID: 3148669349513830192}
+  - component: {fileID: 4017271505811813030}
   m_Layer: 5
   m_Name: GoldText
   m_TagString: Untagged
@@ -2268,8 +2269,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 100, y: -250}
-  m_SizeDelta: {x: 100, y: 100}
+  m_AnchoredPosition: {x: 48, y: -185}
+  m_SizeDelta: {x: 42, y: 42}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5962483103781672138
 CanvasRenderer:
@@ -2293,7 +2294,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -2301,7 +2302,7 @@ MonoBehaviour:
       m_Calls: []
   m_Sprite: {fileID: 21300000, guid: 63cda990a7291d54595293ce8de61b72, type: 2}
   m_Type: 0
-  m_PreserveAspect: 0
+  m_PreserveAspect: 1
   m_FillCenter: 1
   m_FillMethod: 4
   m_FillAmount: 1
@@ -2309,6 +2310,20 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &4017271505811813030
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2814932085238082659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 027811cbc1635bf8ae3a0bc3947042d2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wallet: {fileID: 171662391901023284}
+  label: {fileID: 3699057903202389667}
 --- !u!1 &2916738933480165510
 GameObject:
   m_ObjectHideFlags: 0
@@ -3301,7 +3316,11 @@ MonoBehaviour:
   cameraSocketPosition: {x: 0.45, y: -0.32, z: 0.85}
   defaultEuler: {x: 10, y: 30, z: -15}
   defaultSize: 0.55
-  poses: []
+  poses:
+  - itemCode: adamantite_pickaxe
+    localPosition: {x: -0.056, y: -0.012, z: -0.122}
+    localEuler: {x: 346.87753, y: 312.84512, z: 331.48615}
+    size: 0.80300003
   showVisual: 1
   firstPersonCamera: {fileID: 2190215844995012528}
   viewModelLayerName: ViewModel
@@ -3314,9 +3333,89 @@ MonoBehaviour:
   worldHandSocket: {fileID: 6933474084623336970}
   worldModelLayerName: PlayerHeldItem
   worldDefaultSize: 0.65
+  armorCameraSize: 0.36
+  armorHandSize: 0.45
   worldDefaultEuler: {x: 0, y: 0, z: 0}
   worldDefaultOffset: {x: 0, y: 0, z: 0}
-  worldPoses: []
+  worldPoses:
+  - itemCode: adamantite_pickaxe
+    localPosition: {x: 0.5, y: 0.01, z: -0.21}
+    localEuler: {x: 329.1704, y: 102.3492, z: 273.20477}
+    size: 0.9229999
+  swingProfiles:
+  - itemCode: adamantite_pickaxe
+    enabled: 1
+    duration: 0.28
+    scaleWithAttackSpeed: 1
+    pivot: {x: 0.22, y: 0.48, z: -0.3}
+    position: {x: -0.1, y: -0.1, z: 0.06}
+    euler: {x: 25, y: 55, z: 25}
+    translationCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 3.14
+        outSlope: 3.14
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.5
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: -3.14
+        outSlope: -3.14
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    rotationCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 3.14
+        outSlope: 3.14
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.5
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: -3.14
+        outSlope: -3.14
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
 --- !u!114 &171662391901023284
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4795,9 +4894,9 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -251, y: -100}
-  m_SizeDelta: {x: 500, y: 200}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: -24, y: -24}
+  m_SizeDelta: {x: 668, y: 248}
+  m_Pivot: {x: 1, y: 1}
 --- !u!114 &4111562214915038206
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4839,6 +4938,8 @@ MonoBehaviour:
   provider: {fileID: 0}
   slotTemplate: {fileID: 0}
   columns: 8
+  iconSize: 80
+  fitToPanel: 0
   showStack: 1
 --- !u!1 &4488121844148093960
 GameObject:
@@ -8346,11 +8447,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 4415873056067744562}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 195.3, y: 0}
-  m_SizeDelta: {x: 200, y: 50}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 1, y: 0.5}
+  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchoredPosition: {x: 8, y: 0}
+  m_SizeDelta: {x: 170, y: 42}
+  m_Pivot: {x: 0, y: 0.5}
 --- !u!222 &71827878149427932
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -8379,7 +8480,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: New Text
+  m_text: 0
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -11050,6 +11151,8 @@ MonoBehaviour:
   swingDuration: 0.28
   swingEuler: {x: 55, y: -15, z: 25}
   swingPosition: {x: -0.1, y: -0.1, z: 0.06}
+  allowLegacyMouseFallback: 0
+  heldController: {fileID: 0}
 --- !u!1 &8879497051225367983
 GameObject:
   m_ObjectHideFlags: 0

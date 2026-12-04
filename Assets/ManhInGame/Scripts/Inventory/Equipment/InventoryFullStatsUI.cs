@@ -14,13 +14,15 @@ public sealed class InventoryFullStatsUI : MonoBehaviour
     private GoldWallet wallet;
     private readonly Dictionary<string, TMP_Text> values = new Dictionary<string, TMP_Text>();
     private float next;
-    private static readonly string[] keys = { "HP", "Shield", "Armor", "Attack", "Speed", "Stamina", "Hunger", "Critical", "CritDamage", "AttackSpeed", "MaxHit", "Jump", "ExtraJumps", "LifeSteal", "HealthRegen", "StaminaRegen", "StaminaCost", "HungerDrain", "Mining", "ResourceDamage", "Loot", "Range", "Knockback", "Lightning", "LightningDamage", "Chunky", "ChunkyDamage", "Gold" };
+    private static readonly string[] keys = { "HP", "Shield", "Armor", "Attack", "Speed" };
     private void OnEnable() { next = 0; Cache(); }
     private void Cache()
     {
         if (values.Count > 0) return;
         Transform template = transform.Find("StatRow_HP");
         if (template == null) { Debug.LogWarning("[Inventory Stats] Missing StatRow_HP template", this); return; }
+        foreach (Transform child in transform)
+            if (child.name.StartsWith("StatRow_") && Array.IndexOf(keys, child.name.Substring(8)) < 0) child.gameObject.SetActive(false);
         var originalLayout = GetComponent<LayoutGroup>(); if (originalLayout != null) originalLayout.enabled = false;
         var scroll = gameObject.GetComponent<ScrollRect>() ?? gameObject.AddComponent<ScrollRect>();
         var viewportGO = new GameObject("StatsViewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
@@ -63,18 +65,6 @@ public sealed class InventoryFullStatsUI : MonoBehaviour
         Set("Shield", health == null ? N(StatType.MaxShield) : $"{health.CurrentShield:0}/{health.MaxShield:0}");
         Set("Armor", Mathf.Clamp(S(StatType.Defense), 0, 95).ToString("0.#") + "%");
         Set("Attack", N(StatType.Attack)); Set("Speed", N(StatType.MoveSpeed) + "x");
-        Set("Stamina", health == null ? N(StatType.MaxStamina) : $"{health.CurrentStamina:0}/{health.MaxStamina:0}");
-        Set("Hunger", health == null ? N(StatType.MaxHunger) : $"{health.CurrentHunger:0}/{health.MaxHunger:0}");
-        Set("Critical", P(StatType.CriticalChance)); Set("CritDamage", N(StatType.CriticalDamage) + "x"); Set("AttackSpeed", N(StatType.AttackSpeed) + "x");
-        float max = S(StatType.Attack) * (S(StatType.CriticalChance) > 0 ? S(StatType.CriticalDamage) : 1f);
-        if (S(StatType.LightningChance) > 0) max += S(StatType.Attack) * S(StatType.LightningDamageMultiplier);
-        if (S(StatType.ChunkyChance) > 0) max += S(StatType.Attack) * S(StatType.ChunkyDamageMultiplier);
-        Set("MaxHit", max.ToString("0.#")); Set("Jump", N(StatType.JumpPower) + "x"); Set("ExtraJumps", N(StatType.ExtraJumps));
-        Set("LifeSteal", P(StatType.LifeSteal)); Set("HealthRegen", N(StatType.HealthRegen) + "/s"); Set("StaminaRegen", N(StatType.StaminaRegen) + "/s");
-        Set("StaminaCost", P(StatType.StaminaCostMultiplier)); Set("HungerDrain", P(StatType.HungerDrainMultiplier));
-        Set("Mining", N(StatType.MiningPower)); Set("ResourceDamage", N(StatType.ResourceDamageMultiplier) + "x"); Set("Loot", N(StatType.LootMultiplier) + "x");
-        Set("Range", N(StatType.AttackRange)); Set("Knockback", P(StatType.KnockbackChance)); Set("Lightning", P(StatType.LightningChance));
-        Set("LightningDamage", P(StatType.LightningDamageMultiplier)); Set("Chunky", P(StatType.ChunkyChance)); Set("ChunkyDamage", N(StatType.ChunkyDamageMultiplier) + "x"); Set("Gold", wallet == null ? "-" : wallet.CurrentGold.ToString());
     }
     private void Set(string key, string text) { if (values.TryGetValue(key, out var tmp) && tmp != null) tmp.text = text; }
 }

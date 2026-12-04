@@ -8,7 +8,7 @@ namespace Nightfall.Stats
     // Attach to PowerupGrid, or let PlayerPowerupHUDBinder attach automatically.
     public sealed class PowerupGridHUD : MonoBehaviour
     {
-        [SerializeField] private Vector2 cellSize = new Vector2(52, 52);
+        [SerializeField] private Vector2 cellSize = new Vector2(64, 64);
         [SerializeField] private Vector2 spacing = new Vector2(4, 4);
         [SerializeField] private PlayerStatProvider provider;
         private PowerupRuntime bound;
@@ -20,7 +20,15 @@ namespace Nightfall.Stats
         }
         private readonly List<GameObject> cells = new List<GameObject>();
         private void OnEnable() { Bind(); }
-        private void Update() { if (provider == null || bound != provider.Powerups) Bind(); }
+        private float previousSize;
+        private int previousColumns;
+        private Vector2 previousSpacing;
+        private bool previousFit, previousStack;
+        private void Update()
+        {
+            if (provider == null || bound != provider.Powerups) Bind();
+            if (previousSize != iconSize || previousColumns != columns || previousSpacing != spacing || previousFit != fitToPanel || previousStack != showStack) Render();
+        }
         private void OnDisable() { if (bound != null) bound.Changed -= Render; bound = null; }
         private void Bind()
         {
@@ -33,14 +41,17 @@ namespace Nightfall.Stats
             Render();
         }
         [SerializeField] private int columns = 8;
+        [SerializeField, Min(16)] private float iconSize = 80f;
+        [SerializeField] private bool fitToPanel = false;
         [SerializeField] private bool showStack = true;
         private readonly HashSet<string> missingIcons = new HashSet<string>();
         private void Render()
         {
+            previousSize = iconSize; previousColumns = columns; previousSpacing = spacing; previousFit = fitToPanel; previousStack = showStack;
             foreach (var go in cells) if (go != null) { go.SetActive(false); Destroy(go); }
             cells.Clear(); if (bound == null) return;
             var grid = GetComponent<GridLayoutGroup>() ?? gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(30, 30); grid.spacing = new Vector2(2, 2);
+            grid.cellSize = Vector2.one * iconSize; grid.spacing = spacing;
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = Mathf.Max(1, columns);
             grid.startAxis = GridLayoutGroup.Axis.Horizontal;
@@ -60,16 +71,16 @@ namespace Nightfall.Stats
                 if (!showStack && def.Icon != null) continue;
                 var label = new GameObject("Count", typeof(RectTransform), typeof(TextMeshProUGUI)); label.transform.SetParent(cell.transform, false);
                 var r = (RectTransform)label.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = Vector2.zero; r.offsetMax = Vector2.zero;
-                var text = label.GetComponent<TextMeshProUGUI>(); text.raycastTarget = false; text.fontSize = def.Icon != null ? 11 : 8; text.color = Color.white;
+                var text = label.GetComponent<TextMeshProUGUI>(); text.raycastTarget = false; text.fontSize = def.Icon != null ? 22 : 16; text.color = Color.white;
                 text.alignment = def.Icon != null ? TextAlignmentOptions.BottomRight : TextAlignmentOptions.Center;
                 text.text = def.Icon != null ? (count > 1 ? count.ToString() : "") : "?\n" + count;
             }
             float width = rt.rect.width;
-            if (width > 0) grid.cellSize = Vector2.one * Mathf.Clamp((width - (grid.constraintCount - 1) * 2) / grid.constraintCount, 8, 30);
+            if (fitToPanel && width > 0) grid.cellSize = Vector2.one * Mathf.Clamp((width - (grid.constraintCount - 1) * spacing.x) / grid.constraintCount, 8, iconSize);
             // Fit all rows vertically; do not cap number of acquired types.
             int rows = Mathf.CeilToInt((float)countAll / grid.constraintCount);
-            if (rows > 0 && rt.rect.height > 0 && rt.rect.height < rows * grid.cellSize.y + (rows - 1) * 2)
-                grid.cellSize = Vector2.one * Mathf.Max(8, Mathf.Min(grid.cellSize.x, (rt.rect.height - (rows - 1) * 2) / rows));
+            if (fitToPanel && rows > 0 && rt.rect.height > 0 && rt.rect.height < rows * grid.cellSize.y + (rows - 1) * spacing.y)
+                grid.cellSize = Vector2.one * Mathf.Max(8, Mathf.Min(grid.cellSize.x, (rt.rect.height - (rows - 1) * spacing.y) / rows));
         }
         [ContextMenu("Audit Acquired Powerup Icons")]
         public void AuditIcons()
