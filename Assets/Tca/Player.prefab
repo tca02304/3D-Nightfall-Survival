@@ -3162,17 +3162,30 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxHealth: 130
   currentHealth: 130
+  maxShield: 0
+  currentShield: 0
+  defense: 0
+  redPillCount: 0
+  healthPerRedPill: 10
+  bluePillCount: 0
+  shieldPerBluePill: 10
+  broccoliCount: 0
+  spoooBeansCount: 0
+  peanutButterCount: 0
+  staminaBonusPerPeanutButter: 0.15
   maxHunger: 100
   currentHunger: 57.705
-  hungerInterval: 10
+  baseHungerDrainRate: 0.075
+  sprintHungerDrainRate: 0.375
   takeDamageWhenStarving: 1
   starvingDamageRate: 2
+  baseMaxStamina: 100
   maxStamina: 100
   currentStamina: 100
-  walkDrainRate: 1.5
   sprintDrainRate: 12
-  staminaRegenRate: 10
+  staminaRegenPercentPerSec: 0.15
   regenDelay: 1.5
+  logDamageDebug: 1
   shieldRegenRate: 9
   shieldRegenDelay: 3
 --- !u!114 &6659354247332286251
@@ -3301,6 +3314,8 @@ MonoBehaviour:
     value: 1.5
   - stat: 10
     value: 1
+  wrongToolDamageMultiplier: 0.25
+  underTierDamageMultiplier: 0.25
 --- !u!114 &160114792053717203
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4372,6 +4387,7 @@ Transform:
   - {fileID: 8776011889704107141}
   - {fileID: 1091659676065503519}
   - {fileID: 5971839493070719445}
+  - {fileID: 4036566696315396072}
   m_Father: {fileID: 3205822363688416068}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &3426999046186771369
@@ -9053,6 +9069,61 @@ Transform:
   - {fileID: 7023123660547957442}
   m_Father: {fileID: 9058078474949722271}
   m_LocalEulerAnglesHint: {x: -2.0309143, y: -9.017182e-17, z: -8.7030915e-17}
+--- !u!1 &6599782740728447797
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4036566696315396072}
+  - component: {fileID: 4064720886117264643}
+  m_Layer: 0
+  m_Name: FrontInteractionZone
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4036566696315396072
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6599782740728447797}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.65, y: 0, z: 3.26}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7719487522310971419}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &4064720886117264643
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6599782740728447797}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 2.74
+  m_Height: 7.45
+  m_Direction: 1
+  m_Center: {x: 0, y: 1.93, z: 0}
 --- !u!1 &6734232949136490937
 GameObject:
   m_ObjectHideFlags: 0

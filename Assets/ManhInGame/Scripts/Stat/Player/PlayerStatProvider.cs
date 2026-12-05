@@ -38,6 +38,14 @@ namespace Nightfall.Stats
         private readonly TimedBuffRuntime buffs = new TimedBuffRuntime();
         private readonly List<StatModifier> equipmentModifiers = new List<StatModifier>();
         private readonly System.Random rng = new System.Random(Guid.NewGuid().GetHashCode());
+        
+        [Header("Gathering Damage")]
+        [SerializeField, Range(0f, 1f)]
+        private float wrongToolDamageMultiplier = 0.25f;
+
+        [SerializeField, Range(0f, 1f)]
+        private float underTierDamageMultiplier = 0.25f;
+
         private ItemData heldItem;
         private float health01 = 1f, movement01, killHealthBonus;
         private bool falling;
@@ -152,13 +160,84 @@ namespace Nightfall.Stats
         // Guard the resource type and tier before applying any gathering modifiers.
         public float GetGatherDamage(string resourceCode)
         {
-            float raw = ItemGameplayRules.GetBaseGatherDamage(heldItem, resourceCode);
-            if (raw <= 0f) return 0f;
-            float power = heldItem.itemCode == "stone" ? raw : GetStat(StatType.MiningPower);
-            // Attack modifiers are shared with gathering, but held weapon damage is not added.
-            var contextModifiers = runtime != null ? runtime.GetStatModifiers(health01, movement01, falling) : null;
-            float attackScale = StatCalculator.Calculate(1f, StatType.Attack, contextModifiers);
-            return Mathf.Max(0f, power * GetStat(StatType.ResourceDamageMultiplier) * attackScale);
+            // Không có vật phẩm đang cầm thì không thể thu thập.
+            if (heldItem == null)
+                return 0f;
+
+            // Xác định loại tài nguyên và cấp yêu cầu.
+            if (!ItemGameplayRules.TryGetResource(
+                resourceCode,
+                out GatheringKind requiredKind,
+                out int resourceRank))
+            {
+                return 0f;
+            }
+
+            float damageMultiplier = 1f;
+            float power;
+
+            // Trường hợp đặc biệt: đá thường có thể dùng để đập gỗ.
+            if (heldItem.itemCode == "stone")
+            {
+                if (requiredKind != GatheringKind.Axe)
+                    return 0f;
+
+                power = 1f;
+            }
+            else
+            {
+                // Phải đang cầm một công cụ có dữ liệu ToolStat.
+                if (ItemGameplayRules.GetKind(heldItem) != GameplayItemKind.Tool ||
+                    heldItem.toolStat == null)
+                {
+                    return 0f;
+                }
+
+                GatheringKind heldKind = ItemGameplayRules.GetToolKind(heldItem);
+
+                // Sử dụng sức mạnh công cụ hiện tại.
+                power = GetStat(StatType.MiningPower);
+
+                if (power <= 0f)
+                    return 0f;
+
+                // Sai loại công cụ: vẫn gây sát thương thấp.
+                if (heldKind != requiredKind)
+                {
+                    damageMultiplier = wrongToolDamageMultiplier;
+                }
+                else
+                {
+                    // Đúng loại nhưng kiểm tra cấp công cụ.
+                    int toolTier = ItemGameplayRules.GetToolTier(heldItem);
+
+                    // Giữ nguyên quy tắc cũ:
+                    // resourceRank <= toolTier - 1 mới được xem là đủ cấp.
+                    if (resourceRank > toolTier - 1)
+                    {
+                        damageMultiplier = underTierDamageMultiplier;
+                    }
+                }
+            }
+
+            // Giữ nguyên các hệ số sát thương và Powerup hiện tại.
+            var contextModifiers = runtime != null
+                ? runtime.GetStatModifiers(health01, movement01, falling)
+                : null;
+
+            float attackScale = StatCalculator.Calculate(
+                1f,
+                StatType.Attack,
+                contextModifiers
+            );
+
+            return Mathf.Max(
+                0f,
+                power
+                * damageMultiplier
+                * GetStat(StatType.ResourceDamageMultiplier)
+                * attackScale
+            );
         }
 
         // Roll a resource hit only after tier validation; even rare powerup procs cannot bypass gating.

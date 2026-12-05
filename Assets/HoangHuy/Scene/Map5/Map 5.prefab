@@ -95,12 +95,13 @@ MonoBehaviour:
   countGold: 15
   chestMediumPrefab: {fileID: 5432555664913820162, guid: 89a9f518ebab3274581119b1f6ef9817, type: 3}
   countMedium: 20
-  player: {fileID: 0}
-  playerTag: Player
-  visibleSpawnRadius: 100
-  visibleDespawnRadius: 105
-  checkInterval: 0.25
-  prewarmPerType: 4
+  chestAetherPrefab: {fileID: 0}
+  countAether: 5
+  beginningDropTable: {fileID: 11400000, guid: f130341ff17053e283b36616a3d1c070, type: 2}
+  freeDropTable: {fileID: 11400000, guid: 5535dee072c05b398385c2b9869b0b21, type: 2}
+  goldDropTable: {fileID: 11400000, guid: 37756e9c5d0f5b2f994e30162ebb9f8c, type: 2}
+  mediumDropTable: {fileID: 11400000, guid: 38a4dcc3a9e15a5f8f181ed9af543f94, type: 2}
+  aetherDropTable: {fileID: 11400000, guid: 6f9a4f1ee04b5dd29ac7ef460b9c6eda, type: 2}
 --- !u!1 &1628908054921632967
 GameObject:
   m_ObjectHideFlags: 0
@@ -3082,6 +3083,7 @@ MonoBehaviour:
   centerPoint: {fileID: 8080944576136490323}
   spawnRadius: 20
   spawnOffsetY: 1
+  playerSearchTimeout: 10
 --- !u!1 &8134658878013118172
 GameObject:
   m_ObjectHideFlags: 0
