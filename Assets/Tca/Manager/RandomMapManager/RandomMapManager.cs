@@ -8,54 +8,141 @@ public class RandomMapManager : MonoBehaviour
 
     [Header("Cài đặt Player")]
     public GameObject playerPrefab;
+    [SerializeField, Min(0.1f)] private float spawnClearance = 0.5f;
+    [SerializeField, Min(0.1f)] private float spawnWaitSeconds = 5f;
 
     [Header("Rương - ChestManager đặt sẵn trong Scene")]
     [SerializeField] private ChestManager chestManager;
     [SerializeField, Min(0.1f)] private float terrainWaitSeconds = 5f;
 
-    // Tạo map, player và yêu cầu ChestManager chờ nhận Terrain của map vừa tạo.
-    private void Start()
+    private IEnumerator Start()
     {
-        SetupGame();
-    }
-
-    // Spawn map trước, sau đó gán Terrain tự động cho ChestManager mà không tạo Manager thứ hai.
-    private void SetupGame()
-    {
-        if (mapPrefabs == null || mapPrefabs.Length == 0)
+        if (mapPrefabs == null || mapPrefabs.Length == 0 || playerPrefab == null)
         {
-            Debug.LogError("[RandomMapManager] Chưa gán Map Prefabs.", this);
-            return;
+            Debug.LogError("[SAFE SPAWN] Missing map or player prefab.", this);
+            yield break;
         }
 
-        int randomIndex = Random.Range(0, mapPrefabs.Length);
-        GameObject spawnedMap = Instantiate(mapPrefabs[randomIndex], Vector3.zero, Quaternion.identity);
+        int index = Random.Range(0, mapPrefabs.Length);
+        if (mapPrefabs[index] == null)
+        {
+            Debug.LogError($"[SAFE SPAWN] Map index {index} is null.", this);
+            yield break;
+        }
 
-        Transform spawnPoint = FindPlayerSpawnPoint(spawnedMap.transform);
-        if (spawnPoint != null && playerPrefab != null)
+        GameObject spawnedMap = Instantiate(mapPrefabs[index], Vector3.zero, Quaternion.identity);
+        Debug.Log($"<color=#00FFFF><b>[SAFE SPAWN] MAP: {spawnedMap.name} | INDEX: {index}</b></color>", spawnedMap);
+
+        // Let the map run its initial Start/Update before testing physics.
+        yield return null;
+        float deadline = Time.realtimeSinceStartup + spawnWaitSeconds;
+        Transform spawnPoint = null;
+        TerrainCollider ground = null;
+        RaycastHit groundHit = default;
+        bool found = false;
+        string reason = "No active spawn point or terrain collider";
+
+        CharacterController cc = playerPrefab.GetComponent<CharacterController>();
+        if (cc == null)
         {
-            Instantiate(playerPrefab, spawnPoint.position, spawnPoint.rotation);
-            Debug.Log("[RandomMapManager] Đã tạo Map và Player.", this);
+            Debug.LogError("[SAFE SPAWN] Player prefab has no CharacterController on its root.", playerPrefab);
+            yield break;
         }
-        else
+
+        while (Time.realtimeSinceStartup < deadline)
         {
-            Debug.LogError("[RandomMapManager] Map không có PlayerSpawnPoint hoặc thiếu Player Prefab.", this);
+            if (spawnedMap == null) yield break;
+            spawnPoint = FindPlayerSpawnPoint(spawnedMap.transform);
+            if (spawnPoint != null)
+            {
+                Physics.SyncTransforms();
+                found = TryFindGround(spawnedMap, spawnPoint.position, out ground, out groundHit, out reason);
+                if (found) break;
+            }
+            else reason = "No active PlayerSpawnPoint tag in selected map";
+            yield return null;
         }
+
+        if (!found)
+        {
+            Debug.LogError($"[SAFE SPAWN] CANCELLED: {spawnedMap.name}. {reason}. SpawnPoint: {(spawnPoint != null ? spawnPoint.position.ToString() : "missing")}", spawnedMap);
+            yield break;
+        }
+
+        int playerLayer = playerPrefab.layer;
+        int groundLayer = ground.gameObject.layer;
+        bool ignored = Physics.GetIgnoreLayerCollision(playerLayer, groundLayer);
+        if (ignored)
+            Debug.LogWarning($"[SAFE SPAWN] Layer matrix ignores {LayerMask.LayerToName(playerLayer)} vs {LayerMask.LayerToName(groundLayer)}. Check collision overrides too.", ground);
+
+        // Root must be upright. Preserve spawn yaw, not pitch/roll.
+        Quaternion rotation = Quaternion.Euler(0f, spawnPoint.eulerAngles.y, 0f);
+        Vector3 scale = playerPrefab.transform.localScale;
+        float radius = cc.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
+        float halfHeight = Mathf.Max(cc.height * Mathf.Abs(scale.y) * 0.5f, radius);
+        Vector3 centerOffset = rotation * Vector3.Scale(cc.center, scale);
+        float bottomOffset = halfHeight - centerOffset.y;
+        Vector3 spawnPosition = new Vector3(spawnPoint.position.x, groundHit.point.y + bottomOffset + spawnClearance, spawnPoint.position.z);
+
+        // Ensure the capsule bottom is also clear at nearby points on sloped terrain.
+        float highest = groundHit.point.y;
+        Vector3 centerXZ = spawnPosition + new Vector3(centerOffset.x, 0f, centerOffset.z);
+        Vector3[] offsets = { Vector3.zero, Vector3.right, Vector3.left, Vector3.forward, Vector3.back,
+            new Vector3(1,0,1).normalized, new Vector3(-1,0,1).normalized,
+            new Vector3(1,0,-1).normalized, new Vector3(-1,0,-1).normalized };
+        foreach (Vector3 offset in offsets)
+        {
+            if (TryFindGround(spawnedMap, centerXZ + offset * radius, out _, out RaycastHit nearby, out _))
+                highest = Mathf.Max(highest, nearby.point.y);
+        }
+        spawnPosition.y = highest + bottomOffset + spawnClearance;
+
+        Debug.Log($"<color=#00FF88><b>[SAFE SPAWN] GROUND FOUND</b></color>\nMap: {spawnedMap.name}\nMarker: {spawnPoint.name} {spawnPoint.position}\nCollider: {ground.name} | Layer: {LayerMask.LayerToName(groundLayer)}\nSurface Y: {groundHit.point.y:F2} | Highest sample: {highest:F2}\nBottom offset: {bottomOffset:F2}\nActual requested spawn: {spawnPosition}", spawnedMap);
+        GameObject player = Instantiate(playerPrefab, spawnPosition, rotation);
+        Physics.SyncTransforms();
+        CharacterController runtimeCC = player.GetComponent<CharacterController>();
+        Debug.Log($"<color=#00FF88><b>[SAFE SPAWN] PLAYER CREATED</b></color> Root: {player.transform.position} | Capsule bottom: {runtimeCC.bounds.min.y:F2}", player);
 
         StartCoroutine(BindChestTerrain(spawnedMap));
+        yield return null;
+        if (player != null)
+            Debug.Log($"<color=#FFFF00><b>[SAFE SPAWN] NEXT FRAME</b></color> Root: {player.transform.position} | Bottom: {runtimeCC.bounds.min.y:F2} | Grounded: {runtimeCC.isGrounded}", player);
     }
 
-    // Chỉ tìm PlayerSpawnPoint bên trong map vừa spawn để tránh nhầm object của scene khác.
     private static Transform FindPlayerSpawnPoint(Transform mapRoot)
     {
+        Transform first = null;
         foreach (Transform child in mapRoot.GetComponentsInChildren<Transform>(true))
         {
-            if (child.CompareTag("PlayerSpawnPoint")) return child;
+            if (!child.gameObject.activeInHierarchy || !child.CompareTag("PlayerSpawnPoint")) continue;
+            if (first == null) first = child;
+            else Debug.LogWarning($"[SAFE SPAWN] Multiple active markers: {first.name}, {child.name}. Using first.", mapRoot);
         }
-        return null;
+        return first;
     }
 
-    // Chờ Terrain thuộc map runtime sẵn sàng rồi mới khởi tạo spawn rương.
+    private static bool TryFindGround(GameObject map, Vector3 point, out TerrainCollider selected, out RaycastHit best, out string reason)
+    {
+        selected = null;
+        best = default;
+        reason = "No enabled TerrainCollider at spawn XZ, or terrain ray missed (bounds/hole).";
+        foreach (TerrainCollider tc in map.GetComponentsInChildren<TerrainCollider>())
+        {
+            if (!tc.enabled || tc.terrainData == null) continue;
+            Bounds b = tc.bounds;
+            if (point.x < b.min.x || point.x > b.max.x || point.z < b.min.z || point.z > b.max.z) continue;
+            Vector3 origin = new Vector3(point.x, b.max.y + 10f, point.z);
+            if (tc.Raycast(new Ray(origin, Vector3.down), out RaycastHit hit, b.size.y + 20f) &&
+                (selected == null || hit.point.y > best.point.y))
+            {
+                selected = tc;
+                best = hit;
+            }
+        }
+        return selected != null;
+    }
+
+    // Existing chest integration retained from the supplied source.
     private IEnumerator BindChestTerrain(GameObject spawnedMap)
     {
         if (chestManager == null)

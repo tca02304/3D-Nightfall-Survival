@@ -1,4 +1,5 @@
-﻿using System.Collections;
+﻿using Nightfall.Stats;
+using System.Collections;
 using UnityEngine;
 
 public class TreeHealths : MonoBehaviour
@@ -15,6 +16,47 @@ public class TreeHealths : MonoBehaviour
 
     private Vector3 originalPosition;
     private bool isShaking = false;
+    [Header("Gathering (Nightfall core)")]
+    [SerializeField] private string resourceItemCode;
+    private bool dead;
+    private float lootMultiplier = 1f;
+
+    public void TakeGatherHit(PlayerStatProvider player)
+    {
+        if (player == null || dead) return;
+        string code = ResolveResourceCode();
+        if (string.IsNullOrEmpty(code)) { Debug.LogWarning("[Gather] Assign resourceItemCode on " + name, this); return; }
+        var roll = player.RollGatherHit(code);
+        if (roll.damage <= 0) return;
+        lootMultiplier = player.GetStat(StatType.LootMultiplier);
+        TakeDamage(roll.damage);
+    }
+    private string ResolveResourceCode()
+    {
+        if (!string.IsNullOrWhiteSpace(resourceItemCode)) return resourceItemCode;
+        if (treeData != null && treeData.woodPrefab != null && ItemDatabase.Instance != null)
+        {
+            var item = treeData.woodPrefab.GetComponent<WorldItem>();
+            var d = item == null ? null : ItemDatabase.Instance.GetDefinitionById(item.ItemId);
+            if (d != null && ItemGameplayRules.TryGetResource(d.ItemCode, out _, out _)) return d.ItemCode;
+        }
+        // TreeData names verified in the shared source; ambiguous names need explicit Inspector assignment.
+        string n = treeData == null ? "" : treeData.name.ToLowerInvariant().Replace(" ", "");
+        switch (n)
+        {
+            case "birch": return "wood_birch";
+            case "oak": return "wood_oak";
+            case "poplar": return "wood";
+            case "ironore": return "iron_ore";
+            case "goldore": return "gold_ore";
+            case "mithrore": case "mithrilore": return "mithril_ore";
+            case "adamatiteore": case "adamantiteore": return "adamantite_ore";
+            case "obamiumore": return "obamium_ore";
+            case "coalore": return "coal";
+            case "rock1": case "rock2": case "rock3": return "stone";
+            default: return null;
+        }
+    }
 
     void Start()
     {
@@ -38,11 +80,12 @@ public class TreeHealths : MonoBehaviour
     void Update()
     {
         // Phím test nhanh (Bấm Space để trừ máu cây)
-       
+
     }
 
     public void TakeDamage(float damage)
     {
+        if (dead || !(damage > 0f)) return;
         currentHealth -= damage;
         float maxHp = treeData != null ? treeData.maxHealth : 100f;
         currentHealth = Mathf.Clamp(currentHealth, 0, maxHp);
@@ -91,6 +134,8 @@ public class TreeHealths : MonoBehaviour
 
     void Die()
     {
+        if (dead) return;
+        dead = true;
         if (hpUI != null) hpUI.Hide();
         SpawnLoot();
         Destroy(gameObject);
@@ -98,14 +143,25 @@ public class TreeHealths : MonoBehaviour
 
     void SpawnLoot()
     {
-        if (treeData != null && treeData.woodPrefab != null)
+        if (treeData != null)
         {
-            int dropCount = Random.Range(treeData.minWoodCount, treeData.maxWoodCount + 1);
+            string resourceCode = ResolveResourceCode();
+            var definition = ItemDatabase.Instance != null && !string.IsNullOrEmpty(resourceCode) ? ItemDatabase.Instance.Catalog.GetByCode(resourceCode) : null;
+            int baseCount = Random.Range(treeData.minWoodCount, treeData.maxWoodCount + 1);
+            float expected = Mathf.Max(0f, baseCount * lootMultiplier);
+            int dropCount = Mathf.FloorToInt(expected);
+            if (Random.value < expected - dropCount) dropCount++;
             Vector3 spawnPos = dropSpawnPoint != null ? dropSpawnPoint.position : transform.position + Vector3.up * 2f;
 
             for (int i = 0; i < dropCount; i++)
             {
                 Vector3 randomOffset = new Vector3(Random.Range(-1f, 1f), 0.5f, Random.Range(-1f, 1f));
+                if (definition != null && definition.WorldPrefab != null)
+                {
+                    RewardWorldDrop.Spawn(definition, 1, spawnPos + randomOffset);
+                    continue;
+                }
+                if (treeData.woodPrefab == null) { Debug.LogWarning("[Gather] Missing drop prefab for " + resourceCode, this); break; }
                 GameObject droppedItem = Instantiate(treeData.woodPrefab, spawnPos + randomOffset, Quaternion.identity);
 
                 Rigidbody rb = droppedItem.GetComponent<Rigidbody>();

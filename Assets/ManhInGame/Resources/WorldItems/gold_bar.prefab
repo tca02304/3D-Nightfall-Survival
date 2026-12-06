@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 4840256683172033625}
   - component: {fileID: 7861099735399433909}
   - component: {fileID: 8706518595115483310}
-  - component: {fileID: 6811147039005228880}
+  - component: {fileID: 8086854723002000}
   m_Layer: 0
   m_Name: gold_bar
   m_TagString: Untagged
@@ -131,10 +131,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: 0
   amount: 1
-  pickupDelay: 0.5
+  pickupRadius: 1.2
+  ownerPickupCooldown: 0.65
   retryInterval: 0.35
---- !u!65 &6811147039005228880
-BoxCollider:
+--- !u!64 &8086854723002000
+MeshCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -151,9 +152,10 @@ BoxCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.74869925, y: 1, z: 0.3499232}
-  m_Center: {x: 0, y: 0, z: 0.058040112}
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: b7b69fae17c74aa4bb832f3afdc6866b, type: 2}
 --- !u!1 &5679669694399496833
 GameObject:
   m_ObjectHideFlags: 0
@@ -201,9 +203,9 @@ SphereCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 0.62
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Radius: 0.7106197
+  m_Center: {x: 0, y: 0.0101794, z: 0}

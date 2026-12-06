@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 8667442819562869185}
   - component: {fileID: 2244874078462592989}
   - component: {fileID: -6285572979743901404}
-  - component: {fileID: 6187228168025907258}
+  - component: {fileID: 6332971514597492661}
   m_Layer: 0
   m_Name: wood_oak
   m_TagString: Untagged
@@ -131,10 +131,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: 0
   amount: 1
-  pickupDelay: 0.5
+  pickupRadius: 1.2
+  ownerPickupCooldown: 0.65
   retryInterval: 0.35
---- !u!65 &6187228168025907258
-BoxCollider:
+--- !u!64 &6332971514597492661
+MeshCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -151,9 +152,10 @@ BoxCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.29199064, y: 0.67130244, z: 2.5983787}
-  m_Center: {x: -0.00024089217, y: 0.0009174347, z: 0.03503108}
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: a8840b1a4cf856c4c82ab7c760136157, type: 2}
 --- !u!1 &5752655289564356894
 GameObject:
   m_ObjectHideFlags: 0
@@ -201,9 +203,9 @@ SphereCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 1.3
-  m_Center: {x: 0.06, y: 0, z: 0}
+  m_Radius: 1.545172
+  m_Center: {x: 0.059999943, y: 0, z: 0.071433544}

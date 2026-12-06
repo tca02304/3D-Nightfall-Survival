@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using Nightfall.Stats;
+using UnityEngine;
 using UnityEngine.UI;
 
 public class TreeHealthController : MonoBehaviour
@@ -6,6 +7,14 @@ public class TreeHealthController : MonoBehaviour
     [Header("Cấu hình loại cây")]
     public float maxHealth = 100f; // Các loại cây khác nhau có thể chỉnh số này (Cây to = máu nhiều, cây nhỏ = máu ít)
     private float currentHealth;
+    [SerializeField] private string resourceItemCode = "wood";
+    private bool dead;
+    public void TakeGatherHit(PlayerStatProvider player)
+    {
+        if (player == null || dead) return;
+        var roll = player.RollGatherHit(resourceItemCode);
+        if (roll.damage > 0f) TakeDamage(roll.damage);
+    }
 
     [Header("UI References")]
     public GameObject healthCanvasObject; // Kéo Canvas chứa Slider vào đây
@@ -46,6 +55,7 @@ public class TreeHealthController : MonoBehaviour
     // Hàm gọi khi MC tương tác/chặt vào cây
     public void TakeDamage(float damageAmount)
     {
+        if (dead || !(damageAmount > 0f)) return;
         currentHealth -= damageAmount;
         currentHealth = Mathf.Clamp(currentHealth, 0, maxHealth);
 
@@ -80,6 +90,7 @@ public class TreeHealthController : MonoBehaviour
 
     void Die()
     {
+        dead = true;
         // Xử lý khi cây hết máu (rơi gỗ, biến mất,...)
         Destroy(gameObject);
     }

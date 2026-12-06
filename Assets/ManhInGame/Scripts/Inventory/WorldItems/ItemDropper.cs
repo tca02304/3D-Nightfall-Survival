@@ -100,6 +100,37 @@ public class ItemDropper : MonoBehaviour
         return slot != null && !slot.isEmpty() && DropFromSlot(slotIndex, slot.Amount);
     }
 
+    public bool DropEquipped(
+    PlayerEquipment owner,
+    ArmorSlot slot,
+    int expectedId)
+    {
+        if (owner == null ||
+            playerRoot == null ||
+            owner.transform != playerRoot ||
+            expectedId <= 0 ||
+            owner.GetId(slot) != expectedId)
+        {
+            return false;
+        }
+
+        WorldItem spawned = SpawnWorldItem(expectedId, 1);
+
+        if (spawned == null)
+            return false;
+
+        if (!owner.TryRemoveForWorldDrop(slot, expectedId))
+        {
+            spawned.gameObject.SetActive(false);
+            Destroy(spawned.gameObject);
+            return false;
+        }
+
+        LaunchWorldItem(spawned);
+
+        return true;
+    }
+
     // Drop a chosen amount from the selected Hotbar slot.
     public bool DropSelectedItem(int amount = 1)
     {
@@ -140,6 +171,7 @@ public class ItemDropper : MonoBehaviour
         {
             item = Instantiate(prefab, position, Quaternion.identity);
             item.Setup(itemId, amount);
+            EnsureAboveTerrain(item);
             item.SetDropOwner(playerRoot);
 
             if (!item.gameObject.activeSelf)
@@ -160,6 +192,33 @@ public class ItemDropper : MonoBehaviour
             Debug.LogError($"[ItemDropper] Spawn failed: {ex.Message}", this);
             return null;
         }
+    }
+
+    // Prevent a drop from starting partially underground on slopes or tall player rigs.
+    private void EnsureAboveTerrain(WorldItem item)
+    {
+        Physics.SyncTransforms();
+        Vector3 pos = item.transform.position;
+        bool found = false; float surface = float.NegativeInfinity;
+        foreach (var terrain in Terrain.activeTerrains)
+        {
+            var c = terrain.GetComponent<TerrainCollider>();
+            if (c == null || !c.enabled || !c.gameObject.activeInHierarchy || c.terrainData == null) continue;
+            Bounds b = c.bounds;
+            if (pos.x < b.min.x || pos.x > b.max.x || pos.z < b.min.z || pos.z > b.max.z) continue;
+            var ray = new Ray(new Vector3(pos.x, b.max.y + 10f, pos.z), Vector3.down);
+            if (c.Raycast(ray, out RaycastHit hit, b.size.y + 20f)) { surface = Mathf.Max(surface, hit.point.y); found = true; }
+        }
+        if (!found) return;
+        float bottom = float.PositiveInfinity;
+        foreach (var c in item.GetComponentsInChildren<Collider>())
+            if (c.enabled && !c.isTrigger && c.attachedRigidbody == item.GetComponent<Rigidbody>()) bottom = Mathf.Min(bottom, c.bounds.min.y);
+        if (float.IsInfinity(bottom)) return;
+        float lift = surface + .15f - bottom;
+        if (lift <= 0) return;
+        item.GetComponent<Rigidbody>().position = pos + Vector3.up * lift;
+        Physics.SyncTransforms();
+        Debug.Log($"<color=#80FFB0>[DROP SAFE SPAWN]</color> {item.name}: lifted {lift:F2}m", item);
     }
 
     // Read horizontal facing direction so a player looking down does not throw into the ground.

@@ -47,12 +47,12 @@ SphereCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 1.1
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Radius: 1.3505435
+  m_Center: {x: 0.12152672, y: 0, z: 0}
 --- !u!1 &2806833526013768684
 GameObject:
   m_ObjectHideFlags: 0
@@ -66,7 +66,7 @@ GameObject:
   - component: {fileID: 2979101572395965235}
   - component: {fileID: -1526893152785589463}
   - component: {fileID: 1719216995592389175}
-  - component: {fileID: 8727617156812933904}
+  - component: {fileID: 3574323773605948490}
   m_Layer: 0
   m_Name: raw_meat
   m_TagString: Untagged
@@ -184,10 +184,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: 0
   amount: 1
-  pickupDelay: 0.5
+  pickupRadius: 1.2
+  ownerPickupCooldown: 0.65
   retryInterval: 0.35
---- !u!136 &8727617156812933904
-CapsuleCollider:
+--- !u!64 &3574323773605948490
+MeshCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -204,8 +205,7 @@ CapsuleCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.7423107
-  m_Height: 2.1831136
-  m_Direction: 0
-  m_Center: {x: 0.14000368, y: -0.00018835068, z: -0.0023739934}
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: 8c3f0540895c4ac45ab50356fb90b0d0, type: 2}

@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 8640708266615917033}
   - component: {fileID: -3089244120776478789}
   - component: {fileID: 3218341334606675808}
-  - component: {fileID: 8549240701538204705}
+  - component: {fileID: 6852019713733767145}
   m_Layer: 0
   m_Name: iron_bar
   m_TagString: Untagged
@@ -131,10 +131,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemId: 0
   amount: 1
-  pickupDelay: 0.5
+  pickupRadius: 1.2
+  ownerPickupCooldown: 0.65
   retryInterval: 0.35
---- !u!65 &8549240701538204705
-BoxCollider:
+--- !u!64 &6852019713733767145
+MeshCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -151,9 +152,10 @@ BoxCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.74869925, y: 1, z: 0.27906138}
-  m_Center: {x: 0, y: 0, z: 0.022609204}
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: b7b69fae17c74aa4bb832f3afdc6866b, type: 2}
 --- !u!1 &9137369157034794211
 GameObject:
   m_ObjectHideFlags: 0
@@ -201,9 +203,9 @@ SphereCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 0.62
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Radius: 0.6887095
+  m_Center: {x: 0, y: 0.0020257235, z: 0}

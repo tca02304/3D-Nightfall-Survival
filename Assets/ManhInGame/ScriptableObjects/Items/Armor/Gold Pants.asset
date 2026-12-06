@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 806c6b0ded71c084e8ff65bdcc55a266, type: 3}
+  m_Name: Gold Pants
+  m_EditorClassIdentifier: 
+  itemId: 1010
+  itemCode: gold_pants
+  displayName: Gold Pants
+  description: 'Armor: 6 defense points'
+  icon: {fileID: 21300000, guid: da5f3186869ba6c47984b3faacca116b, type: 3}
+  maxStack: 1
+  itemType: Armor
+  buyPrice: 0
+  sellPrice: 0
+  canSell: 0
+  isActive: 1
+  weaponStat:
+    itemId: 0
+    damage: 0
+    attackSpeed: 0
+    attackRange: 0
+    durability: 0
+    criticalChance: 0
+  toolStat:
+    itemId: 0
+    toolType: 
+    toolPower: 0
+    toolTier: 0
+    actionSpeed: 1
+    durability: 0
+  consumableStat:
+    itemId: 0
+    healHP: 0
+    restoreStamina: 0
+  worldPrefab: {fileID: 5347343993940454632, guid: e730b6af0e3d7934c8eb9fad6931aa5a, type: 3}
+  heldVisualPrefab: {fileID: 1355339849894348837, guid: e730b6af0e3d7934c8eb9fad6931aa5a, type: 3}
+  armor:
+    slot: 1
+    tier: 2
+    defense: 6
