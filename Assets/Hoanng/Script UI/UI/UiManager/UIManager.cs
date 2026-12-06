@@ -20,16 +20,33 @@ public class UIManager : MonoBehaviour
     [Header("Furnace (ManhInGame Core)")]
     [SerializeField] private FurnacePanelUI furnacePanel;
 
+    [Header("Powerup Drawer (ManhInGame Core)")]
+    [SerializeField] private Nightfall.Stats.PowerupDrawerUI powerupDrawer;
+
     [Header("In-game hotbar only")]
     [Tooltip("HUDCanvas/HUD/HotbarContainer on the spawned Player. Do not assign inventory's embedded hotbar.")]
     [SerializeField] private GameObject gameplayHotbarRoot;
     private FurnaceController activeFurnace;
 
     public bool OwnsGameplayCursor => manageGameplayCursor && IsGameplayScene();
-    public bool IsGameplayInputBlocked => !IsGameplayScene() || isChangingScene || Time.timeScale <= 0f ||
-        IsOpen(uiInventory) || IsOpen(uiCrafting) || IsFurnaceOpen ||
+    public bool IsPowerupDrawerOpen => ResolvePowerupDrawer() != null && powerupDrawer.IsOpen;
+    public bool IsInventoryOrModalOpen => IsOpen(uiInventory) || IsOpen(uiCrafting) || IsFurnaceOpen ||
         IsOpen(uiPause) || IsOpen(uiSetting) || IsOpen(uiGameOver);
+    public bool IsGameplayInputBlocked => !IsGameplayScene() || isChangingScene || Time.timeScale <= 0f ||
+        IsPowerupDrawerOpen || IsInventoryOrModalOpen;
     public bool IsFurnaceOpen => furnacePanel != null && furnacePanel.gameObject.activeInHierarchy;
+
+    private Nightfall.Stats.PowerupDrawerUI ResolvePowerupDrawer()
+    {
+        if (powerupDrawer == null)
+            powerupDrawer = FindFirstObjectByType<Nightfall.Stats.PowerupDrawerUI>(FindObjectsInactive.Include);
+        return powerupDrawer;
+    }
+
+    public bool CanOpenPowerupDrawer()
+    {
+        return IsGameplayScene() && !isChangingScene && Time.timeScale > 0f && !IsInventoryOrModalOpen;
+    }
 
     [Header("Scene / Cursor")]
     [SerializeField] private string gameplaySceneName = "GamePlay";
@@ -112,6 +129,10 @@ public class UIManager : MonoBehaviour
             {
                 CloseFurnace();
             }
+            else if (IsPowerupDrawerOpen)
+            {
+                powerupDrawer.SetOpen(false);
+            }
             else
             {
                 ShowPauseMenu();
@@ -122,11 +143,13 @@ public class UIManager : MonoBehaviour
         if (IsOpen(uiPause) || IsOpen(uiSetting))
             return;
 
-        // ESC must close an active furnace before opening the pause menu.
-        // Inventory/Tab toggles close the furnace together with its inventory view.
-
+        // ESC must close an active furnace or powerup drawer before opening the pause menu.
+        // Inventory and Powerup Drawer are strictly mutually exclusive: ignore Inventory key while Powerup Drawer is open.
         if (Input.GetKeyDown(KeyCode.I) || Input.GetKeyDown(KeyCode.Tab))
+        {
+            if (IsPowerupDrawerOpen) return;
             ToggleInventory();
+        }
     }
 
     // Restore gameplay HUD if a Resume button closes Pause without raising OnResumeGame.
@@ -199,12 +222,14 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    // Hide both inventory-related panels to prevent them surviving pause.
+    // Hide gameplay panels to prevent them surviving pause/settings/game-over.
     private void CloseGameplayPanels()
     {
         SetPanel(uiInventory, false);
         SetPanel(uiCrafting, false);
         CloseFurnaceInternal();
+        if (powerupDrawer != null && powerupDrawer.IsOpen)
+            powerupDrawer.ForceCloseWithoutCursorRefresh();
         UpdateHotbarVisibility();
     }
 
@@ -283,7 +308,7 @@ public class UIManager : MonoBehaviour
         if (!manageGameplayCursor || !IsGameplayScene() || isChangingScene)
             return;
 
-        bool needPointer = IsFurnaceOpen || IsOpen(uiInventory) || IsOpen(uiCrafting) ||
+        bool needPointer = IsPowerupDrawerOpen || IsFurnaceOpen || IsOpen(uiInventory) || IsOpen(uiCrafting) ||
                            IsOpen(uiPause) || IsOpen(uiSetting) || IsOpen(uiGameOver) ||
                            Time.timeScale == 0f;
 
@@ -356,10 +381,10 @@ public class UIManager : MonoBehaviour
         RefreshCursor();
     }
 
-    // Open crafting only when gameplay is not paused or game-over.
+    // Open crafting only when gameplay is not paused, game-over, or showing Powerup Drawer.
     private void ShowCrafting()
     {
-        if (!CanOpenGameplayPanel())
+        if (!CanOpenGameplayPanel() || IsPowerupDrawerOpen)
             return;
 
         SetPanel(uiInventory, false);
@@ -368,10 +393,10 @@ public class UIManager : MonoBehaviour
         RefreshCursor();
     }
 
-    // Open inventory and close crafting first.
+    // Open inventory and close crafting first; strictly blocked while Powerup Drawer is open.
     private void ShowInventory()
     {
-        if (!CanOpenGameplayPanel())
+        if (!CanOpenGameplayPanel() || IsPowerupDrawerOpen)
             return;
 
         SetPanel(uiCrafting, false);
@@ -380,10 +405,10 @@ public class UIManager : MonoBehaviour
         RefreshCursor();
     }
 
-    // Toggle inventory with no duplicate I/Tab event or hidden crafting overlap.
+    // Toggle inventory with no duplicate I/Tab event or overlap with Powerup Drawer.
     private void ToggleInventory()
     {
-        if (!CanOpenGameplayPanel())
+        if (!CanOpenGameplayPanel() || IsPowerupDrawerOpen)
             return;
 
         if (IsFurnaceOpen || IsOpen(uiInventory))
@@ -469,6 +494,7 @@ public class UIManager : MonoBehaviour
         if (uiSetting == null) uiSetting = FindFirstObjectByType<UiSetting>(FindObjectsInactive.Include);
         if (uiGameOver == null) uiGameOver = FindFirstObjectByType<UiGameOver>(FindObjectsInactive.Include);
         if (furnacePanel == null) furnacePanel = FindFirstObjectByType<FurnacePanelUI>(FindObjectsInactive.Include);
+        if (powerupDrawer == null) powerupDrawer = FindFirstObjectByType<Nightfall.Stats.PowerupDrawerUI>(FindObjectsInactive.Include);
         foreach (var panel in FindObjectsByType<ManhPanelAdapter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (uiInventory == null && panel.name.StartsWith("InventoryPanel")) uiInventory = panel;
@@ -484,6 +510,7 @@ public class UIManager : MonoBehaviour
         isChangingScene = false;
         gameplayHudRoot = null; // Any cached HUD from the previous scene may have been destroyed.
         gameplayHotbarRoot = null;
+        powerupDrawer = null;
         activeFurnace = null;
         hudHiddenByUIManager = false;
         Time.timeScale = 1f;

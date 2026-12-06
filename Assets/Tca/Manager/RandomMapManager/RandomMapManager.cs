@@ -145,8 +145,24 @@ public class RandomMapManager : MonoBehaviour
     // Existing chest integration retained from the supplied source.
     private IEnumerator BindChestTerrain(GameObject spawnedMap)
     {
-        if (chestManager == null)
-            chestManager = FindFirstObjectByType<ChestManager>();
+        if (chestManager == null || !chestManager.isActiveAndEnabled)
+        {
+            ChestManager[] managers = FindObjectsByType<ChestManager>(FindObjectsSortMode.None);
+            ChestManager mapFallback = null;
+            for (int i = 0; i < managers.Length; i++)
+            {
+                ChestManager candidate = managers[i];
+                if (candidate == null || !candidate.isActiveAndEnabled) continue;
+                if (spawnedMap != null && candidate.transform.IsChildOf(spawnedMap.transform))
+                {
+                    if (mapFallback == null) mapFallback = candidate;
+                    continue;
+                }
+                chestManager = candidate;
+                break;
+            }
+            if (chestManager == null) chestManager = mapFallback;
+        }
 
         if (chestManager == null)
         {

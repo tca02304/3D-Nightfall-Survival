@@ -133,6 +133,10 @@ public sealed class GridCraftingUI : MonoBehaviour
         resultProductIcon.raycastTarget = true;
         DisableChildRaycasts(resultProductIcon.transform);
 
+        var helpPanel = GetComponent<CraftingHelpPanelUI>();
+        if (helpPanel == null) helpPanel = gameObject.AddComponent<CraftingHelpPanelUI>();
+        helpPanel.Bind(controller);
+
         initialized = true;
     }
 

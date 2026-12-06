@@ -30,12 +30,18 @@ namespace Nightfall.Stats
         public bool TryPlace()
         {
             var hotbar = HotbarManager.Instance; var inv = InventoryManager.Instance;
-            if (hotbar == null || inv == null || stationPrefab == null || UIManager.Instance == null || UIManager.Instance.IsGameplayInputBlocked) return false;
+            if (hotbar == null || inv == null || stationPrefab == null) return false;
+            if (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked) return false;
             var item = hotbar.GetSelectedItem();
             if (item == null || item.itemCode != "furnace") return false;
             if (viewCamera == null) viewCamera = Camera.main;
+            if (groundMask.value == 0) groundMask = LayerMask.GetMask("Default", "Ground");
             if (viewCamera == null || groundMask.value == 0) { Debug.LogWarning("[Furnace] Assign camera and Ground Mask.", this); return false; }
-            if (!Physics.Raycast(viewCamera.transform.position, viewCamera.transform.forward, out var hit, reach, groundMask, QueryTriggerInteraction.Ignore) || Vector3.Angle(hit.normal, Vector3.up) > maxSlope) return false;
+            if (!Physics.Raycast(viewCamera.transform.position, viewCamera.transform.forward, out var hit, reach, groundMask, QueryTriggerInteraction.Ignore) || Vector3.Angle(hit.normal, Vector3.up) > maxSlope)
+            {
+                GameplayFeedbackToastUI.ShowWarning("Aim at flat ground within range to place Furnace.");
+                return false;
+            }
             int index = hotbar.SelectedInventoryIndex;
             if (index < 0 || index >= inv.Slots.Count || inv.Slots[index].ItemId != item.id || inv.Slots[index].Amount < 1) return false;
             var yaw = Quaternion.Euler(0, viewCamera.transform.eulerAngles.y, 0);
@@ -50,9 +56,12 @@ namespace Nightfall.Stats
             foreach (var other in Physics.OverlapBox(bounds.center, bounds.extents * .93f, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
             {
                 if (other == hit.collider || other.transform.IsChildOf(station.transform)) continue;
-                Destroy(station.gameObject); return false;
+                Destroy(station.gameObject);
+                GameplayFeedbackToastUI.ShowWarning("Not enough clear space here — step back slightly to place Furnace.");
+                return false;
             }
             if (!station.Initialize() || !inv.RemoveItemAt(index, 1)) { Destroy(station.gameObject); return false; }
+            GameplayFeedbackToastUI.ShowHighlight("Furnace placed! Press [E] to smelt.", 2f);
             Debug.Log("[Furnace] Placed one station.", station); return true;
         }
     }

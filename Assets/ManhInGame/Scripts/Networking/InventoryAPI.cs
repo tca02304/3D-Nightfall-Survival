@@ -246,7 +246,13 @@ public sealed class InventoryAPI : MonoBehaviour
         {
             InventorySlotData slot = inventory.Slots[i];
             if (slot != null && !slot.isEmpty())
-                slots.Add(new InventorySlotResponse { slotIndex = i, itemId = slot.ItemId, amount = slot.Amount });
+                slots.Add(new InventorySlotResponse
+                {
+                    slotIndex = i,
+                    itemId = slot.ItemId,
+                    amount = slot.Amount,
+                    currentDurability = slot.MaxDurability > 0 ? slot.CurrentDurability : -1
+                });
         }
         var crafting = new List<InventorySlotResponse>();
         GridIngredient[] cells = craftingController.CreateSnapshot();
@@ -260,7 +266,13 @@ public sealed class InventoryAPI : MonoBehaviour
             message = "Local inventory snapshot v1",
             data = slots.ToArray(),
             craftingSlots = crafting.ToArray(),
-            cursorSlot = cursor.isEmpty() ? null : new InventorySlotResponse { slotIndex = 0, itemId = cursor.ItemId, amount = cursor.Amount }
+            cursorSlot = cursor.isEmpty() ? null : new InventorySlotResponse
+            {
+                slotIndex = 0,
+                itemId = cursor.ItemId,
+                amount = cursor.Amount,
+                currentDurability = cursor.MaxDurability > 0 ? cursor.CurrentDurability : -1
+            }
         };
     }
 
@@ -277,7 +289,13 @@ public sealed class InventoryAPI : MonoBehaviour
         {
             slots = slots,
             craftingSlots = crafting,
-            cursorSlot = new SaveInventorySlot { slotIndex = 0, itemId = snapshot.cursorSlot.itemId, amount = snapshot.cursorSlot.amount }
+            cursorSlot = new SaveInventorySlot
+            {
+                slotIndex = 0,
+                itemId = snapshot.cursorSlot.itemId,
+                amount = snapshot.cursorSlot.amount,
+                currentDurability = snapshot.cursorSlot.currentDurability
+            }
         });
     }
 
@@ -286,7 +304,13 @@ public sealed class InventoryAPI : MonoBehaviour
     {
         var result = new SaveInventorySlot[records.Length];
         for (int i = 0; i < records.Length; i++)
-            result[i] = new SaveInventorySlot { slotIndex = records[i].slotIndex, itemId = records[i].itemId, amount = records[i].amount };
+            result[i] = new SaveInventorySlot
+            {
+                slotIndex = records[i].slotIndex,
+                itemId = records[i].itemId,
+                amount = records[i].amount,
+                currentDurability = records[i].currentDurability
+            };
         return result;
     }
 
@@ -357,7 +381,7 @@ public sealed class InventoryAPI : MonoBehaviour
         }
         var records = new List<InventorySlotRecord>(snapshot.data.Length);
         foreach (InventorySlotResponse slot in snapshot.data)
-            records.Add(new InventorySlotRecord(slot.slotIndex, slot.itemId, slot.amount));
+            records.Add(new InventorySlotRecord(slot.slotIndex, slot.itemId, slot.amount, slot.currentDurability));
         isApplyingLoad = true;
         try
         {
@@ -372,6 +396,7 @@ public sealed class InventoryAPI : MonoBehaviour
                 inv.CursorSlot.ItemName = item.name;
                 inv.CursorSlot.MaxStack = item.maxStack;
                 inv.CursorSlot.Amount = snapshot.cursorSlot.amount;
+                inv.CursorSlot.InitializeDurability(item, snapshot.cursorSlot.currentDurability);
             }
             inv.NotifyChanged();
             return true;

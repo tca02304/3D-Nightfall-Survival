@@ -49,9 +49,16 @@ namespace Nightfall.Stats
         }
 
         // Enumerate only currently active modifiers.
-        public IEnumerable<StatModifier> GetModifiers()
+        public IEnumerable<StatModifier> GetModifiers() => GetModifiers(null);
+
+        // Enumerate currently active modifiers with an optional (buffKey, stat) filter.
+        public IEnumerable<StatModifier> GetModifiers(Func<string, StatType, bool> filter)
         {
-            foreach (var b in active.Values) yield return b.modifier;
+            foreach (var b in active.Values)
+            {
+                if (filter != null && !filter(b.key, b.modifier.stat)) continue;
+                yield return b.modifier;
+            }
         }
 
         // Capture remaining gameplay seconds; no wall-clock expiration during offline play.

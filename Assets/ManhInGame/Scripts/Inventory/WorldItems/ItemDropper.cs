@@ -71,7 +71,8 @@ public class ItemDropper : MonoBehaviour
             return false;
 
         int itemId = slot.ItemId;
-        WorldItem spawned = SpawnWorldItem(itemId, amount);
+        int durability = slot.MaxDurability > 0 ? slot.CurrentDurability : -1;
+        WorldItem spawned = SpawnWorldItem(itemId, amount, durability);
         if (spawned == null)
             return false;
 
@@ -149,7 +150,7 @@ public class ItemDropper : MonoBehaviour
     }
 
     // Instantiate a single WorldItem representing the entire stack.
-    private WorldItem SpawnWorldItem(int itemId, int amount)
+    private WorldItem SpawnWorldItem(int itemId, int amount, int durability = -1)
     {
         Transform origin = dropOrigin != null ? dropOrigin : playerRoot;
         if (origin == null)
@@ -170,7 +171,7 @@ public class ItemDropper : MonoBehaviour
         try
         {
             item = Instantiate(prefab, position, Quaternion.identity);
-            item.Setup(itemId, amount);
+            item.Setup(itemId, amount, durability);
             EnsureAboveTerrain(item);
             item.SetDropOwner(playerRoot);
 

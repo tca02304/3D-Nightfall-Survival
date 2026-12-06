@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 9049683369893226213}
   - component: {fileID: 1459582981539599702}
   - component: {fileID: 8448344552904285400}
+  - component: {fileID: 6500000000000081001}
   m_Layer: 0
   m_Name: Furnace
   m_TagString: Untagged
@@ -28,7 +29,7 @@ Transform:
   m_GameObject: {fileID: 2774812300361501559}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1289.1957, y: 478.14697, z: -1271.9851}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -103,3 +104,24 @@ MonoBehaviour:
   furnaceFuelCsv: {fileID: 4900000, guid: a2ac216097fb537db99ebc6df5cc8433, type: 3}
   slotCapacity: 64
   simulateAutomatically: 1
+--- !u!65 &6500000000000081001
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2774812300361501559}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.5, y: 6.3569865, z: 3.5}
+  m_Center: {x: 0, y: 2.2065823, z: 0.0067236423}

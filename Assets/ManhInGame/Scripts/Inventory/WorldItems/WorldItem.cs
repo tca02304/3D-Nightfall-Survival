@@ -125,8 +125,10 @@ public class WorldItem : MonoBehaviour
         return sphere;
     }
 
-    // Initialize the spawned world item with its ItemId and stack amount.
-    public void Setup(int newItemId, int newAmount)
+    private int currentDurability = -1;
+
+    // Initialize the spawned world item with its ItemId, stack amount, and optional remaining durability.
+    public void Setup(int newItemId, int newAmount, int durability = -1)
     {
         if (newItemId <= 0 || newAmount <= 0)
         {
@@ -140,6 +142,7 @@ public class WorldItem : MonoBehaviour
 
         itemId = newItemId;
         amount = newAmount;
+        currentDurability = durability;
     }
 
     // Called only after the actual catalog ID has been assigned by ItemDropper.
@@ -305,7 +308,7 @@ public class WorldItem : MonoBehaviour
             int previous = amount;
 
             int remaining =
-                inventory.AddItem(item, previous);
+                inventory.AddItem(item, previous, currentDurability);
 
             if (remaining < 0 || remaining > previous)
             {

@@ -2,6 +2,14 @@
 using System.Collections;
 using UnityEngine;
 
+public enum GatherHitOutcome
+{
+    Ignored,
+    Blocked,
+    DamagedWood,
+    DamagedRock
+}
+
 public class TreeHealths : MonoBehaviour
 {
     [Header("Dữ liệu cấu hình cây (ScriptableObject)")]
@@ -20,16 +28,71 @@ public class TreeHealths : MonoBehaviour
     [SerializeField] private string resourceItemCode;
     private bool dead;
     private float lootMultiplier = 1f;
+    private int lastDamageFrame = -1;
 
-    public void TakeGatherHit(PlayerStatProvider player)
+    public event System.Action<float, float> OnHealthChanged;
+    public event System.Action OnDeath;
+    public float MaxHealth => treeData != null && treeData.maxHealth > 0f ? treeData.maxHealth : 100f;
+
+    public bool IsOreOrRockResource()
     {
-        if (player == null || dead) return;
         string code = ResolveResourceCode();
-        if (string.IsNullOrEmpty(code)) { Debug.LogWarning("[Gather] Assign resourceItemCode on " + name, this); return; }
-        var roll = player.RollGatherHit(code);
-        if (roll.damage <= 0) return;
+        if (!string.IsNullOrEmpty(code) &&
+            ItemGameplayRules.TryGetResource(code, out GatheringKind kind, out _))
+        {
+            return kind == GatheringKind.Pickaxe;
+        }
+        string lowerName = (treeData != null ? treeData.name : name).ToLowerInvariant();
+        return lowerName.Contains("ore") || lowerName.Contains("rock") || lowerName.Contains("coal") ||
+               lowerName.Contains("iron") || lowerName.Contains("gold") || lowerName.Contains("mithr") ||
+               lowerName.Contains("adam") || lowerName.Contains("obam") || lowerName.Contains("stone");
+    }
+
+    public bool IsTreeResource()
+    {
+        if (IsOreOrRockResource()) return false;
+        string code = ResolveResourceCode();
+        if (!string.IsNullOrEmpty(code) && code.StartsWith("wood", System.StringComparison.OrdinalIgnoreCase))
+            return true;
+        string lowerName = (treeData != null ? treeData.name : name).ToLowerInvariant();
+        return lowerName.Contains("birch") || lowerName.Contains("oak") || lowerName.Contains("poplar") ||
+               lowerName.Contains("tree") || lowerName.Contains("bush") || lowerName.Contains("fir") ||
+               lowerName.Contains("pine") || lowerName.Contains("spruce");
+    }
+
+    public GatherHitOutcome TakeGatherHit(PlayerStatProvider player)
+    {
+        return TakeGatherHit(player, out _);
+    }
+
+    public GatherHitOutcome TakeGatherHit(PlayerStatProvider player, out bool wasChunky)
+    {
+        wasChunky = false;
+        if (player == null || dead) return GatherHitOutcome.Ignored;
+        string code = ResolveResourceCode();
+        if (string.IsNullOrEmpty(code))
+        {
+            Debug.LogWarning("[Gather] Assign resourceItemCode on " + name, this);
+            return GatherHitOutcome.Ignored;
+        }
+
+        if (!player.TryRollGatherHit(code, out AttackRoll roll, out GatherValidationStatus status, out GatheringKind requiredKind, out int requiredMinTier))
+        {
+            if (status == GatherValidationStatus.WrongToolType || status == GatherValidationStatus.UnderTier)
+            {
+                string verb = requiredKind == GatheringKind.Pickaxe ? "mine" : "chop";
+                string resName = ItemGameplayRules.GetResourceDisplayName(code);
+                string reqTool = ItemGameplayRules.GetRequiredToolDisplay(requiredKind, requiredMinTier);
+                GameplayFeedbackToastUI.ShowWarning($"Need {reqTool} to {verb} {resName}!");
+                return GatherHitOutcome.Blocked;
+            }
+            return GatherHitOutcome.Ignored;
+        }
+
+        wasChunky = roll.chunky;
         lootMultiplier = player.GetStat(StatType.LootMultiplier);
         TakeDamage(roll.damage);
+        return requiredKind == GatheringKind.Pickaxe ? GatherHitOutcome.DamagedRock : GatherHitOutcome.DamagedWood;
     }
     private string ResolveResourceCode()
     {
@@ -46,7 +109,10 @@ public class TreeHealths : MonoBehaviour
         {
             case "birch": return "wood_birch";
             case "oak": return "wood_oak";
+            case "darkoak": case "wooddarkoak": return "wood_dark_oak";
             case "poplar": return "wood";
+            case "bush": return "wood";
+            case "spruce": case "spruce008": case "fir": return "wood_fir";
             case "ironore": return "iron_ore";
             case "goldore": return "gold_ore";
             case "mithrore": case "mithrilore": return "mithril_ore";
@@ -58,51 +124,61 @@ public class TreeHealths : MonoBehaviour
         }
     }
 
-    void Start()
+    private void OnEnable()
     {
-        // Khởi tạo máu dựa vào ScriptableObject
-        if (treeData != null)
-        {
-            currentHealth = treeData.maxHealth;
-        }
-        else
-        {
-            currentHealth = 100f; // Giá trị mặc định phòng hờ
-        }
-
-        // Tự tìm UI nếu chưa gán
-        if (hpUI == null)
-        {
-            hpUI = FindFirstObjectByType<TargetHPFollower>(FindObjectsInactive.Include);
-        }
+        dead = false;
+        isShaking = false;
+        lastDamageFrame = -1;
+        currentHealth = MaxHealth;
+        if (hpUI != null) hpUI.Hide();
     }
 
-    void Update()
+    void Start()
     {
-        // Phím test nhanh (Bấm Space để trừ máu cây)
+        currentHealth = MaxHealth;
 
+        // Chỉ bind UI nội bộ trên chính prefab này (không dùng FindFirstObjectByType toàn scene gây cướp UI).
+        if (hpUI == null)
+        {
+            hpUI = GetComponentInChildren<TargetHPFollower>(true);
+        }
+        if (hpUI == null)
+        {
+            hpUI = TargetHPFollower.CreateRuntimeBar(this);
+        }
+        if (hpUI != null)
+        {
+            hpUI.ConfigureForResource(this);
+        }
     }
 
     public void TakeDamage(float damage)
     {
-        if (dead || !(damage > 0f)) return;
-        currentHealth -= damage;
-        float maxHp = treeData != null ? treeData.maxHealth : 100f;
-        currentHealth = Mathf.Clamp(currentHealth, 0, maxHp);
+        if (dead || !(damage > 0f) || lastDamageFrame == Time.frameCount) return;
+        lastDamageFrame = Time.frameCount;
+
+        float maxHp = MaxHealth;
+        if (currentHealth <= 0f) currentHealth = maxHp;
+        currentHealth = Mathf.Clamp(currentHealth - damage, 0f, maxHp);
 
         // Kích hoạt hiệu ứng rung theo thông số trong ScriptableObject
-        if (!isShaking && treeData != null)
+        if (!isShaking && treeData != null && gameObject.activeInHierarchy)
         {
             StartCoroutine(ShakeTree());
         }
 
         // Cập nhật giao diện thanh máu
+        if (hpUI == null)
+        {
+            hpUI = GetComponentInChildren<TargetHPFollower>(true) ?? TargetHPFollower.CreateRuntimeBar(this);
+        }
         if (hpUI != null)
         {
             hpUI.ShowHP(transform, currentHealth, maxHp);
         }
+        OnHealthChanged?.Invoke(currentHealth, maxHp);
 
-        if (currentHealth <= 0)
+        if (currentHealth <= 0f)
         {
             Die();
         }
@@ -136,8 +212,25 @@ public class TreeHealths : MonoBehaviour
     {
         if (dead) return;
         dead = true;
+        StopAllCoroutines();
+        isShaking = false;
         if (hpUI != null) hpUI.Hide();
+        OnDeath?.Invoke();
         SpawnLoot();
+
+        // Notify pooled spawner if this resource is pool-managed so the spot stays depleted cleanly.
+        var treeSpawner = GetComponentInParent<TreeSpawner>();
+        if (treeSpawner != null && treeSpawner.MarkTreeDepleted(gameObject)) return;
+
+        var oreManager = GetComponentInParent<OreManager>();
+        if (oreManager != null && oreManager.MarkOreDepleted(gameObject)) return;
+
+        var zoneSpawner = GetComponentInParent<PooledManagerZone>();
+        if (zoneSpawner != null && zoneSpawner.MarkDepleted(gameObject)) return;
+
+        var pooledSpawner = GetComponentInParent<PooledResourceSpawner>();
+        if (pooledSpawner != null && pooledSpawner.MarkInstanceDepleted(gameObject)) return;
+
         Destroy(gameObject);
     }
 

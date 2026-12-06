@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 7994397767089954047}
   - component: {fileID: 3002044127926014105}
   - component: {fileID: 103015428002043544}
+  - component: {fileID: 7200000000000060001}
   m_Layer: 0
   m_Name: Spruce_008
   m_TagString: Untagged
@@ -28,7 +29,7 @@ Transform:
   m_GameObject: {fileID: 7459371780701216422}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 288.6, y: 100.3, z: 924.04}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 2.5, y: 2, z: 2.5}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -41,7 +42,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7459371780701216422}
-  m_Mesh: {fileID: -7722201907659181342, guid: 2f0d06460af8385498085d4e0b7f35d2, type: 3}
+  m_Mesh: {fileID: -7722201907659181342, guid: 9c3cc9079ba07f44d9dc3d1927940cee, type: 3}
 --- !u!23 &3002044127926014105
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -65,8 +66,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: fe080ac4caa5ec54d901a1dd5b00c562, type: 2}
-  - {fileID: 2100000, guid: ab51724c1521095418b1fe0ec94c0b46, type: 2}
+  - {fileID: 2100000, guid: 0990a854be3b2244c84d2fe078f84488, type: 2}
+  - {fileID: 2100000, guid: 1b3ec8b1c89df284db3f77489f0e5ce9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -111,3 +112,20 @@ CapsuleCollider:
   m_Height: 14.628065
   m_Direction: 1
   m_Center: {x: -0.030297851, y: 6.9581327, z: -0.014029312}
+--- !u!114 &7200000000000060001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7459371780701216422}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9bf4b4b8221918549b0c7236b48e3c68, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  treeData: {fileID: 11400000, guid: 390ff266d307d624ca6dcf536e884a23, type: 2}
+  currentHealth: 0
+  hpUI: {fileID: 0}
+  dropSpawnPoint: {fileID: 0}
+  resourceItemCode: wood_fir

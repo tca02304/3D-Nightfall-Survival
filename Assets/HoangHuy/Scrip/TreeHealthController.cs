@@ -11,9 +11,29 @@ public class TreeHealthController : MonoBehaviour
     private bool dead;
     public void TakeGatherHit(PlayerStatProvider player)
     {
-        if (player == null || dead) return;
-        var roll = player.RollGatherHit(resourceItemCode);
-        if (roll.damage > 0f) TakeDamage(roll.damage);
+        TakeGatherHitWithOutcome(player, out _);
+    }
+
+    public GatherHitOutcome TakeGatherHitWithOutcome(PlayerStatProvider player, out bool wasChunky)
+    {
+        wasChunky = false;
+        if (player == null || dead) return GatherHitOutcome.Ignored;
+        if (!player.TryRollGatherHit(resourceItemCode, out AttackRoll roll, out GatherValidationStatus status, out GatheringKind requiredKind, out int requiredMinTier))
+        {
+            if (status == GatherValidationStatus.WrongToolType || status == GatherValidationStatus.UnderTier)
+            {
+                string verb = requiredKind == GatheringKind.Pickaxe ? "mine" : "chop";
+                string resName = ItemGameplayRules.GetResourceDisplayName(resourceItemCode);
+                string reqTool = ItemGameplayRules.GetRequiredToolDisplay(requiredKind, requiredMinTier);
+                GameplayFeedbackToastUI.ShowWarning($"Need {reqTool} to {verb} {resName}!");
+                return GatherHitOutcome.Blocked;
+            }
+            return GatherHitOutcome.Ignored;
+        }
+
+        wasChunky = roll.chunky;
+        TakeDamage(roll.damage);
+        return requiredKind == GatheringKind.Pickaxe ? GatherHitOutcome.DamagedRock : GatherHitOutcome.DamagedWood;
     }
 
     [Header("UI References")]

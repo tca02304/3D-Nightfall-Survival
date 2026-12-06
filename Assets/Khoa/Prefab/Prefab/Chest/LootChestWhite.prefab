@@ -97,6 +97,7 @@ GameObject:
   - component: {fileID: 95243736805655561}
   - component: {fileID: 65061268324235159}
   - component: {fileID: 82709867586078768}
+  - component: {fileID: 7200000000000010001}
   m_Layer: 7
   m_Name: LootChestWhite
   m_TagString: Untagged
@@ -113,8 +114,8 @@ Transform:
   m_GameObject: {fileID: 1709254077376921}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 19.26, z: 0}
-  m_LocalScale: {x: 0.7, y: 0.7, z: 0.7}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.55, y: 0.55, z: 0.55}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4044625135789424}
@@ -383,3 +384,25 @@ Transform:
   - {fileID: 4589667821646929}
   m_Father: {fileID: 4884547391421755}
   m_LocalEulerAnglesHint: {x: 0, y: -0, z: -0}
+--- !u!114 &7200000000000010001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1709254077376921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e2b7e9c64fe39f469353bcebd00784b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  interactDistance: 3
+  isOpen: 0
+  lidTransform: {fileID: 4589667821646929}
+  possibleRewards: []
+  anim: {fileID: 95243736805655561}
+  openTrigger: Use
+  useProceduralLidWhenNoAnimator: 1
+  forceProceduralLid: 0
+  lidOpenEuler: {x: -100, y: 0, z: 0}
+  lidAnimationSeconds: 0.55

@@ -6,7 +6,7 @@ internal sealed class InventoryItemService : InventoryServiceBase
 {
     internal InventoryItemService(InventoryManager owner) : base(owner) { }
 
-    public int AddItem(ItemData item, int amount = 1)
+    public int AddItem(ItemData item, int amount = 1, int initialDurability = -1)
     {
         if (amount <= 0)
             return 0;
@@ -14,7 +14,7 @@ internal sealed class InventoryItemService : InventoryServiceBase
         if (!IsValidItem(item))
             return amount;
 
-        int remainingAmount = AddItemInternal(item, amount);
+        int remainingAmount = AddItemInternal(item, amount, initialDurability);
         int addedAmount = amount - remainingAmount;
 
         if (addedAmount > 0)
@@ -34,7 +34,7 @@ internal sealed class InventoryItemService : InventoryServiceBase
             && item.maxStack > 0;
     }
 
-    internal int AddItemInternal(ItemData item, int amount)
+    internal int AddItemInternal(ItemData item, int amount, int initialDurability = -1)
     {
         int remainingAmount = amount;
         int limit = Mathf.Min(inventorySize, Slots.Count);
@@ -74,6 +74,7 @@ internal sealed class InventoryItemService : InventoryServiceBase
             slot.ItemName = item.name;
             slot.Amount = amountToAdd;
             slot.MaxStack = item.maxStack;
+            slot.InitializeDurability(item, initialDurability);
 
             remainingAmount -= amountToAdd;
 
@@ -82,6 +83,38 @@ internal sealed class InventoryItemService : InventoryServiceBase
         }
 
         return remainingAmount;
+    }
+
+    public bool DamageItemAt(int slotIndex, int loss, out bool broken, out string brokenItemName)
+    {
+        broken = false;
+        brokenItemName = null;
+        if (slotIndex < 0 || slotIndex >= Slots.Count || loss <= 0)
+            return false;
+
+        InventorySlotData slot = Slots[slotIndex];
+        if (slot == null || slot.isEmpty())
+            return false;
+
+        if (slot.MaxDurability <= 0)
+        {
+            ItemData item = GetItemData(slot.ItemId);
+            slot.InitializeDurability(item);
+            if (slot.MaxDurability <= 0)
+                return false;
+        }
+
+        slot.CurrentDurability = Mathf.Max(0, slot.CurrentDurability - loss);
+        if (slot.CurrentDurability <= 0)
+        {
+            broken = true;
+            brokenItemName = !string.IsNullOrWhiteSpace(slot.ItemName) ? slot.ItemName : slot.ItemCode;
+            RemoveItemAt(slotIndex, 1);
+            return true;
+        }
+
+        Owner.NotifyChanged();
+        return true;
     }
 
     public bool RemoveItemAt(int slotIndex, int amount = 1)
@@ -133,7 +166,9 @@ internal sealed class InventoryItemService : InventoryServiceBase
             ItemCode = slot.ItemCode,
             ItemName = slot.ItemName,
             Amount = amount,
-            MaxStack = slot.MaxStack
+            MaxStack = slot.MaxStack,
+            CurrentDurability = slot.CurrentDurability,
+            MaxDurability = slot.MaxDurability
         };
 
         slot.Amount -= amount;

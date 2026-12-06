@@ -40,15 +40,16 @@ public class OreManager : MonoBehaviour
     [Header("Pool & Ẩn/Hiện theo khoảng cách Player")]
     [SerializeField] private Transform player;
     [SerializeField] private string playerTag = "Player";
-    [SerializeField] private float visibleSpawnRadius = 35f;
-    [SerializeField] private float visibleDespawnRadius = 45f;
+    [SerializeField] private float visibleSpawnRadius = 120f;
+    [SerializeField] private float visibleDespawnRadius = 145f;
     [SerializeField] private float checkInterval = 0.25f;
-    [SerializeField] private int prewarmPerType = 4;
+    [SerializeField] private int prewarmPerType = 8;
 
     private readonly List<OreSpot> spots = new List<OreSpot>();
     private readonly Dictionary<GameObject, Queue<GameObject>> pools = new Dictionary<GameObject, Queue<GameObject>>();
     private readonly Dictionary<GameObject, OreSpot> objToSpot = new Dictionary<GameObject, OreSpot>();
     private float timer;
+    private bool didInitialRefresh;
 
     private void Start()
     {
@@ -65,6 +66,14 @@ public class OreManager : MonoBehaviour
     {
         if (spots.Count == 0) return;
         if (!EnsurePlayer()) return;
+
+        if (!didInitialRefresh)
+        {
+            didInitialRefresh = true;
+            timer = 0f;
+            RefreshOres();
+            return;
+        }
 
         timer += Time.deltaTime;
         if (timer >= checkInterval)
@@ -281,13 +290,22 @@ public class OreManager : MonoBehaviour
         }
     }
 
-    public void MarkOreDepleted(GameObject oreInstance)
+    public bool MarkOreDepleted(GameObject oreInstance)
     {
-        if (oreInstance != null && objToSpot.TryGetValue(oreInstance, out OreSpot spot))
+        if (oreInstance == null) return false;
+        // Walk up parent chain so child-mounted TreeHealths (Gold, Mithr, Adamatite) resolve to the pooled root cleanly.
+        Transform current = oreInstance.transform;
+        while (current != null && current != transform)
         {
-            spot.depleted = true;
-            ReleaseSpot(spot);
+            if (objToSpot.TryGetValue(current.gameObject, out OreSpot spot))
+            {
+                spot.depleted = true;
+                ReleaseSpot(spot);
+                return true;
+            }
+            current = current.parent;
         }
+        return false;
     }
 
     private void OnDrawGizmosSelected()

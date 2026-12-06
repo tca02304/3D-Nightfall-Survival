@@ -11,6 +11,8 @@ namespace Nightfall.Stats
         [SerializeField, Min(1)] private int stacks = 1;
         [SerializeField] private SpriteRenderer iconRenderer;
         [SerializeField, Min(.1f)] private float pickupRadius = .8f;
+        [Header("World Visual Scale (Does NOT affect Powerup UI icons)")]
+        [SerializeField, Min(0.1f)] private float worldVisualTargetSize = 0.52f;
         private bool claimed;
         public PowerupDefinitionSO Definition => definition;
 
@@ -128,14 +130,50 @@ namespace Nightfall.Stats
                 visual.name = "Visual";
                 visual.transform.localPosition = Vector3.zero;
                 visual.transform.localRotation = Quaternion.identity;
-                // Child geometry must not interfere with the dedicated root interaction trigger.
+                // Child geometry and legacy float scripts must not interfere with the root trigger or rarity visual.
                 foreach (var col in visual.GetComponentsInChildren<Collider>(true)) col.enabled = false;
                 foreach (var body in visual.GetComponentsInChildren<Rigidbody>(true))
                 { body.isKinematic = true; body.useGravity = false; }
+                foreach (var legacyFloat in visual.GetComponentsInChildren<ItemFloat>(true))
+                    legacyFloat.enabled = false;
+                NormalizeWorldVisualScale(visual.transform, pickup.worldVisualTargetSize);
             }
             pickup.Setup(powerup, amount);
             if (pickup.iconRenderer != null) pickup.iconRenderer.enabled = false;
             return pickup;
+        }
+
+        // Normalize 3D world powerup pickup size relative to chests/terrain without altering UI icons or source prefabs.
+        private static void NormalizeWorldVisualScale(Transform visual, float targetSize)
+        {
+            if (visual == null || targetSize <= 0.01f) return;
+            var renderers = visual.GetComponentsInChildren<Renderer>(true);
+            if (renderers == null || renderers.Length == 0) return;
+
+            Bounds b = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+            {
+                if (renderers[i] != null) b.Encapsulate(renderers[i].bounds);
+            }
+            float largest = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
+            if (largest > 0.001f)
+            {
+                float factor = targetSize / largest;
+                visual.localScale *= factor;
+            }
+
+            // Recompute bounds after scaling and rest the mesh bottom right on the spawn plane (no sinking or excess height).
+            b = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+            {
+                if (renderers[i] != null) b.Encapsulate(renderers[i].bounds);
+            }
+            float targetBottomY = visual.parent != null ? visual.parent.position.y : visual.position.y;
+            float bottomDelta = targetBottomY - b.min.y;
+            if (Mathf.Abs(bottomDelta) > 0.005f)
+            {
+                visual.localPosition += Vector3.up * bottomDelta;
+            }
         }
     }
 }

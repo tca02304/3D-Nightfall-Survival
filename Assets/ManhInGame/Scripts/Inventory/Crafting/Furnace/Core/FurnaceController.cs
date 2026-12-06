@@ -12,6 +12,24 @@ namespace Nightfall.Crafting
         public float progressSeconds;
     }
 
+    public readonly struct SmeltingRecipeInfo
+    {
+        public readonly string inputCode;
+        public readonly string outputCode;
+        public readonly int inputId;
+        public readonly int outputId;
+        public readonly float seconds;
+
+        public SmeltingRecipeInfo(string inputCode, string outputCode, int inputId, int outputId, float seconds)
+        {
+            this.inputCode = inputCode;
+            this.outputCode = outputCode;
+            this.inputId = inputId;
+            this.outputId = outputId;
+            this.seconds = seconds;
+        }
+    }
+
     [DisallowMultipleComponent]
     public sealed class FurnaceController : MonoBehaviour
     {
@@ -21,10 +39,13 @@ namespace Nightfall.Crafting
         [SerializeField] private bool simulateAutomatically = true;
         private struct Recipe { public int outputId; public float seconds; }
         private readonly Dictionary<int, Recipe> recipes = new Dictionary<int, Recipe>();
+        private readonly List<SmeltingRecipeInfo> recipeInfos = new List<SmeltingRecipeInfo>();
         private readonly Dictionary<int, int> fuels = new Dictionary<int, int>();
         private FurnaceState state = new FurnaceState();
         private bool ready, badConfiguration, busy;
         public bool IsReady => ready;
+        public TextAsset SmeltingRecipesCsv => smeltingRecipesCsv;
+        public IReadOnlyList<SmeltingRecipeInfo> RecipeInfos => recipeInfos;
         public int OreId => state.oreId;
         public int OreAmount => state.oreAmount;
         public int FuelId => state.fuelId;
@@ -41,8 +62,8 @@ namespace Nightfall.Crafting
             get
             {
                 if (!ready) return badConfiguration ? "Invalid configuration" : "Initializing";
-                if (state.oreAmount <= 0) return "Waiting for ore";
-                if (!recipes.TryGetValue(state.oreId, out var recipe)) return "Invalid ore";
+                if (state.oreAmount <= 0) return "Waiting for input (ore / meat / wood)";
+                if (!recipes.TryGetValue(state.oreId, out var recipe)) return "Invalid input";
                 if (state.outputAmount > 0 && state.outputId != recipe.outputId) return "Collect output first";
                 if (state.outputAmount >= Capacity(recipe.outputId)) return "Output full";
                 if (state.remainingFuelUses <= 0 && (state.fuelAmount <= 0 || !fuels.ContainsKey(state.fuelId))) return "Waiting for fuel";
@@ -70,7 +91,7 @@ namespace Nightfall.Crafting
         {
             if (ready) return true;
             if (ItemDatabase.Instance == null || !ItemDatabase.Instance.IsReady) return false;
-            recipes.Clear(); fuels.Clear();
+            recipes.Clear(); recipeInfos.Clear(); fuels.Clear();
             try
             {
                 if (smeltingRecipesCsv == null || furnaceFuelCsv == null) throw new FormatException("Assign SmeltingRecipes and FurnaceFuel CSV.");
@@ -79,8 +100,9 @@ namespace Nightfall.Crafting
                     if (row.Length != 3 || !float.TryParse(row[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float seconds) || !(seconds > 0f) || float.IsInfinity(seconds))
                         throw new FormatException("Invalid smelting recipe: " + string.Join(",", row));
                     int input = RequireId(row[0]), output = RequireId(row[1]);
-                    if (input == output || recipes.ContainsKey(input)) throw new FormatException("Invalid or duplicate ore: " + row[0]);
+                    if (input == output || recipes.ContainsKey(input)) throw new FormatException("Invalid or duplicate input: " + row[0]);
                     recipes.Add(input, new Recipe { outputId = output, seconds = seconds });
+                    recipeInfos.Add(new SmeltingRecipeInfo(row[0], row[1], input, output, seconds));
                 }
                 foreach (var row in Rows(furnaceFuelCsv))
                 {
@@ -92,6 +114,22 @@ namespace Nightfall.Crafting
                 ready = true; badConfiguration = false; return true;
             }
             catch (Exception e) { recipes.Clear(); fuels.Clear(); badConfiguration = true; Debug.LogError("[Furnace] " + e.Message, this); return false; }
+        }
+
+        public static List<SmeltingRecipeInfo> ParseRecipesForDisplay(TextAsset csv)
+        {
+            var list = new List<SmeltingRecipeInfo>();
+            if (csv == null) return list;
+            var catalog = ItemDatabase.Instance != null ? ItemDatabase.Instance.Catalog : null;
+            foreach (var row in Rows(csv))
+            {
+                if (row.Length != 3) continue;
+                if (!float.TryParse(row[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float seconds) || !(seconds > 0f)) continue;
+                var inDef = catalog != null ? catalog.GetByCode(row[0]) : null;
+                var outDef = catalog != null ? catalog.GetByCode(row[1]) : null;
+                list.Add(new SmeltingRecipeInfo(row[0], row[1], inDef != null ? inDef.ItemId : 0, outDef != null ? outDef.ItemId : 0, seconds));
+            }
+            return list;
         }
 
         // Read simple project CSV rows, stripping BOM, whitespace and the header.
@@ -127,21 +165,25 @@ namespace Nightfall.Crafting
         // Insert validated fuel from an actual inventory slot, rejecting non-fuel materials.
         public bool TryInsertFuelFromSlot(int slotIndex, int amount = 1) => TryInsert(slotIndex, amount, false);
 
-        // Transfer an exact quantity once; the inventory service otherwise permits partial removal.
+        // Transfer up to the remaining slot capacity once; partial insertion avoids rejecting full-stack drops.
         private bool TryInsert(int slotIndex, int amount, bool ore)
         {
             if (!Initialize() || busy || amount <= 0) return false;
             var inv = InventoryManager.Instance;
             if (inv == null || slotIndex < 0 || slotIndex >= inv.Slots.Count) return false;
-            var slot = inv.Slots[slotIndex]; if (slot.isEmpty() || slot.Amount < amount) return false;
+            var slot = inv.Slots[slotIndex]; if (slot.isEmpty()) return false;
             int id = slot.ItemId, current = ore ? state.oreId : state.fuelId, quantity = ore ? state.oreAmount : state.fuelAmount;
-            if ((ore ? !recipes.ContainsKey(id) : !fuels.ContainsKey(id)) || (quantity > 0 && current != id) || (long)quantity + amount > Capacity(id)) return false;
+            if ((ore ? !recipes.ContainsKey(id) : !fuels.ContainsKey(id)) || (quantity > 0 && current != id)) return false;
+            int room = Capacity(id) - quantity;
+            if (room <= 0) return false;
+            int toInsert = Mathf.Min(amount, slot.Amount, room);
+            if (toInsert <= 0) return false;
             busy = true;
             try
             {
-                if (!inv.RemoveItemAt(slotIndex, amount)) return false;
-                if (ore) { if (state.oreId != id) state.progressSeconds = 0f; state.oreId = id; state.oreAmount += amount; }
-                else { state.fuelId = id; state.fuelAmount += amount; }
+                if (!inv.RemoveItemAt(slotIndex, toInsert)) return false;
+                if (ore) { if (state.oreId != id) state.progressSeconds = 0f; state.oreId = id; state.oreAmount += toInsert; }
+                else { state.fuelId = id; state.fuelAmount += toInsert; }
             }
             finally { busy = false; }
             OnFurnaceChanged?.Invoke(); return true;

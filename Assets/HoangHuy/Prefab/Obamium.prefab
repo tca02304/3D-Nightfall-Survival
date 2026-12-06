@@ -335,7 +335,7 @@ Transform:
   m_GameObject: {fileID: 7665964216826654402}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 767.49176, y: 102.39, z: 556.44147}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 3, y: 3, z: 3}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -431,11 +431,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9bf4b4b8221918549b0c7236b48e3c68, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  treeData: {fileID: 0}
+  treeData: {fileID: 11400000, guid: 03d8a726544823149995b98cc33a9e96, type: 2}
   currentHealth: 0
-  hpUI: {fileID: 0}
+  hpUI: {fileID: 8998184492882970190}
   dropSpawnPoint: {fileID: 2731355257910098411}
-  resourceItemCode: 
+  resourceItemCode: obamium_ore
 --- !u!1 &9068328305516168966
 GameObject:
   m_ObjectHideFlags: 0

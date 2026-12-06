@@ -21,7 +21,7 @@ public static class FurnaceUIBuilder
         panel.AddComponent<Image>().color = new Color(.08f, .11f, .16f, .96f);
         var ui = panel.AddComponent<FurnacePanelUI>();
         Label("Title", panel.transform, "FURNACE", new Vector2(0f, 155f), 28);
-        var ore = Slot(panel.transform, "OreInput", "ORE", new Vector2(-160f, 35f), ui, FurnaceDropTarget.FurnaceInput.Ore);
+        var ore = Slot(panel.transform, "OreInput", "INPUT", new Vector2(-160f, 35f), ui, FurnaceDropTarget.FurnaceInput.Ore);
         var fuel = Slot(panel.transform, "FuelInput", "FUEL", new Vector2(0f, 35f), ui, FurnaceDropTarget.FurnaceInput.Fuel);
         var output = Slot(panel.transform, "Output", "OUTPUT", new Vector2(160f, 35f), ui, null);
         var bar = Element("Progress", panel.transform, new Vector2(400f, 16f), new Vector2(0f, -100f));
@@ -32,8 +32,9 @@ public static class FurnaceUIBuilder
         fill.AddComponent<Image>().color = new Color(.95f, .61f, .23f, 1f);
         slider.fillRect = (RectTransform)fill.transform;
         slider.targetGraphic = fill.GetComponent<Image>();
-        var fuelLabel = Label("BurnCredits", panel.transform, "Fuel credits: 0", new Vector2(-90f, -143f), 15);
-        Label("Help", panel.transform, "Drag ore + fuel  |  Auto-smelt  |  Click output to collect", new Vector2(0f, -177f), 12);
+        var fuelLabel = Label("BurnCredits", panel.transform, "Fuel credits: 0", new Vector2(-115f, -143f), 14);
+        var statusLbl = Label("StatusLabel", panel.transform, "Waiting for input", new Vector2(105f, -143f), 14);
+        Label("Help", panel.transform, "Drag ore, raw meat, or wood + fuel  |  Auto-smelt  |  Click output to collect", new Vector2(0f, -177f), 12);
         var close = ButtonAt(panel.transform, "Close", "X", new Vector2(231f, 153f), new Vector2(38f, 33f));
         UnityEditor.Events.UnityEventTools.AddPersistentListener(close.onClick, ui.ClosePanel);
         SerializedObject so = new SerializedObject(ui);
@@ -44,6 +45,7 @@ public static class FurnaceUIBuilder
         so.FindProperty("fuelCount").objectReferenceValue = fuel.count;
         so.FindProperty("outputCount").objectReferenceValue = output.count;
         so.FindProperty("remainingFuelLabel").objectReferenceValue = fuelLabel;
+        so.FindProperty("statusLabel").objectReferenceValue = statusLbl;
         so.FindProperty("progress").objectReferenceValue = slider;
         so.ApplyModifiedPropertiesWithoutUndo();
         var click = output.root.AddComponent<FurnaceOutputClick>();

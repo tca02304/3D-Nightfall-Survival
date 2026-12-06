@@ -273,7 +273,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5452570388539148895}
-  m_Mesh: {fileID: -1014274713754901959, guid: c6d960b26161b984bbefd034139657d4, type: 3}
+  m_Mesh: {fileID: -1014274713754901959, guid: 8cdac53ce3617ed4fbaf63b790af08d3, type: 3}
 --- !u!23 &922315602152749522
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -297,7 +297,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: b1ee486a51d9e6340a2735db049969b8, type: 2}
+  - {fileID: 2100000, guid: 5986cbd59424d4043aa33e3ad72b3345, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -358,6 +358,7 @@ MonoBehaviour:
   currentHealth: 0
   hpUI: {fileID: 8841827115527881379}
   dropSpawnPoint: {fileID: 6920413791379671678}
+  resourceItemCode: wood
 --- !u!1 &5504435969544427713
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,6 +1,18 @@
+using System;
 using UnityEngine;
+
 namespace Nightfall.Stats
 {
+    public enum SwingPhase
+    {
+        Idle,
+        WindUp,
+        Attack,
+        ImpactPause,
+        FollowThrough,
+        Recovery
+    }
+
     [DisallowMultipleComponent]
     public sealed class HeldItemSwing : MonoBehaviour
     {
@@ -9,44 +21,128 @@ namespace Nightfall.Stats
         [SerializeField] private bool autoSwingWhileHeld = true;
         [SerializeField] private bool syncWithAcceptedAttack = true;
         [SerializeField] private DucThanh.PlayerController combatController;
-        [Header("Legacy fallback (items without a custom profile)")]
-        [SerializeField, Min(.05f)] private float swingDuration = .28f;
-        [SerializeField] private Vector3 swingEuler = new Vector3(25, 55, 25);
-        [SerializeField] private Vector3 swingPosition = new Vector3(-.10f, -.10f, .06f);
-        [SerializeField] private bool allowLegacyMouseFallback = false;
         [SerializeField] private HeldItemController heldController;
+
+        [Header("Phase Durations (Seconds - Inspector Configurable)")]
+        [SerializeField, Min(0.03f)] private float windUpDuration = 0.165f;
+        [SerializeField, Min(0.03f)] private float attackDuration = 0.135f;
+        [Tooltip("Brief hit-stop pause at the moment of impact for weight and tactile punch.")]
+        [SerializeField, Range(0f, 0.15f)] private float impactPause = 0.065f;
+        [SerializeField, Min(0.05f)] private float recoveryDuration = 0.235f;
+
+        [Header("Arc & Impact Feel (Inspector Configurable)")]
+        [Tooltip("Scales the overall diagonal sweep width of both ViewModel swings.")]
+        [SerializeField, Range(0.5f, 2.0f)] private float attackArc = 1.22f;
+        [Tooltip("Controls overshoot follow-through and subtle impact recoil.")]
+        [SerializeField, Range(0f, 2.0f)] private float followThroughStrength = 1.05f;
+        [SerializeField] private Vector3 impactRecoilPos = new Vector3(0f, -0.026f, -0.055f);
+        [SerializeField] private Vector3 impactRecoilEuler = new Vector3(-11f, 0f, 0f);
+        [SerializeField] private AnimationCurve windUpCurve = new AnimationCurve(
+            new Keyframe(0f, 0f, 0f, 1.6f), new Keyframe(0.75f, 0.90f, 0.6f, 0.6f), new Keyframe(1f, 1f, 0f, 0f));
+        [SerializeField] private AnimationCurve attackSlashCurve = new AnimationCurve(
+            new Keyframe(0f, 0f, 0.05f, 0.05f), new Keyframe(0.45f, 0.48f, 2.1f, 2.1f), new Keyframe(0.85f, 0.96f, 1.2f, 1.2f), new Keyframe(1f, 1f, 0.1f, 0f));
+        [SerializeField] private AnimationCurve recoveryCurve = new AnimationCurve(
+            new Keyframe(0f, 0f, 0f, 0.4f), new Keyframe(1f, 1f, 0f, 0f));
+
+        [Header("Attack 1: Top-Right -> Center -> Bottom-Left (Camera-space ViewModel)")]
+        [SerializeField] private Vector3 attack1WindUpPos = new Vector3(0.18f, 0.24f, -0.04f);
+        [SerializeField] private Vector3 attack1WindUpEuler = new Vector3(-34f, 24f, -32f);
+        [SerializeField] private Vector3 attack1ImpactPos = new Vector3(-0.36f, -0.15f, 0.16f);
+        [SerializeField] private Vector3 attack1ImpactEuler = new Vector3(46f, -64f, 48f);
+        [SerializeField] private Vector3 attack1FollowPos = new Vector3(-0.42f, -0.20f, 0.12f);
+        [SerializeField] private Vector3 attack1FollowEuler = new Vector3(54f, -72f, 54f);
+
+        [Header("Attack 2: Top-Left -> Center -> Bottom-Right (Camera-space ViewModel)")]
+        [SerializeField] private Vector3 attack2WindUpPos = new Vector3(-0.42f, 0.22f, -0.02f);
+        [SerializeField] private Vector3 attack2WindUpEuler = new Vector3(-30f, -48f, 42f);
+        [SerializeField] private Vector3 attack2ImpactPos = new Vector3(0.20f, -0.15f, 0.16f);
+        [SerializeField] private Vector3 attack2ImpactEuler = new Vector3(44f, 56f, -44f);
+        [SerializeField] private Vector3 attack2FollowPos = new Vector3(0.26f, -0.20f, 0.12f);
+        [SerializeField] private Vector3 attack2FollowEuler = new Vector3(52f, 64f, -50f);
+
+        [Header("Legacy fallback (kept for scene/prefab compatibility)")]
+        [SerializeField, Min(0.15f)] private float swingDuration = 0.45f;
+        [SerializeField] private Vector3 swingEuler = new Vector3(25f, 55f, 25f);
+        [SerializeField] private Vector3 swingPosition = new Vector3(-0.10f, -0.10f, 0.06f);
+        [SerializeField] private bool allowLegacyMouseFallback = false;
+        [SerializeField] private bool cosmeticSwingForOtherItems = false;
+        [SerializeField] private bool unifySwingRotation = true;
+
         private DucThanh.PlayerController subscribedController;
         private PlayerStatProvider stats;
         private Transform target, model;
         private Vector3 restingPosition;
         private Quaternion restingRotation;
+        private bool hasRestingPose;
         private HeldItemSwingProfile active;
         private float elapsed, duration;
         private bool swinging, preview;
+        private bool impactFired;
         private float progress;
+        private int currentComboIndex;
+        private bool externalOverrideActive;
+
+        public event Action OnSwingImpact;
+
+        public float TotalBaseDuration => Mathf.Max(0.16f, windUpDuration + attackDuration + impactPause + recoveryDuration);
+        public float WindUpEnd => windUpDuration / TotalBaseDuration;
+        public float ImpactNormalized => (windUpDuration + attackDuration) / TotalBaseDuration;
+        public float AttackEnd => ImpactNormalized;
+        public float ImpactPauseEnd => (windUpDuration + attackDuration + impactPause) / TotalBaseDuration;
+        public float RecoveryStart => Mathf.Min(0.92f, ImpactPauseEnd + (recoveryDuration * 0.28f) / TotalBaseDuration);
+        public float FollowThroughStrength => followThroughStrength;
+
         public float Progress => progress;
-        [SerializeField] private bool cosmeticSwingForOtherItems = true;
-        private int lastAcceptedFrame = -1;
-        [Header("V34 - Shared swing direction")]
-        [SerializeField] private bool unifySwingRotation = true;
-        private static Vector3 MatchRotationRatio(Vector3 euler)
+        public bool IsSwinging => swinging;
+        public bool IsPreviewing => preview;
+        public int CurrentComboIndex => currentComboIndex;
+        public SwingPhase CurrentPhase => EvaluatePhase(progress, swinging);
+
+        public bool ExternalOverrideActive
         {
-            float peak = Mathf.Max(Mathf.Abs(euler.x), Mathf.Abs(euler.y), Mathf.Abs(euler.z));
-            return new Vector3(25f, 55f, 25f) * (peak / 55f);
+            get => externalOverrideActive;
+            set
+            {
+                if (externalOverrideActive == value) return;
+                externalOverrideActive = value;
+                if (externalOverrideActive) StopMotion();
+            }
         }
-        private HeldItemSwingProfile ApplySharedDirection(HeldItemSwingProfile profile)
+
+        public Transform GetSocketTransform()
         {
-            var item = heldController != null ? heldController.CurrentItem : null;
-            bool toolOrWeapon = item != null && (string.Equals(item.type, "Weapon", System.StringComparison.OrdinalIgnoreCase) || string.Equals(item.type, "Tool", System.StringComparison.OrdinalIgnoreCase));
-            if (!toolOrWeapon) profile.pivot = Vector3.zero;
-            if (unifySwingRotation) profile.euler = MatchRotationRatio(profile.euler);
-            return profile;
+            BindTarget();
+            return target;
         }
+
+        public Vector3 RestingPosition
+        {
+            get { BindTarget(); return restingPosition; }
+        }
+
+        public Quaternion RestingRotation
+        {
+            get { BindTarget(); return restingRotation; }
+        }
+
+        public float GetEffectiveDuration(float attackSpeedMultiplier)
+        {
+            var p = GetEffectiveProfile();
+            float baseDur = p != null && p.enabled ? Mathf.Max(TotalBaseDuration, p.duration) : TotalBaseDuration;
+            bool scale = p == null || p.scaleWithAttackSpeed;
+            if (scale) baseDur /= Mathf.Max(0.05f, attackSpeedMultiplier);
+            return Mathf.Max(0.16f, baseDur);
+        }
+
         private bool IsCombatItem()
         {
             var item = heldController != null ? heldController.CurrentItem : null;
-            return item != null && (string.Equals(item.type, "Weapon", System.StringComparison.OrdinalIgnoreCase) || string.Equals(item.type, "Tool", System.StringComparison.OrdinalIgnoreCase) || string.Equals(item.itemCode, "stone", System.StringComparison.OrdinalIgnoreCase));
+            return item != null && (
+                string.Equals(item.type, "Weapon", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(item.type, "Tool", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(item.itemCode, "stone", StringComparison.OrdinalIgnoreCase));
         }
+
         private static bool MousePressed()
         {
 #if ENABLE_INPUT_SYSTEM
@@ -55,6 +151,7 @@ namespace Nightfall.Stats
             return Input.GetMouseButtonDown(0);
 #endif
         }
+
         private static bool MouseHeld()
         {
 #if ENABLE_INPUT_SYSTEM
@@ -63,101 +160,292 @@ namespace Nightfall.Stats
             return Input.GetMouseButton(0);
 #endif
         }
-        public bool IsPreviewing => preview;
+
         private void OnEnable()
         {
             if (heldController == null) heldController = GetComponentInParent<HeldItemController>();
             if (combatController == null) combatController = GetComponentInParent<DucThanh.PlayerController>();
             if (heldController != null) stats = heldController.GetComponent<PlayerStatProvider>();
+            if (stats == null) stats = GetComponentInParent<PlayerStatProvider>();
+
             if (syncWithAcceptedAttack && combatController != null)
-            { subscribedController = combatController; subscribedController.OnAttack += OnAcceptedAttack; }
-            else if (!allowLegacyMouseFallback) Debug.LogWarning("[V32 Swing] No accepted attack subscription; assign PlayerController and enable sync.", this);
+            {
+                subscribedController = combatController;
+                subscribedController.OnAttackCombo += OnAcceptedAttackCombo;
+            }
+            else if (!allowLegacyMouseFallback)
+            {
+                Debug.LogWarning("[V32 Swing] No accepted attack subscription; assign PlayerController and enable sync.", this);
+            }
         }
+
         public HeldItemSwingProfile GetEffectiveProfile()
         {
             var item = heldController != null ? heldController.CurrentItem : null;
-            if (item == null) return null;
+            if (item == null)
+            {
+                return new HeldItemSwingProfile
+                {
+                    itemCode = "empty_hand",
+                    enabled = true,
+                    duration = TotalBaseDuration,
+                    euler = swingEuler,
+                    position = swingPosition,
+                    scaleWithAttackSpeed = true
+                };
+            }
             var p = heldController.FindSwingProfile(item.itemCode);
             bool combat = IsCombatItem();
             if (p != null)
             {
-                // Do not mutate saved profiles. Upgrade only the untouched V32 curve.
                 var copy = JsonUtility.FromJson<HeldItemSwingProfile>(JsonUtility.ToJson(p));
-                if (combat && HeldItemSwingProfile.IsOldDefault(copy.translationCurve)) copy.translationCurve = HeldItemSwingProfile.DefaultCurve();
-                if (combat && HeldItemSwingProfile.IsOldDefault(copy.rotationCurve)) copy.rotationCurve = HeldItemSwingProfile.DefaultCurve();
-                return ApplySharedDirection(copy);
+                copy.duration = Mathf.Max(TotalBaseDuration, copy.duration);
+                if (!combat) copy.pivot = Vector3.zero;
+                return copy;
             }
-            return ApplySharedDirection(combat ? new HeldItemSwingProfile { itemCode = item.itemCode, enabled = true, duration = swingDuration, euler = swingEuler, position = swingPosition }
-                : new HeldItemSwingProfile { itemCode = item.itemCode, enabled = true, duration = .24f, euler = new Vector3(15, 33, 15), position = new Vector3(-.025f, -.04f, .025f), translationCurve = HeldItemSwingProfile.LightCurve(), rotationCurve = HeldItemSwingProfile.LightCurve(), scaleWithAttackSpeed = false });
+            return new HeldItemSwingProfile
+            {
+                itemCode = item.itemCode,
+                enabled = true,
+                duration = TotalBaseDuration,
+                euler = swingEuler,
+                position = swingPosition,
+                scaleWithAttackSpeed = combat
+            };
         }
+
         private bool BindTarget()
         {
             var current = heldController != null ? heldController.CameraPoseTransform : null;
             var candidate = current != null ? current.parent : heldItemSocket;
             if (candidate != target || current != model)
             {
-                StopMotion(); target = candidate; model = current;
-                if (target != null) { restingPosition = target.localPosition; restingRotation = target.localRotation; }
+                if (!externalOverrideActive) RestoreTargetToRest();
+                target = candidate;
+                model = current;
+                if (target != null)
+                {
+                    restingPosition = target.localPosition;
+                    restingRotation = target.localRotation;
+                    hasRestingPose = true;
+                }
             }
             return target != null && model != null && model.gameObject.activeInHierarchy;
         }
-        private void OnAcceptedAttack()
+
+        private void OnAcceptedAttackCombo(int comboIndex)
         {
-            if (preview || (requireLockedCursor && Cursor.lockState != CursorLockMode.Locked)) return;
-            lastAcceptedFrame = Time.frameCount;
+            if (externalOverrideActive || preview) return;
+            if (requireLockedCursor && Cursor.lockState != CursorLockMode.Locked) return;
+            currentComboIndex = comboIndex & 1;
             StartMotion(false);
         }
+
         private void StartMotion(bool isPreview)
         {
-            if (!BindTarget()) return;
-            StopMotion(); var p = GetEffectiveProfile();
-            if (p == null || (!p.enabled && !isPreview)) return;
-            active = p; elapsed = 0; progress = 0; duration = Mathf.Max(.05f, p.duration);
-            if (!isPreview && p.scaleWithAttackSpeed && stats != null)
-                duration = Mathf.Max(.05f, duration / Mathf.Max(.05f, stats.GetStat(StatType.AttackSpeed)));
-            preview = isPreview; swinging = true;
+            if (externalOverrideActive && !isPreview) return;
+            BindTarget();
+            RestoreTargetToRest();
+
+            var p = GetEffectiveProfile();
+            if (p == null || (!p.enabled && !isPreview))
+            {
+                swinging = false;
+                return;
+            }
+
+            active = p;
+            elapsed = 0f;
+            progress = 0f;
+            impactFired = false;
+
+            float speedMult = stats != null ? Mathf.Max(0.05f, stats.GetStat(StatType.AttackSpeed)) : 1f;
+            duration = Mathf.Max(0.16f, p.duration);
+            if (!isPreview && p.scaleWithAttackSpeed)
+                duration = Mathf.Max(0.16f, duration / speedMult);
+
+            preview = isPreview;
+            swinging = true;
         }
+
         private void Update()
         {
-            if (!BindTarget()) { StopMotion(); return; }
+            if (externalOverrideActive) return;
+            BindTarget();
             if (preview) return;
-            if (requireLockedCursor && Cursor.lockState != CursorLockMode.Locked) { StopMotion(); return; }
-            if (subscribedController == null && allowLegacyMouseFallback && !swinging && (MousePressed() || (autoSwingWhileHeld && MouseHeld()))) StartMotion(false);
+            if (requireLockedCursor && Cursor.lockState != CursorLockMode.Locked)
+            {
+                StopMotion();
+                return;
+            }
+            if (subscribedController == null && allowLegacyMouseFallback && !swinging && (MousePressed() || (autoSwingWhileHeld && MouseHeld())))
+            {
+                currentComboIndex = 1 - currentComboIndex;
+                StartMotion(false);
+            }
         }
+
         private void LateUpdate()
         {
-            // LateUpdate runs after the combat controller's Update, so an accepted attack wins.
-            if (!preview && !swinging && cosmeticSwingForOtherItems && !IsCombatItem() &&
-                lastAcceptedFrame != Time.frameCount && Cursor.lockState == CursorLockMode.Locked &&
-                Time.timeScale > 0 && MousePressed() && (UIManager.Instance == null || !UIManager.Instance.IsGameplayInputBlocked)) StartMotion(false);
-            if (!swinging || !BindTarget() || !swinging) return;
-            elapsed += preview ? Time.unscaledDeltaTime : Time.deltaTime;
-            float t = Mathf.Clamp01(elapsed / duration);
-            progress = t; Apply(t);
-            if (t >= 1f) StopMotion();
+            if (externalOverrideActive) return;
+            if (!swinging && !preview) return;
+
+            bool hasVisual = BindTarget();
+            if (swinging)
+            {
+                elapsed += preview ? Time.unscaledDeltaTime : Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / Mathf.Max(0.05f, duration));
+                progress = t;
+
+                // Fire damage/gather strictly once right as the weapon arrives at the impact point.
+                if (!preview && !impactFired && t >= ImpactNormalized)
+                {
+                    impactFired = true;
+                    OnSwingImpact?.Invoke();
+                }
+
+                if (hasVisual) ApplySwingPose(t, currentComboIndex);
+
+                if (t >= 1f)
+                {
+                    if (!preview && !impactFired)
+                    {
+                        impactFired = true;
+                        OnSwingImpact?.Invoke();
+                    }
+                    StopMotion();
+                }
+            }
+            else if (preview && hasVisual)
+            {
+                ApplySwingPose(progress, currentComboIndex);
+            }
         }
-        private void Apply(float t)
+
+        public SwingPhase EvaluatePhase(float t, bool isActive)
         {
-            if (target == null || active == null) return;
-            float a = active.translationCurve != null ? active.translationCurve.Evaluate(t) : Mathf.Sin(t * Mathf.PI);
-            float b = active.rotationCurve != null ? active.rotationCurve.Evaluate(t) : Mathf.Sin(t * Mathf.PI);
-            var q = Quaternion.Euler(active.euler * b);
-            // Offset the socket so that rotation occurs around the specified local pivot.
-            target.localPosition = restingPosition + restingRotation * (active.position * a + active.pivot - q * active.pivot);
-            target.localRotation = restingRotation * q;
+            if (!isActive) return SwingPhase.Idle;
+            if (t < WindUpEnd) return SwingPhase.WindUp;
+            if (t < ImpactNormalized) return SwingPhase.Attack;
+            if (t < ImpactPauseEnd) return SwingPhase.ImpactPause;
+            if (t < RecoveryStart) return SwingPhase.FollowThrough;
+            return SwingPhase.Recovery;
         }
-        public void PreviewSwing() { if (Application.isPlaying) StartMotion(true); }
+
+        private void ApplySwingPose(float t, int comboIndex)
+        {
+            if (target == null || !hasRestingPose) return;
+
+            float itemScale = (IsCombatItem() ? 1f : 0.65f) * Mathf.Clamp(attackArc, 0.5f, 2.0f);
+            Vector3 windPos = (comboIndex == 0 ? attack1WindUpPos : attack2WindUpPos) * itemScale;
+            Vector3 windEuler = (comboIndex == 0 ? attack1WindUpEuler : attack2WindUpEuler) * Mathf.Min(1.35f, itemScale);
+            Vector3 impactPos = (comboIndex == 0 ? attack1ImpactPos : attack2ImpactPos) * itemScale;
+            Vector3 impactEuler = (comboIndex == 0 ? attack1ImpactEuler : attack2ImpactEuler) * Mathf.Min(1.35f, itemScale);
+
+            Vector3 followDeltaPos = ((comboIndex == 0 ? attack1FollowPos : attack2FollowPos) - (comboIndex == 0 ? attack1ImpactPos : attack2ImpactPos)) * followThroughStrength * itemScale;
+            Vector3 followDeltaEuler = ((comboIndex == 0 ? attack1FollowEuler : attack2FollowEuler) - (comboIndex == 0 ? attack1ImpactEuler : attack2ImpactEuler)) * followThroughStrength;
+            Vector3 followPos = impactPos + followDeltaPos;
+            Vector3 followEuler = impactEuler + followDeltaEuler;
+
+            float wEnd = WindUpEnd;
+            float impT = ImpactNormalized;
+            float pauseEnd = ImpactPauseEnd;
+            float recStart = RecoveryStart;
+
+            Vector3 offsetPos;
+            Vector3 offsetEuler;
+
+            if (t <= wEnd)
+            {
+                // Phase 1: Wind-up — cock weapon clearly into upper-right (Attack 1) or upper-left (Attack 2)
+                float u = t / Mathf.Max(0.001f, wEnd);
+                float ease = windUpCurve != null && windUpCurve.length > 0 ? windUpCurve.Evaluate(u) : (1f - (1f - u) * (1f - u));
+                offsetPos = Vector3.LerpUnclamped(Vector3.zero, windPos, ease);
+                offsetEuler = Vector3.LerpUnclamped(Vector3.zero, windEuler, ease);
+            }
+            else if (t <= impT)
+            {
+                // Phase 2: Explosive diagonal slash cutting through the center crosshair
+                float u = (t - wEnd) / Mathf.Max(0.001f, impT - wEnd);
+                float ease = attackSlashCurve != null && attackSlashCurve.length > 0 ? attackSlashCurve.Evaluate(u) : (u * u * (3f - 2f * u));
+                float arcForward = Mathf.Sin(u * Mathf.PI) * 0.11f * itemScale;
+                float arcDrop = -Mathf.Sin(u * Mathf.PI) * 0.03f * itemScale;
+                offsetPos = Vector3.LerpUnclamped(windPos, impactPos, ease) + new Vector3(0f, arcDrop, arcForward);
+                offsetEuler = Vector3.LerpUnclamped(windEuler, impactEuler, ease);
+            }
+            else if (t <= pauseEnd)
+            {
+                // Phase 3: Brief tactile impact pause + subtle recoil kickback
+                float u = (t - impT) / Mathf.Max(0.001f, pauseEnd - impT);
+                float recoilPulse = Mathf.Sin(u * Mathf.PI) * followThroughStrength;
+                offsetPos = impactPos + impactRecoilPos * recoilPulse;
+                offsetEuler = impactEuler + impactRecoilEuler * recoilPulse;
+            }
+            else if (t <= recStart)
+            {
+                // Phase 4: Punchy follow-through settle after contact
+                float u = (t - pauseEnd) / Mathf.Max(0.001f, recStart - pauseEnd);
+                float ease = 1f - (1f - u) * (1f - u);
+                offsetPos = Vector3.LerpUnclamped(impactPos, followPos, ease);
+                offsetEuler = Vector3.LerpUnclamped(impactEuler, followEuler, ease);
+            }
+            else
+            {
+                // Phase 5: Smooth ease-in-out recovery back to natural resting pose
+                float u = (t - recStart) / Mathf.Max(0.001f, 1f - recStart);
+                float ease = recoveryCurve != null && recoveryCurve.length > 0 ? recoveryCurve.Evaluate(u) : (u * u * (3f - 2f * u));
+                offsetPos = Vector3.LerpUnclamped(followPos, Vector3.zero, ease);
+                offsetEuler = Vector3.LerpUnclamped(followEuler, Vector3.zero, ease);
+            }
+
+            // Clamp Z offset so the weapon never pushes behind the ViewModelCamera near clip plane
+            offsetPos.z = Mathf.Max(offsetPos.z, -0.20f);
+
+            Quaternion q = Quaternion.Euler(offsetEuler);
+            Vector3 pivot = active != null ? active.pivot : Vector3.zero;
+            target.localPosition = restingPosition + offsetPos + restingRotation * (pivot - q * pivot);
+            target.localRotation = q * restingRotation;
+        }
+
+        private void RestoreTargetToRest()
+        {
+            if (hasRestingPose && target != null && !externalOverrideActive)
+            {
+                target.localPosition = restingPosition;
+                target.localRotation = restingRotation;
+            }
+        }
+
+        public void CancelSwing() => StopMotion();
+
+        public void PreviewSwing()
+        {
+            if (Application.isPlaying) StartMotion(true);
+        }
+
         public void PreviewAt(float t)
         {
             if (!Application.isPlaying || !BindTarget()) return;
-            StopMotion(); active = GetEffectiveProfile(); if (active == null) return;
-            preview = true; swinging = false; progress = Mathf.Clamp01(t); Apply(progress);
+            StopMotion();
+            active = GetEffectiveProfile();
+            if (active == null) return;
+            preview = true;
+            swinging = false;
+            progress = Mathf.Clamp01(t);
+            ApplySwingPose(progress, currentComboIndex);
         }
+
         public void StopMotion()
         {
-            if ((swinging || preview) && target != null) { target.localPosition = restingPosition; target.localRotation = restingRotation; }
-            swinging = false; preview = false; active = null; elapsed = 0; progress = 0;
+            if (swinging || preview) RestoreTargetToRest();
+            swinging = false;
+            preview = false;
+            impactFired = false;
+            active = null;
+            elapsed = 0f;
+            progress = 0f;
         }
+
         [ContextMenu("V33 - Audit hand rig and Animator")]
         private void AuditRig()
         {
@@ -166,17 +454,16 @@ namespace Nightfall.Stats
             var a = c != null ? c.Animator : null;
             var hand = h != null ? h.HandPoseTransform : null;
             Debug.Log($"[V33 Rig] Controller={c}, Animator={a}, Hand model={hand}, Hand socket={(hand != null ? hand.parent : null)}", this);
-            if (a == null) return;
-            bool trigger = false;
-            foreach (var param in a.parameters) if (param.name == "Attack" && param.type == AnimatorControllerParameterType.Trigger) trigger = true;
-            Debug.Log($"[V33 Rig] Animator enabled={a.enabled}, controller={a.runtimeAnimatorController}, Attack trigger={trigger}, speed={a.speed}, culling={a.cullingMode}, hand under Animator={(hand != null && hand.IsChildOf(a.transform))}", a);
-            if (Application.isPlaying && a.runtimeAnimatorController != null)
-                for (int i = 0; i < a.layerCount; i++) Debug.Log($"[V33 Rig] Layer {i}: {a.GetLayerName(i)}, weight={a.GetLayerWeight(i)}, stateHash={a.GetCurrentAnimatorStateInfo(i).fullPathHash}", a);
         }
+
         private void OnDisable()
         {
-            if (subscribedController != null) subscribedController.OnAttack -= OnAcceptedAttack;
-            subscribedController = null; StopMotion(); target = null; model = null;
+            if (subscribedController != null) subscribedController.OnAttackCombo -= OnAcceptedAttackCombo;
+            subscribedController = null;
+            StopMotion();
+            target = null;
+            model = null;
+            hasRestingPose = false;
         }
     }
 }

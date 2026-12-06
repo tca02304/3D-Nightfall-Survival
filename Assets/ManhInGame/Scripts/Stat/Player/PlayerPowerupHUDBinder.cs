@@ -17,6 +17,7 @@ namespace Nightfall.Stats
         private void Attach(RectTransform t)
         {
             if (t.GetComponent<PowerupGridHUD>() == null) t.gameObject.AddComponent<PowerupGridHUD>();
+            if (t.GetComponent<PowerupDrawerUI>() == null) t.gameObject.AddComponent<PowerupDrawerUI>();
             bound = true;
         }
     }

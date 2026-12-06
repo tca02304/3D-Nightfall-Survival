@@ -1,8 +1,8 @@
 using UnityEngine;
 using Nightfall.Stats;
 
-// Visual-only procedural upper-arm/hand attack, layered after Animator evaluation.
-// Disable this component if a dedicated attack clip already drives these bones correctly.
+// Controlled, natural 4-phase procedural rig attack (Shoulder.R + Hand.R), layered after Animator evaluation.
+// Coordinates smaller, natural shoulder rotation with crisp wrist/forearm arc, locked 1:1 to HeldItemSwing's timeline and impact pause.
 [DisallowMultipleComponent]
 [DefaultExecutionOrder(1000)]
 public sealed class PlayerRigAttack : MonoBehaviour
@@ -12,17 +12,40 @@ public sealed class PlayerRigAttack : MonoBehaviour
     [SerializeField] private HeldItemSwing cameraSwing;
     [SerializeField] private Animator animator;
     [SerializeField] private Transform rightShoulder, rightHand;
-    [Header("Procedural attack (Player-relative axes, degrees)")]
-    [SerializeField] private Vector3 shoulderEuler = new Vector3(65, 18, -12);
-    [SerializeField] private Vector3 handEuler = new Vector3(22, 8, 0);
-    [SerializeField, Min(.05f)] private float fallbackDuration = .4f;
+
+    [Header("Timing & Amplitude (Inspector Configurable)")]
+    [SerializeField, Min(0.15f)] private float fallbackDuration = 0.60f;
+    [SerializeField, Range(0.2f, 1.5f)] private float shoulderRotationScale = 0.65f;
+    [SerializeField, Range(0.2f, 1.5f)] private float handRotationScale = 0.88f;
+    [SerializeField, Range(0f, 1.5f)] private float followThroughStrength = 0.90f;
     [SerializeField] private bool useHeldSwingTiming = true;
     [SerializeField] private bool animateWhenEmptyHand = true;
+
+    [Header("Attack 1: Controlled Top-Right -> Bottom-Left (Player-relative degrees)")]
+    [SerializeField] private Vector3 attack1WindUpShoulder = new Vector3(-52f, 14f, 12f);
+    [SerializeField] private Vector3 attack1WindUpHand = new Vector3(-62f, -8f, 10f);
+    [SerializeField] private Vector3 attack1ImpactShoulder = new Vector3(-24f, -24f, -14f);
+    [SerializeField] private Vector3 attack1ImpactHand = new Vector3(-18f, -22f, -16f);
+    [SerializeField] private Vector3 attack1FollowShoulder = new Vector3(-20f, -28f, -16f);
+    [SerializeField] private Vector3 attack1FollowHand = new Vector3(-14f, -26f, -18f);
+
+    [Header("Attack 2: Controlled Top-Left -> Bottom-Right (Player-relative degrees)")]
+    [SerializeField] private Vector3 attack2WindUpShoulder = new Vector3(-50f, -20f, -12f);
+    [SerializeField] private Vector3 attack2WindUpHand = new Vector3(-58f, 14f, -12f);
+    [SerializeField] private Vector3 attack2ImpactShoulder = new Vector3(-24f, 18f, 14f);
+    [SerializeField] private Vector3 attack2ImpactHand = new Vector3(-18f, 22f, 14f);
+    [SerializeField] private Vector3 attack2FollowShoulder = new Vector3(-20f, 22f, 16f);
+    [SerializeField] private Vector3 attack2FollowHand = new Vector3(-14f, 26f, 16f);
+
+    [Header("Legacy serialized fields (retained for prefab compatibility)")]
+    [SerializeField] private Vector3 shoulderEuler = new Vector3(-45f, -14f, 10f);
+    [SerializeField] private Vector3 handEuler = new Vector3(-20f, -8f, 0f);
+
     private PlayerStatProvider stats;
     private DucThanh.PlayerController subscribed;
     private bool playing;
+    private int currentComboIndex;
     private float elapsed, duration;
-    private HeldItemSwingProfile profile;
     private Quaternion shoulderBefore, shoulderAfter, handBefore, handAfter;
     private bool shoulderApplied, handApplied;
 
@@ -36,48 +59,158 @@ public sealed class PlayerRigAttack : MonoBehaviour
         stats = GetComponentInParent<PlayerStatProvider>();
         if (rightShoulder == null) rightShoulder = FindBone("Shoulder.R", HumanBodyBones.RightUpperArm);
         if (rightHand == null) rightHand = FindBone("Hand.R", HumanBodyBones.RightHand);
-        if (combatController != null) { subscribed = combatController; subscribed.OnAttack += StartAttack; }
-        if (rightShoulder == null || rightHand == null || subscribed == null) Debug.LogWarning("[V35 Rig] Assign PlayerController, Shoulder.R and Hand.R.", this);
+        if (combatController != null)
+        {
+            subscribed = combatController;
+            subscribed.OnAttackCombo += StartAttackCombo;
+        }
+        if (rightShoulder == null || rightHand == null || subscribed == null)
+            Debug.LogWarning("[V35 Rig] Assign PlayerController, Shoulder.R and Hand.R.", this);
     }
+
     private Transform FindBone(string boneName, HumanBodyBones human)
     {
         if (animator != null && animator.isHuman && animator.avatar != null && animator.avatar.isValid)
-        { var bone = animator.GetBoneTransform(human); if (bone != null) return bone; }
+        {
+            var bone = animator.GetBoneTransform(human);
+            if (bone != null) return bone;
+        }
         var root = animator != null ? animator.transform : transform;
         foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name == boneName) return t;
         foreach (var t in GetComponentsInChildren<Transform>(true)) if (t.name == boneName) return t;
         return null;
     }
-    private void StartAttack()
+
+    private void StartAttackCombo(int comboIndex)
     {
         if (rightShoulder == null || rightHand == null) return;
         if (!animateWhenEmptyHand && (heldController == null || heldController.CurrentItem == null)) return;
         Restore();
-        profile = useHeldSwingTiming && cameraSwing != null ? cameraSwing.GetEffectiveProfile() : null;
-        if (profile != null && !profile.enabled) { playing = false; return; }
-        duration = Mathf.Max(.05f, profile != null ? profile.duration : fallbackDuration);
-        if (stats != null && (profile == null || profile.scaleWithAttackSpeed)) duration = Mathf.Max(.05f, duration / Mathf.Max(.05f, stats.GetStat(StatType.AttackSpeed)));
-        elapsed = 0; playing = true;
+
+        currentComboIndex = comboIndex & 1;
+        float speedMult = stats != null ? Mathf.Max(0.05f, stats.GetStat(StatType.AttackSpeed)) : 1f;
+        duration = useHeldSwingTiming && cameraSwing != null
+            ? cameraSwing.GetEffectiveDuration(speedMult)
+            : Mathf.Max(0.16f, fallbackDuration / speedMult);
+        elapsed = 0f;
+        playing = true;
     }
+
     // Restore only if our previous output is still present, never overwrite a new Animator pose.
     private void Restore()
     {
-        if (handApplied && rightHand != null && Quaternion.Angle(rightHand.localRotation, handAfter) < .1f) rightHand.localRotation = handBefore;
-        if (shoulderApplied && rightShoulder != null && Quaternion.Angle(rightShoulder.localRotation, shoulderAfter) < .1f) rightShoulder.localRotation = shoulderBefore;
+        if (handApplied && rightHand != null && Quaternion.Angle(rightHand.localRotation, handAfter) < 0.1f)
+            rightHand.localRotation = handBefore;
+        if (shoulderApplied && rightShoulder != null && Quaternion.Angle(rightShoulder.localRotation, shoulderAfter) < 0.1f)
+            rightShoulder.localRotation = shoulderBefore;
         handApplied = shoulderApplied = false;
     }
-    private void Update() { Restore(); }
+
+    private void Update() => Restore();
+
     private void LateUpdate()
     {
-        if (!playing) return;
-        if (rightShoulder == null || rightHand == null || !rightShoulder.gameObject.activeInHierarchy || !rightHand.gameObject.activeInHierarchy) { playing = false; Restore(); return; }
-        elapsed += Time.deltaTime;
-        float t = Mathf.Clamp01(elapsed / duration);
-        if (t >= 1) { playing = false; Restore(); return; }
-        float a = profile != null && profile.rotationCurve != null ? profile.rotationCurve.Evaluate(t) : HeldItemSwingProfile.DefaultCurve().Evaluate(t);
-        Apply(rightShoulder, shoulderEuler * a, out shoulderBefore, out shoulderAfter); shoulderApplied = true;
-        Apply(rightHand, handEuler * a, out handBefore, out handAfter); handApplied = true;
+        if (rightShoulder == null || rightHand == null ||
+            !rightShoulder.gameObject.activeInHierarchy || !rightHand.gameObject.activeInHierarchy)
+        {
+            playing = false;
+            Restore();
+            return;
+        }
+
+        bool syncedToSwing = useHeldSwingTiming && cameraSwing != null && cameraSwing.isActiveAndEnabled &&
+                             (cameraSwing.IsSwinging || cameraSwing.IsPreviewing);
+        float t;
+        int combo;
+
+        if (syncedToSwing)
+        {
+            t = cameraSwing.Progress;
+            combo = cameraSwing.CurrentComboIndex;
+            playing = true;
+        }
+        else if (playing)
+        {
+            if (useHeldSwingTiming && cameraSwing != null && cameraSwing.isActiveAndEnabled && !cameraSwing.IsSwinging && !cameraSwing.IsPreviewing)
+            {
+                playing = false;
+                Restore();
+                return;
+            }
+            elapsed += Time.deltaTime;
+            t = Mathf.Clamp01(elapsed / Mathf.Max(0.05f, duration));
+            combo = currentComboIndex;
+            if (t >= 1f)
+            {
+                playing = false;
+                Restore();
+                return;
+            }
+        }
+        else
+        {
+            return;
+        }
+
+        EvaluateRigAngles(t, combo, out Vector3 sEuler, out Vector3 hEuler);
+        Apply(rightShoulder, sEuler * shoulderRotationScale, out shoulderBefore, out shoulderAfter);
+        shoulderApplied = true;
+        Apply(rightHand, hEuler * handRotationScale, out handBefore, out handAfter);
+        handApplied = true;
     }
+
+    private void EvaluateRigAngles(float t, int comboIndex, out Vector3 sEuler, out Vector3 hEuler)
+    {
+        Vector3 sWind = comboIndex == 0 ? attack1WindUpShoulder : attack2WindUpShoulder;
+        Vector3 hWind = comboIndex == 0 ? attack1WindUpHand : attack2WindUpHand;
+        Vector3 sImp = comboIndex == 0 ? attack1ImpactShoulder : attack2ImpactShoulder;
+        Vector3 hImp = comboIndex == 0 ? attack1ImpactHand : attack2ImpactHand;
+        Vector3 sFol = sImp + ((comboIndex == 0 ? attack1FollowShoulder : attack2FollowShoulder) - sImp) * followThroughStrength;
+        Vector3 hFol = hImp + ((comboIndex == 0 ? attack1FollowHand : attack2FollowHand) - hImp) * followThroughStrength;
+
+        float wEnd = useHeldSwingTiming && cameraSwing != null ? cameraSwing.WindUpEnd : 0.27f;
+        float impT = useHeldSwingTiming && cameraSwing != null ? cameraSwing.ImpactNormalized : 0.50f;
+        float pauseEnd = useHeldSwingTiming && cameraSwing != null ? cameraSwing.ImpactPauseEnd : 0.60f;
+        float recStart = useHeldSwingTiming && cameraSwing != null ? cameraSwing.RecoveryStart : 0.71f;
+
+        if (t <= wEnd)
+        {
+            float u = t / Mathf.Max(0.001f, wEnd);
+            float ease = 1f - (1f - u) * (1f - u);
+            sEuler = Vector3.LerpUnclamped(Vector3.zero, sWind, ease);
+            hEuler = Vector3.LerpUnclamped(Vector3.zero, hWind, ease);
+        }
+        else if (t <= impT)
+        {
+            float u = (t - wEnd) / Mathf.Max(0.001f, impT - wEnd);
+            float ease = u < 0.5f ? 4f * u * u * u : 1f - Mathf.Pow(-2f * u + 2f, 3f) * 0.5f;
+            sEuler = Vector3.LerpUnclamped(sWind, sImp, ease);
+            hEuler = Vector3.LerpUnclamped(hWind, hImp, ease);
+        }
+        else if (t <= pauseEnd)
+        {
+            // Match HeldItemSwing's brief tactile impact pause with tiny wrist kick
+            float u = (t - impT) / Mathf.Max(0.001f, pauseEnd - impT);
+            float kick = Mathf.Sin(u * Mathf.PI) * 3f * followThroughStrength;
+            sEuler = sImp;
+            hEuler = hImp + new Vector3(-kick, 0f, 0f);
+        }
+        else if (t <= recStart)
+        {
+            float u = (t - pauseEnd) / Mathf.Max(0.001f, recStart - pauseEnd);
+            float ease = 1f - (1f - u) * (1f - u);
+            sEuler = Vector3.LerpUnclamped(sImp, sFol, ease);
+            hEuler = Vector3.LerpUnclamped(hImp, hFol, ease);
+        }
+        else
+        {
+            float u = (t - recStart) / Mathf.Max(0.001f, 1f - recStart);
+            float ease = u * u * (3f - 2f * u);
+            sEuler = Vector3.LerpUnclamped(sFol, Vector3.zero, ease);
+            hEuler = Vector3.LerpUnclamped(hFol, Vector3.zero, ease);
+        }
+    }
+
     private void Apply(Transform bone, Vector3 euler, out Quaternion before, out Quaternion after)
     {
         before = bone.localRotation;
@@ -86,9 +219,24 @@ public sealed class PlayerRigAttack : MonoBehaviour
         bone.rotation = delta * bone.rotation;
         after = bone.localRotation;
     }
-    [ContextMenu("V35 - Preview rig attack (Play Mode)")]
-    private void Preview() { if (Application.isPlaying) StartAttack(); }
+
+    [ContextMenu("V35 - Preview rig attack 1 (Play Mode)")]
+    private void PreviewAttack1() { if (Application.isPlaying) StartAttackCombo(0); }
+
+    [ContextMenu("V35 - Preview rig attack 2 (Play Mode)")]
+    private void PreviewAttack2() { if (Application.isPlaying) StartAttackCombo(1); }
+
     [ContextMenu("V35 - Audit rig bindings")]
-    private void Audit() { Debug.Log($"[V35 Rig] controller={combatController}, animator={animator}, shoulder={rightShoulder}, hand={rightHand}", this); }
-    private void OnDisable() { if (subscribed != null) subscribed.OnAttack -= StartAttack; subscribed = null; playing = false; Restore(); }
+    private void Audit()
+    {
+        Debug.Log($"[V35 Rig] controller={combatController}, animator={animator}, shoulder={rightShoulder}, hand={rightHand}, swing={cameraSwing}", this);
+    }
+
+    private void OnDisable()
+    {
+        if (subscribed != null) subscribed.OnAttackCombo -= StartAttackCombo;
+        subscribed = null;
+        playing = false;
+        Restore();
+    }
 }

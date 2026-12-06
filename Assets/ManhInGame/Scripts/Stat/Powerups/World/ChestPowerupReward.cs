@@ -13,7 +13,8 @@ namespace Nightfall.Stats
         [SerializeField] private Transform rewardPoint;
         [SerializeField] private PowerupPickup pickupPrefab;
         [SerializeField] private bool spawnPickup = true;
-        [SerializeField, Min(0f)] private float pickupSpawnDelay = 0.7f;
+        [SerializeField, Min(0f)] private float pickupSpawnDelay = 0.22f;
+        [SerializeField, Min(0f)] private float spawnAboveBoundsOffset = 0.10f;
         private readonly System.Random rng = new System.Random(Guid.NewGuid().GetHashCode());
         private bool opening, opened;
         public bool IsOpened => opened;
@@ -65,12 +66,32 @@ namespace Nightfall.Stats
         private IEnumerator SpawnPickupAfterOpen(PowerupDefinitionSO reward, PlayerStatProvider player, GoldWallet wallet, int paidGold)
         {
             if (pickupSpawnDelay > 0f) yield return new WaitForSeconds(pickupSpawnDelay);
-            Vector3 position = rewardPoint != null ? rewardPoint.position : transform.position + Vector3.up * 1.25f;
+            Vector3 position = ResolveRewardSpawnPosition();
             PowerupPickup spawned = PowerupPickup.Spawn(reward, position, 1, pickupPrefab);
             if (spawned != null) yield break;
             Debug.LogError("[ChestReward] Failed to spawn powerup; refunding gold and unlocking chest.", this);
             if (paidGold > 0 && wallet != null) wallet.TryAddGold(paidGold);
             opened = false;
+        }
+
+        private Vector3 ResolveRewardSpawnPosition()
+        {
+            if (rewardPoint != null) return rewardPoint.position;
+            var cols = GetComponentsInChildren<Collider>(false);
+            for (int i = 0; i < cols.Length; i++)
+            {
+                var c = cols[i];
+                if (c == null || !c.enabled || c.isTrigger) continue;
+                Bounds b = c.bounds;
+                return new Vector3(b.center.x, b.max.y + spawnAboveBoundsOffset, b.center.z);
+            }
+            var rend = GetComponentInChildren<Renderer>(false);
+            if (rend != null)
+            {
+                Bounds b = rend.bounds;
+                return new Vector3(b.center.x, b.max.y + spawnAboveBoundsOffset, b.center.z);
+            }
+            return transform.position + Vector3.up * 0.75f;
         }
 
         // Reset only for a deliberately new pooled chest spawn, never on a regular UI close/open.

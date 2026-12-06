@@ -3,25 +3,42 @@ using UnityEngine;
 
 public class CraftingQuestObserver : MonoBehaviour
 {
+    private bool subscribedLegacy;
+
     private void Start()
     {
-        if (CraftingManager.Instance == null)
+        GridCraftingController.OnItemCrafted += HandleGridCrafted;
+
+        if (CraftingManager.Instance != null)
         {
-            Debug.LogError("[Quest] Không tìm thấy CraftingManager!");
-            return;
+            CraftingManager.Instance.OnCrafted += HandleCrafted;
+            subscribedLegacy = true;
         }
 
-        CraftingManager.Instance.OnCrafted += HandleCrafted;
-
-        Debug.Log("[Quest] Crafting Observer đã đăng ký.");
+        Debug.Log("[Quest] Crafting Observer đã đăng ký với GridCraftingController.");
     }
 
     private void OnDestroy()
     {
-        if (CraftingManager.Instance != null)
+        GridCraftingController.OnItemCrafted -= HandleGridCrafted;
+
+        if (subscribedLegacy && CraftingManager.Instance != null)
         {
             CraftingManager.Instance.OnCrafted -= HandleCrafted;
         }
+    }
+
+    private void HandleGridCrafted(int outputItemId, int outputAmount)
+    {
+        if (outputItemId <= 0 || outputAmount <= 0) return;
+
+        QuestEvents.Raise(
+            QuestObjectiveType.CraftItem,
+            outputItemId.ToString(),
+            outputAmount
+        );
+
+        Debug.Log($"[Quest] Crafted Item ID (Grid): {outputItemId}, Amount: {outputAmount}");
     }
 
     private void HandleCrafted(RecipeData recipe)

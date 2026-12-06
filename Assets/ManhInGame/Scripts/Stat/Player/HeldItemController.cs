@@ -31,9 +31,17 @@ namespace Nightfall.Stats
         [SerializeField] private bool centerWorldPrefabGeometry = true;
 
         [Header("Category pose fallback (individual poses take priority)")]
-        [SerializeField] private Vector3 axeEuler = new Vector3(0f, -40f, -30f);
-        [SerializeField] private Vector3 pickaxeEuler = new Vector3(0f, -45f, -25f);
-        [SerializeField] private Vector3 swordEuler = new Vector3(5f, 25f, -20f);
+        [SerializeField] private Vector3 axeEuler = new Vector3(348f, 316f, 330f);
+        [SerializeField] private Vector3 pickaxeEuler = new Vector3(346.9f, 312.8f, 331.5f);
+        [SerializeField] private Vector3 swordEuler = new Vector3(352f, 324f, 336f);
+        [Header("Phase 6 - Weapon & Tool ViewModel Scale (Benchmarked to adamantite_pickaxe)")]
+        [SerializeField, Min(0.1f)] private float weaponCameraSize = 0.86f;
+        [SerializeField, Min(0.1f)] private float toolCameraSize = 0.80f;
+        [SerializeField] private Vector3 weaponCameraPosition = new Vector3(-0.045f, -0.02f, -0.105f);
+        [SerializeField] private Vector3 toolCameraPosition = new Vector3(-0.056f, -0.012f, -0.122f);
+        [SerializeField, Range(0.5f, 1.8f)] private float weaponToolScaleMultiplier = 1f;
+        [SerializeField, Min(0.1f)] private float weaponWorldSize = 0.96f;
+        [SerializeField, Min(0.1f)] private float toolWorldSize = 0.92f;
         [Header("Third-person hand model (animated by Player Animator)")]
         [SerializeField] private bool showWorldModel = true;
         [SerializeField] private Transform worldHandSocket;
@@ -221,10 +229,14 @@ namespace Nightfall.Stats
                 ClearVisual(); return;
             }
             bool armor = string.Equals(definition.ItemType, "Armor", StringComparison.OrdinalIgnoreCase);
-            float size = armor ? armorCameraSize : defaultSize; Vector3 offset = Vector3.zero;
+            bool isWeapon = string.Equals(definition.ItemType, "Weapon", StringComparison.OrdinalIgnoreCase);
+            bool isTool = string.Equals(definition.ItemType, "Tool", StringComparison.OrdinalIgnoreCase);
+            float size = armor ? armorCameraSize : isWeapon ? weaponCameraSize : isTool ? toolCameraSize : defaultSize;
+            Vector3 offset = isWeapon ? weaponCameraPosition : isTool ? toolCameraPosition : Vector3.zero;
             Vector3 euler = GetCategoryEuler(definition.ItemCode);
             foreach (var pose in poses) if (pose.itemCode == definition.ItemCode)
             { size = Mathf.Max(.01f, pose.size); offset = pose.localPosition; euler = pose.localEuler; break; }
+            if (isWeapon || isTool) size *= Mathf.Max(0.1f, weaponToolScaleMultiplier);
             if (armor) size = Mathf.Min(size, Mathf.Max(.01f, maxArmorCameraSize));
             lastCameraSize = size;
             if (armor) visual.transform.localRotation = Quaternion.Euler(euler);
@@ -269,7 +281,9 @@ namespace Nightfall.Stats
                 copied = CopyRenderTree(definition.WorldPrefab.transform, content.transform, false, layer);
             if (copied == 0) { ClearWorldVisual(); return; }
             bool armor = string.Equals(definition.ItemType, "Armor", StringComparison.OrdinalIgnoreCase);
-            float size = armor ? armorHandSize : worldDefaultSize;
+            bool isWeapon = string.Equals(definition.ItemType, "Weapon", StringComparison.OrdinalIgnoreCase);
+            bool isTool = string.Equals(definition.ItemType, "Tool", StringComparison.OrdinalIgnoreCase);
+            float size = armor ? armorHandSize : isWeapon ? weaponWorldSize : isTool ? toolWorldSize : worldDefaultSize;
             Vector3 offset = worldDefaultOffset;
             Vector3 euler = worldDefaultEuler;
             foreach (var pose in worldPoses)
@@ -280,6 +294,7 @@ namespace Nightfall.Stats
                     euler = pose.localEuler;
                     break;
                 }
+            if (isWeapon || isTool) size *= Mathf.Max(0.1f, weaponToolScaleMultiplier);
             // Grip orientation and scale are independent of the camera viewmodel.
             worldVisual.transform.localRotation = Quaternion.Euler(euler);
             if (armor) size = Mathf.Min(size, Mathf.Max(.01f, maxArmorHandSize));

@@ -191,8 +191,8 @@ public class InventoryUI : MonoBehaviour
                 continue;
             }
 
-            // [FIX] Show sprite and amount.
-            itemUI.SetItem(itemData, data.Amount);
+            // [FIX] Show sprite, amount, and durability bar.
+            itemUI.SetItem(itemData, data.Amount, data.CurrentDurability, data.MaxDurability);
         }
 
         // [KEEP] Existing shared CursorSlot UI logic.
@@ -216,7 +216,9 @@ public class InventoryUI : MonoBehaviour
                     cursorObj.SetActive(true);
                     cursorUI.SetItem(
                         itemData,
-                        cursorData.Amount);
+                        cursorData.Amount,
+                        cursorData.CurrentDurability,
+                        cursorData.MaxDurability);
                 }
                 else
                 {

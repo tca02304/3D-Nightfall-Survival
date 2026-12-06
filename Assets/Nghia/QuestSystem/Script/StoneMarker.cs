@@ -23,13 +23,19 @@ public class StoneMarker : MonoBehaviour
 
     private void Awake()
     {
-        // Tự tìm Camera nếu chưa được gán
+        // Tự tìm Camera & Player nếu chưa được gán
         if (playerCamera == null)
             playerCamera = Camera.main;
 
+        if (player == null)
+        {
+            var playerObj = GameObject.FindWithTag("Player");
+            if (playerObj != null) player = playerObj.transform;
+        }
+
         // Kiểm tra References
         if (player == null)
-            Debug.LogError("[StoneMarker] Chưa gán Player!");
+            Debug.LogWarning("[StoneMarker] Chưa gán Player!");
 
         if (playerCamera == null)
             Debug.LogError("[StoneMarker] Không tìm thấy Main Camera!");
@@ -120,7 +126,13 @@ public class StoneMarker : MonoBehaviour
 
         if (player == null)
         {
-            Debug.LogError("[StoneMarker] Player chưa được gán!");
+            var playerObj = GameObject.FindWithTag("Player");
+            if (playerObj != null) player = playerObj.transform;
+        }
+
+        if (player == null)
+        {
+            Debug.LogWarning("[StoneMarker] Player chưa được gán!");
             return;
         }
 
@@ -141,7 +153,7 @@ public class StoneMarker : MonoBehaviour
             targetNameText.text = resourceName.ToUpper();
 
         if (interactionText != null)
-            interactionText.text = "Press E to Pick Up";
+            interactionText.text = "Left Click to Harvest / Walk Over to Collect";
 
         // Bật GameObject
         gameObject.SetActive(true);

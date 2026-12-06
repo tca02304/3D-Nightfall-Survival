@@ -7,11 +7,15 @@ namespace Nightfall.Stats
     {
         [Header("World drop presentation")]
         [SerializeField] private Transform visualRoot;
-        [SerializeField, Min(0f)] private float hoverHeight = 0.12f;
-        [SerializeField, Min(0f)] private float hoverFrequency = 1.8f;
+        [SerializeField, Min(0f)] private float hoverHeight = 0.055f;
+        [SerializeField, Min(0f)] private float hoverFrequency = 1.6f;
         [SerializeField] private float spinDegreesPerSecond = 65f;
         [SerializeField, Range(0f, 0.08f)] private float outlineThickness = 0.028f;
-        [SerializeField, Min(0.1f)] private float auraRadius = 0.42f;
+        [SerializeField, Min(0.1f)] private float auraRadius = 0.30f;
+        [Header("Chest emerge animation")]
+        [SerializeField, Min(0f)] private float spawnRiseDuration = 0.28f;
+        [SerializeField] private float spawnRiseStartYOffset = -0.12f;
+        [SerializeField, Range(0.1f, 1f)] private float spawnStartScaleRatio = 0.35f;
 
         private Transform aura;
         private LineRenderer auraLine;
@@ -19,6 +23,7 @@ namespace Nightfall.Stats
         private SpriteRenderer mainSprite;
         private SpriteRenderer[] outlineSprites;
         private Vector3 visualRestPosition;
+        private Vector3 visualRestScale = Vector3.one;
         private Quaternion visualRestRotation;
         private bool visualIs3D;
         private Color rarityColor = Color.white;
@@ -34,9 +39,16 @@ namespace Nightfall.Stats
             if (visualRoot != null)
             {
                 visualRestPosition = visualRoot.localPosition;
+                visualRestScale = visualRoot.localScale;
                 visualRestRotation = visualRoot.localRotation;
                 visualIs3D = visualRoot.GetComponentInChildren<MeshRenderer>(true) != null ||
                            visualRoot.GetComponentInChildren<SkinnedMeshRenderer>(true) != null;
+                visualPhase = 0f;
+                if (spawnRiseDuration > 0.001f)
+                {
+                    visualRoot.localPosition = visualRestPosition + Vector3.up * spawnRiseStartYOffset;
+                    visualRoot.localScale = visualRestScale * spawnStartScaleRatio;
+                }
             }
             mainSprite = visualRoot != null ? visualRoot.GetComponentInChildren<SpriteRenderer>(true) : null;
             BuildOutline();
@@ -118,16 +130,22 @@ namespace Nightfall.Stats
         private void LateUpdate()
         {
             visualPhase += Time.deltaTime;
+            float riseT = spawnRiseDuration > 0.001f ? Mathf.Clamp01(visualPhase / spawnRiseDuration) : 1f;
+            float smoothRise = riseT * riseT * (3f - 2f * riseT);
+            float emergeYOffset = Mathf.Lerp(spawnRiseStartYOffset, 0f, smoothRise);
+
             if (visualRoot != null)
             {
-                visualRoot.localPosition = visualRestPosition + Vector3.up * (Mathf.Sin(visualPhase * hoverFrequency * 2f * Mathf.PI) * hoverHeight);
+                float hoverOffset = Mathf.Sin(visualPhase * hoverFrequency * 2f * Mathf.PI) * hoverHeight * smoothRise;
+                visualRoot.localPosition = visualRestPosition + Vector3.up * (emergeYOffset + hoverOffset);
+                visualRoot.localScale = Vector3.Lerp(visualRestScale * spawnStartScaleRatio, visualRestScale, smoothRise);
                 if (visualIs3D)
                     visualRoot.localRotation = visualRestRotation * Quaternion.Euler(0f, visualPhase * spinDegreesPerSecond, 0f);
             }
             if (aura != null)
             {
                 aura.Rotate(Vector3.up, spinDegreesPerSecond * Time.deltaTime, Space.Self);
-                aura.localPosition = new Vector3(0f, 0.05f + Mathf.Sin(visualPhase * hoverFrequency * 2f * Mathf.PI) * 0.03f, 0f);
+                aura.localPosition = new Vector3(0f, 0.03f + emergeYOffset + Mathf.Sin(visualPhase * hoverFrequency * 2f * Mathf.PI) * 0.02f * smoothRise, 0f);
             }
         }
 

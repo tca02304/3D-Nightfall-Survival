@@ -56,6 +56,14 @@ namespace Nightfall.Stats
 
         // Evaluate passive and conditional powerups from the current gameplay context.
         public IEnumerable<StatModifier> GetStatModifiers(float health01, float movement01, bool falling)
+            => GetStatModifiers(health01, movement01, falling, null);
+
+        // Evaluate passive and conditional powerups with an optional (powerupCode, stat) filter.
+        public IEnumerable<StatModifier> GetStatModifiers(
+            float health01,
+            float movement01,
+            bool falling,
+            Func<string, StatType, bool> modifierFilter)
         {
             foreach (var entry in stacks)
             {
@@ -64,6 +72,7 @@ namespace Nightfall.Stats
                 if (d.EffectKind == PowerupEffectKind.StatModifier)
                     foreach (var m in d.ModifiersPerStack)
                     {
+                        if (modifierFilter != null && !modifierFilter(entry.Key, m.stat)) continue;
                         var scaled = m;
                         scaled.value = m.mode == StatModifierMode.MultiplicativePercent
                             ? (float)(Math.Pow(1d + m.value, entry.Value) - 1d) : m.value * entry.Value;
@@ -71,6 +80,7 @@ namespace Nightfall.Stats
                     }
                 foreach (var rule in d.RuntimeEffects)
                 {
+                    if (modifierFilter != null && !modifierFilter(entry.Key, rule.stat)) continue;
                     float factor;
                     switch (rule.condition)
                     {

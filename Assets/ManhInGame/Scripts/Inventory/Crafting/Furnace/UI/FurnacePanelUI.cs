@@ -14,13 +14,63 @@ namespace Nightfall.Crafting
         private FurnaceController subscribed;
 
         // Subscribe the panel to the selected furnace only when the panel is active.
-        private void OnEnable() { Subscribe(); Refresh(); }
+        private void OnEnable()
+        {
+            EnsureStatusLabel();
+            EnsureNonOverlappingPosition();
+            Subscribe();
+            Refresh();
+        }
+
+        private void EnsureNonOverlappingPosition()
+        {
+            var rt = transform as RectTransform;
+            var parentRt = transform.parent as RectTransform;
+            if (rt == null || parentRt == null) return;
+            float parentH = parentRt.rect.height;
+            float parentW = parentRt.rect.width;
+            if (parentH <= 1f || parentW <= 1f) return;
+
+            // Keep FurnacePanel docked cleanly in the upper band above Inventory slots and inside viewport bounds.
+            float scale = Mathf.Min(1f, (parentW - 40f) / Mathf.Max(1f, rt.rect.width), (parentH * 0.44f) / Mathf.Max(1f, rt.rect.height));
+            scale = Mathf.Clamp(scale, 0.55f, 1f);
+            rt.localScale = new Vector3(scale, scale, 1f);
+            float halfPanelH = rt.rect.height * 0.5f * scale;
+            float topY = (parentH * 0.5f) - halfPanelH - 18f;
+            rt.anchoredPosition = new Vector2(0f, Mathf.Max(80f, topY));
+        }
 
         // Closing the UI unsubscribes presentation without stopping furnace processing.
         private void OnDisable() { if (subscribed != null) subscribed.OnFurnaceChanged -= Refresh; subscribed = null; }
 
         // Bind a dynamically placed furnace when the existing interact system opens the panel.
         public void Bind(FurnaceController target) { furnace = target; if (isActiveAndEnabled) Subscribe(); Refresh(); }
+
+        private void EnsureStatusLabel()
+        {
+            if (statusLabel != null) return;
+            var existing = transform.Find("StatusLabel");
+            if (existing != null)
+            {
+                statusLabel = existing.GetComponent<TMP_Text>();
+                if (statusLabel != null) return;
+            }
+            var go = new GameObject("StatusLabel", typeof(RectTransform));
+            go.transform.SetParent(transform, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(120f, -143f);
+            rt.sizeDelta = new Vector2(280f, 28f);
+            var tmp = go.AddComponent<TextMeshProUGUI>();
+            if (remainingFuelLabel != null && remainingFuelLabel.font != null) tmp.font = remainingFuelLabel.font;
+            tmp.fontSize = 14f;
+            tmp.alignment = TextAlignmentOptions.Right;
+            tmp.color = new Color(0.95f, 0.85f, 0.55f, 1f);
+            tmp.raycastTarget = false;
+            statusLabel = tmp;
+        }
 
         // Keep only one subscription even when the same furnace is opened repeatedly.
         private void Subscribe()
@@ -39,7 +89,7 @@ namespace Nightfall.Crafting
             RenderSlot(outputIcon, outputCount, furnace != null ? furnace.OutputId : 0, furnace != null ? furnace.OutputAmount : 0);
             if (statusLabel != null) statusLabel.text = furnace != null ? furnace.Status : "No furnace";
             if (progress != null) progress.normalizedValue = furnace != null ? furnace.Progress01 : 0f;
-            if (remainingFuelLabel != null) remainingFuelLabel.text = (furnace != null ? furnace.RemainingFuelUses : 0).ToString();
+            if (remainingFuelLabel != null) remainingFuelLabel.text = "Fuel credits: " + (furnace != null ? furnace.RemainingFuelUses : 0);
         }
 
         // Render only the item image, never disable the entire furnace slot object.

@@ -8,7 +8,7 @@ public static class InventoryResponseAdapter
         if (manager == null || response == null) return false;
         var records = new List<InventorySlotRecord>(response.Length);
         foreach (var slot in response)
-            records.Add(new InventorySlotRecord(slot.slotIndex, slot.itemId, slot.amount));
+            records.Add(new InventorySlotRecord(slot.slotIndex, slot.itemId, slot.amount, slot.currentDurability));
         return manager.TryLoadSlots(records);
     }
 }

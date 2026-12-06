@@ -54,16 +54,29 @@ namespace DucThanh
         // =========================================================
 
         [Header("Combat")]
-        [SerializeField, Min(0.05f)] private float baseAttackCooldown = 1f;
+        [SerializeField, Min(0.05f)] private float baseAttackCooldown = 0.55f;
         [SerializeField] private float attackStaminaCost = 0f;
         [SerializeField] private float attackDamage = 25f;
-        [SerializeField] private float attackRange = 2.2f;
+        [SerializeField] private float attackRange = 2.4f;
         [SerializeField] private float attackRadius = 1.2f;
         [SerializeField] private float attackOriginHeight = 1f;
+        [SerializeField, Range(20f, 160f)] private float attackArcAngle = 95f;
+        [SerializeField] private bool autoAttackWhileHeld = true;
+        [SerializeField, Min(0.2f)] private float comboResetDelay = 1.25f;
+        [SerializeField] private bool blockAttackThroughObstacles = true;
+        [SerializeField] private LayerMask attackObstacleMask = (1 << 0) | (1 << 3) | (1 << 8);
         [SerializeField] private LayerMask targetLayer = ~0;
 
         [SerializeField] private bool useAnimationEventForHit = false;
-        [SerializeField] private float attackHitDelay = 0.15f;
+        [SerializeField] private float attackHitDelay = 0.2f;
+
+        [Header("Durability & Procs (Inspector Configurable)")]
+        [Tooltip("Deduct durability on air swings/misses. Default false: only valid enemy or resource hits consume durability.")]
+        [SerializeField] private bool consumeDurabilityOnMiss = false;
+        [SerializeField, Min(1)] private int durabilityLossPerUse = 1;
+        [Tooltip("AoE radius for Knut's Hammer lightning proc splash damage.")]
+        [SerializeField, Min(1f)] private float lightningAoeRadius = 5f;
+        [SerializeField] private CombatAudioController combatAudio;
 
         // =========================================================
         // WEAPON
@@ -105,15 +118,24 @@ namespace DucThanh
         // =========================================================
 
         private float attackEndTime;
+        private int nextAttackIndex;
+        private int currentAttackIndex;
+        private float lastAttackTime = -999f;
+        private bool isConsuming;
+        private Camera combatCamera;
 
         private Coroutine pendingCoreHit;
         private bool coreHitPending;
         private HeldItemSwing coreSwing;
+        private int swingSequence;
+        private int swingSlotIndex = -1;
+        private int swingItemId;
         private bool UsesCoreCombat => statProvider != null && statProvider.Powerups != null;
 
         private readonly HashSet<GameObject> hitThisSwing = new();
 
         private readonly Collider[] hitBuffer = new Collider[32];
+        private readonly Collider[] lightningBuffer = new Collider[16];
 
         // =========================================================
         // ANIMATOR HASHES
@@ -155,11 +177,24 @@ namespace DucThanh
 
         public bool IsAttacking => Time.time < attackEndTime;
 
+        public bool IsConsuming
+        {
+            get => isConsuming;
+            set
+            {
+                isConsuming = value;
+                if (isConsuming) CancelPendingAttackHit();
+            }
+        }
+
+        public int CurrentAttackIndex => currentAttackIndex;
+
         public bool HasWeapon => hasWeapon;
 
         public Animator Animator => animator;
 
         public event Action OnAttack;
+        public event Action<int> OnAttackCombo;
 
         private bool IsDead =>
             playerStats != null && playerStats.IsDead;
@@ -190,20 +225,48 @@ namespace DucThanh
                 animator = GetComponentInChildren<Animator>();
 
             coreSwing = GetComponentInChildren<HeldItemSwing>(true);
+            if (combatAudio == null) combatAudio = GetComponent<CombatAudioController>();
+            ResolveCombatCamera();
+        }
+
+        private Camera ResolveCombatCamera()
+        {
+            if (combatCamera != null && combatCamera.isActiveAndEnabled) return combatCamera;
+            foreach (var cam in GetComponentsInChildren<Camera>(true))
+            {
+                if (cam.isActiveAndEnabled && cam.CompareTag("MainCamera"))
+                {
+                    combatCamera = cam;
+                    return combatCamera;
+                }
+            }
+            if (Camera.main != null) combatCamera = Camera.main;
+            return combatCamera;
         }
 
         private void OnEnable()
         {
             if (playerStats != null)
                 playerStats.OnPlayerDied += HandlePlayerDied;
+            if (coreSwing != null)
+                coreSwing.OnSwingImpact += HandleCoreSwingImpact;
         }
 
         private void OnDisable()
         {
-            if (pendingCoreHit != null) StopCoroutine(pendingCoreHit);
-            pendingCoreHit = null; coreHitPending = false;
+            CancelPendingAttackHit();
+            isConsuming = false;
+            if (coreSwing != null)
+                coreSwing.OnSwingImpact -= HandleCoreSwingImpact;
             if (playerStats != null)
                 playerStats.OnPlayerDied -= HandlePlayerDied;
+        }
+
+        public void CancelPendingAttackHit()
+        {
+            if (pendingCoreHit != null) StopCoroutine(pendingCoreHit);
+            pendingCoreHit = null;
+            coreHitPending = false;
         }
 
 
@@ -233,6 +296,7 @@ namespace DucThanh
             bool sprintHeld = false;
             bool jumpPressed = false;
             bool attackPressed = false;
+            bool attackHeld = false;
 
 #if ENABLE_INPUT_SYSTEM
 
@@ -262,7 +326,10 @@ namespace DucThanh
             Mouse mouse = Mouse.current;
 
             if (mouse != null)
+            {
                 attackPressed = mouse.leftButton.wasPressedThisFrame;
+                attackHeld = mouse.leftButton.isPressed;
+            }
 
 #elif ENABLE_LEGACY_INPUT_MANAGER
 
@@ -275,6 +342,7 @@ namespace DucThanh
 
             jumpPressed = Input.GetButtonDown("Jump");
             attackPressed = Input.GetMouseButtonDown(0);
+            attackHeld = Input.GetMouseButton(0);
 
 #endif
 
@@ -291,8 +359,8 @@ namespace DucThanh
             if (jumpPressed)
                 lastJumpPressedTime = Time.time;
 
-            if (attackPressed)
-                TryAttack();
+            if (!isConsuming && (attackPressed || (autoAttackWhileHeld && attackHeld)))
+                TryAttack(attackHeld && !attackPressed);
         }
 
         // =========================================================
@@ -475,9 +543,9 @@ namespace DucThanh
         // COMBAT
         // =========================================================
 
-        private void TryAttack()
+        private void TryAttack(bool fromHold = false)
         {
-            if (IsDead || IsAttacking || (requireWeapon && !hasWeapon))
+            if (IsDead || IsAttacking || isConsuming || (requireWeapon && !hasWeapon))
                 return;
 
             // attackEndTime gates accepted swings; cooldown comes from the existing limiter.
@@ -491,37 +559,81 @@ namespace DucThanh
                 ? Mathf.Max(0.05f, statProvider.GetStat(StatType.AttackSpeed))
                 : 1f;
 
+            float swingMinDuration = 0f;
+            if (coreSwing != null)
+            {
+                swingMinDuration = coreSwing.GetEffectiveDuration(attackSpeedMultiplier);
+            }
+
             float cooldown = Mathf.Max(
-                0.05f,
-                baseAttackCooldown / attackSpeedMultiplier
+                0.08f,
+                Mathf.Max(swingMinDuration, baseAttackCooldown / attackSpeedMultiplier)
             );
+
+            if (!fromHold && Time.time - lastAttackTime > comboResetDelay)
+                nextAttackIndex = 0;
+
+            currentAttackIndex = nextAttackIndex;
+            nextAttackIndex = 1 - nextAttackIndex;
+            lastAttackTime = Time.time;
 
             attackEndTime = Time.time + cooldown;
 
             hitThisSwing.Clear();
+            swingSequence++;
+            // Snapshot the attacking hotbar slot & item so switching slots mid-swing cannot damage a different item.
+            var hotbarSnap = HotbarManager.Instance;
+            swingSlotIndex = hotbarSnap != null ? hotbarSnap.SelectedInventoryIndex : -1;
+            var snapItem = hotbarSnap != null ? hotbarSnap.GetSelectedItem() : null;
+            swingItemId = snapItem != null ? snapItem.id : 0;
+            if (combatAudio != null) combatAudio.BeginSwing(swingSequence);
 
-            if (animator != null)
+            if (animator != null && HasAnimatorTrigger(animator, AttackHash))
                 animator.SetTrigger(AttackHash);
 
             if (UsesCoreCombat)
             {
                 if (pendingCoreHit != null) StopCoroutine(pendingCoreHit);
+                pendingCoreHit = null;
                 coreHitPending = true;
-                var profile = coreSwing != null ? coreSwing.GetEffectiveProfile() : null;
-                float delay = attackHitDelay;
-                if (profile != null && profile.enabled)
+
+                // When coreSwing is active, it drives the exact Impact event synchronized with the animation.
+                // Fallback timer only runs if coreSwing is unavailable or disabled.
+                if (coreSwing == null || !coreSwing.isActiveAndEnabled)
                 {
-                    float duration = Mathf.Max(.05f, profile.duration);
-                    if (profile.scaleWithAttackSpeed) duration /= attackSpeedMultiplier;
-                    delay = duration * .50f;
+                    float delay = Mathf.Clamp(attackHitDelay / attackSpeedMultiplier, 0.02f, cooldown * 0.85f);
+                    pendingCoreHit = StartCoroutine(CoreHitAfterDelay(delay));
                 }
-                pendingCoreHit = StartCoroutine(CoreHitAfterDelay(Mathf.Clamp(delay, .001f, cooldown * .95f)));
             }
             else if (!useAnimationEventForHit)
                 StartCoroutine(HitAfterDelay());
 
-
+            OnAttackCombo?.Invoke(currentAttackIndex);
             OnAttack?.Invoke();
+        }
+
+        private static bool HasAnimatorTrigger(Animator anim, int hash)
+        {
+            if (anim == null || anim.runtimeAnimatorController == null) return false;
+            var parameters = anim.parameters;
+            for (int i = 0; i < parameters.Length; i++)
+            {
+                if (parameters[i].nameHash == hash && parameters[i].type == AnimatorControllerParameterType.Trigger)
+                    return true;
+            }
+            return false;
+        }
+
+        private void HandleCoreSwingImpact()
+        {
+            if (!coreHitPending) return;
+            coreHitPending = false;
+            if (pendingCoreHit != null)
+            {
+                StopCoroutine(pendingCoreHit);
+                pendingCoreHit = null;
+            }
+            CheckHitAndDamageEnemies();
         }
 
         private IEnumerator HitAfterDelay()
@@ -541,9 +653,16 @@ namespace DucThanh
             CheckHitAndDamageEnemies();
         }
 
+        private static Vector3 SafeClosestPoint(Collider col, Vector3 origin)
+        {
+            if (col is MeshCollider mc && !mc.convex)
+                return col.bounds.ClosestPoint(origin);
+            return col.ClosestPoint(origin);
+        }
+
         private void CheckHitAndDamageEnemies()
         {
-            if (IsDead || Time.timeScale == 0f || Cursor.lockState != CursorLockMode.Locked ||
+            if (IsDead || isConsuming || Time.timeScale == 0f || Cursor.lockState != CursorLockMode.Locked ||
                 (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked))
                 return;
 
@@ -551,21 +670,43 @@ namespace DucThanh
             if (statProvider != null)
             {
                 var held = statProvider.HeldItem;
-                float baseRange = Mathf.Max(.1f, statProvider.GetBase(StatType.AttackRange));
+                float baseRange = Mathf.Max(0.1f, statProvider.GetBase(StatType.AttackRange));
                 float statRange = statProvider.GetStat(StatType.AttackRange);
                 effectiveRange = held != null && ItemGameplayRules.GetKind(held) == GameplayItemKind.Weapon && held.weaponStat != null && held.weaponStat.attackRange > 0f
-                    ? Mathf.Max(.1f, statRange) : Mathf.Max(.1f, attackRange * statRange / baseRange);
+                    ? Mathf.Max(0.1f, statRange) : Mathf.Max(0.1f, attackRange * statRange / baseRange);
             }
-            Vector3 origin = transform.position + Vector3.up * attackOriginHeight;
-            Vector3 center = origin + transform.forward * (effectiveRange * 0.5f);
+
+            Camera cam = ResolveCombatCamera();
+            Vector3 origin = cam != null ? cam.transform.position : transform.position + Vector3.up * attackOriginHeight;
+            Vector3 aimForward = cam != null ? cam.transform.forward : transform.forward;
+            Vector3 bodyForward = transform.forward;
+            bodyForward.y = 0f;
+            if (bodyForward.sqrMagnitude > 0.0001f) bodyForward.Normalize();
+            else bodyForward = Vector3.forward;
+
+            float reachDistance = Mathf.Max(0.5f, effectiveRange + attackRadius * 0.5f);
+            float gatherReachDistance = Mathf.Max(0.5f, attackRange + attackRadius * 0.5f);
+            bool holdingBow = statProvider != null && ItemGameplayRules.IsBow(statProvider.HeldItem);
+            float minCosHalfAngle = Mathf.Cos(attackArcAngle * 0.5f * Mathf.Deg2Rad);
+            Vector3 broadCenter = origin + aimForward * (reachDistance * 0.5f);
+            float broadRadius = reachDistance * 0.65f + attackRadius * 0.35f;
 
             int count = Physics.OverlapSphereNonAlloc(
-                center,
-                Mathf.Max(.05f, attackRadius + (effectiveRange - attackRange) * .5f),
+                broadCenter,
+                broadRadius,
                 hitBuffer,
                 targetLayer,
-                QueryTriggerInteraction.Ignore
+                QueryTriggerInteraction.Collide
             );
+
+            bool hitEnemy = false;
+            bool hitCrit = false;
+            bool hitLightning = false;
+            bool hitChunky = false;
+            bool hitWood = false;
+            bool hitRock = false;
+            bool hitBlocked = false;
+            bool validDurabilityHit = false;
 
             for (int i = 0; i < count; i++)
             {
@@ -574,41 +715,172 @@ namespace DucThanh
                 if (col == null || col.transform.IsChildOf(transform))
                     continue;
 
-                var resource = col.GetComponentInParent<TreeHealths>();
+                var collectable = col.GetComponentInParent<CollectableRock>();
+                if (collectable != null && !collectable.CanHarvest)
+                    collectable = null;
+
+                // Allow trigger colliders ONLY for 1-hit harvestables (e.g. Wheat trigger collider).
+                if (collectable == null && col.isTrigger)
+                    continue;
+
+                var resource = collectable == null ? col.GetComponentInParent<TreeHealths>() : null;
+                if (resource != null && !resource.isActiveAndEnabled)
+                    resource = null;
+                var legacyResource = (collectable == null && resource == null) ? col.GetComponentInParent<TreeHealthController>() : null;
+                var enemy = (collectable == null && resource == null && legacyResource == null) ? col.GetComponentInParent<EnemyStats>() : null;
+                var fallbackEnemy = (collectable == null && resource == null && legacyResource == null && enemy == null) ? col.GetComponentInParent<EnemyTest>() : null;
+
+                // Only evaluate valid combat or gatherable targets.
+                if (collectable == null && resource == null && legacyResource == null && enemy == null && fallbackEnemy == null)
+                    continue;
+
+                Vector3 hitPoint = SafeClosestPoint(col, origin);
+                Vector3 toTarget = hitPoint - origin;
+                float dist = toTarget.magnitude;
+                if (dist > reachDistance)
+                    continue;
+
+                // Strictly enforce forward attack arc; never hit targets behind the player.
+                if (dist > 0.05f)
+                {
+                    Vector3 dir = toTarget / dist;
+                    if (Vector3.Dot(dir, aimForward) < minCosHalfAngle)
+                        continue;
+
+                    Vector3 horizToTarget = new Vector3(toTarget.x, 0f, toTarget.z);
+                    if (horizToTarget.sqrMagnitude > 0.01f && Vector3.Dot(horizToTarget.normalized, bodyForward) < 0f)
+                        continue;
+
+                    // Block hits through walls / terrain / village obstacles when configured.
+                    if (blockAttackThroughObstacles && dist > 0.25f)
+                    {
+                        Transform targetRoot = collectable != null ? collectable.transform :
+                            resource != null ? resource.transform :
+                            legacyResource != null ? legacyResource.transform :
+                            enemy != null ? enemy.transform : fallbackEnemy.transform;
+
+                        if (Physics.Raycast(origin, dir, out RaycastHit obstacleHit, dist - 0.12f, attackObstacleMask, QueryTriggerInteraction.Ignore))
+                        {
+                            if (obstacleHit.collider != null &&
+                                obstacleHit.collider != col &&
+                                !obstacleHit.collider.transform.IsChildOf(transform) &&
+                                !obstacleHit.collider.transform.IsChildOf(targetRoot))
+                                continue;
+                        }
+                    }
+                }
+
+                if (collectable != null)
+                {
+                    if (holdingBow && dist > gatherReachDistance)
+                        continue;
+                    if (hitThisSwing.Add(collectable.gameObject) && collectable.TryHarvestOneHit())
+                    {
+                        if (collectable.IsRockHarvestable) hitRock = true;
+                        else hitWood = true;
+                    }
+                    continue;
+                }
                 if (resource != null && statProvider != null)
                 {
-                    if (hitThisSwing.Add(resource.gameObject)) resource.TakeGatherHit(statProvider);
+                    if (holdingBow && dist > gatherReachDistance)
+                        continue;
+                    if (hitThisSwing.Add(resource.gameObject))
+                    {
+                        GatherHitOutcome outcome = resource.TakeGatherHit(statProvider, out bool gatherChunky);
+                        if (outcome == GatherHitOutcome.DamagedWood) { hitWood = true; validDurabilityHit = true; if (gatherChunky) hitChunky = true; }
+                        else if (outcome == GatherHitOutcome.DamagedRock) { hitRock = true; validDurabilityHit = true; if (gatherChunky) hitChunky = true; }
+                        else if (outcome == GatherHitOutcome.Blocked) { hitBlocked = true; }
+                    }
                     continue;
                 }
-                var legacyResource = col.GetComponentInParent<TreeHealthController>();
                 if (legacyResource != null && statProvider != null)
                 {
-                    if (hitThisSwing.Add(legacyResource.gameObject)) legacyResource.TakeGatherHit(statProvider);
+                    if (hitThisSwing.Add(legacyResource.gameObject))
+                    {
+                        GatherHitOutcome legacyOutcome = legacyResource.TakeGatherHitWithOutcome(statProvider, out bool legacyChunky);
+                        if (legacyOutcome == GatherHitOutcome.DamagedWood) { hitWood = true; validDurabilityHit = true; if (legacyChunky) hitChunky = true; }
+                        else if (legacyOutcome == GatherHitOutcome.DamagedRock) { hitRock = true; validDurabilityHit = true; if (legacyChunky) hitChunky = true; }
+                        else if (legacyOutcome == GatherHitOutcome.Blocked) { hitBlocked = true; }
+                    }
                     continue;
                 }
-                var enemy = col.GetComponentInParent<EnemyStats>();
-                var fallbackEnemy = col.GetComponentInParent<EnemyTest>();
-                GameObject key = enemy != null ? enemy.gameObject :
-                    fallbackEnemy != null ? fallbackEnemy.gameObject :
-                    col.attachedRigidbody != null ? col.attachedRigidbody.gameObject : col.gameObject;
 
+                GameObject key = enemy != null ? enemy.gameObject : fallbackEnemy.gameObject;
                 if (!hitThisSwing.Add(key))
                     continue;
 
                 // Roll one final hit using held weapon, buffs and critical modifiers.
                 AttackRoll roll = statProvider != null ? statProvider.RollCombatHit() : new AttackRoll { damage = attackDamage };
-                ApplyDamage(col, roll);
+                if (ApplyDamage(col, roll))
+                {
+                    hitEnemy = true;
+                    validDurabilityHit = true;
+                    if (roll.critical) hitCrit = true;
+                    if (roll.lightning) hitLightning = true;
+                    if (roll.chunky) hitChunky = true;
+                }
+            }
+
+            // Dispatch combat & gathering SFX strictly once per swing at exact impact time.
+            if (combatAudio != null)
+            {
+                if (hitEnemy)
+                    combatAudio.Play(hitCrit ? CombatSoundEvent.EnemyCrit : CombatSoundEvent.EnemyHit, swingSequence);
+                if (hitLightning)
+                    combatAudio.Play(CombatSoundEvent.LightningProc, swingSequence);
+                if (hitChunky)
+                    combatAudio.Play(CombatSoundEvent.ChunkyProc, swingSequence);
+                if (hitWood)
+                    combatAudio.Play(CombatSoundEvent.WoodImpact, swingSequence);
+                if (hitRock)
+                    combatAudio.Play(CombatSoundEvent.RockImpact, swingSequence);
+                if (!hitEnemy && !hitWood && !hitRock)
+                {
+                    combatAudio.Play(hitBlocked ? CombatSoundEvent.BlockedTier : CombatSoundEvent.AirWhoosh, swingSequence);
+                }
+            }
+
+            if (hitChunky)
+                GameplayFeedbackToastUI.ShowHighlight("CHUNKY HIT!", 1.2f);
+            else if (hitLightning)
+                GameplayFeedbackToastUI.ShowHighlight("LIGHTNING CHAIN!", 1.2f);
+
+            // Deduct tool/weapon durability strictly once per swing (never multiple times across multi-collider hits).
+            if (validDurabilityHit || consumeDurabilityOnMiss)
+            {
+                ConsumeHeldDurabilityOnce();
+            }
+        }
+
+        private void ConsumeHeldDurabilityOnce()
+        {
+            var inv = InventoryManager.Instance;
+            var hotbar = HotbarManager.Instance;
+            if (inv == null || hotbar == null) return;
+
+            int slotIndex = swingSlotIndex >= 0 ? swingSlotIndex : hotbar.SelectedInventoryIndex;
+            if (slotIndex < 0 || slotIndex >= inv.Slots.Count) return;
+
+            // Ensure mid-swing hotbar switch never deducts durability from an unrelated item.
+            if (swingItemId > 0 && inv.Slots[slotIndex].ItemId != swingItemId)
+                return;
+
+            if (inv.DamageItemAt(slotIndex, durabilityLossPerUse, out bool broken, out string brokenItemName) && broken)
+            {
+                if (combatAudio != null) combatAudio.Play(CombatSoundEvent.ToolBreak);
+                GameplayFeedbackToastUI.ShowError($"{brokenItemName} broke!");
             }
         }
 
         // Route combat through the existing enemy HP owner and reward only confirmed kills.
-        private void ApplyDamage(Collider target, AttackRoll roll)
+        private bool ApplyDamage(Collider target, AttackRoll roll)
         {
-            if (roll.damage <= 0f) return;
+            if (roll.damage <= 0f) return false;
             EnemyStats enemy = target.GetComponentInParent<EnemyStats>();
             if (enemy != null)
             {
-                if (enemy.IsDead) return;
+                if (enemy.IsDead) return false;
                 var reward = EnemyLootAutoBinder.EnsureFor(enemy);
                 float before = enemy.CurrentHealth;
                 enemy.TakeDamage(roll.damage);
@@ -617,6 +889,7 @@ namespace DucThanh
                 {
                     statProvider.NotifyHitApplied(roll, applied);
                     if (roll.knockback && !enemy.IsDead) EnemyKnockback.Apply(enemy, transform.position);
+                    if (roll.lightning) ApplyLightningChainSplash(enemy, roll);
                 }
                 if (enemy.IsDead && statProvider != null)
                 {
@@ -626,24 +899,61 @@ namespace DucThanh
                         if (reward == null || !reward.Rewarded) statProvider.NotifyEnemyKilled();
                     }
                 }
-                return;
+                return applied > 0f;
             }
             // Other teammate health implementations remain supported without altering their API.
             target.SendMessageUpwards("TakeDamage", roll.damage, SendMessageOptions.DontRequireReceiver);
+            return true;
+        }
+
+        // Knut's Hammer AoE electric splash to nearby enemies around the struck target.
+        private void ApplyLightningChainSplash(EnemyStats primaryTarget, AttackRoll roll)
+        {
+            if (primaryTarget == null || statProvider == null || lightningAoeRadius <= 0.1f) return;
+            float baseAtk = Mathf.Max(1f, statProvider.GetStat(StatType.Attack));
+            float splashDamage = baseAtk * Mathf.Max(0.25f, statProvider.GetStat(StatType.LightningDamageMultiplier));
+            if (splashDamage <= 0f) return;
+
+            int nearbyCount = Physics.OverlapSphereNonAlloc(
+                primaryTarget.transform.position,
+                lightningAoeRadius,
+                lightningBuffer,
+                targetLayer,
+                QueryTriggerInteraction.Ignore);
+
+            for (int i = 0; i < nearbyCount; i++)
+            {
+                Collider c = lightningBuffer[i];
+                if (c == null) continue;
+                EnemyStats secondary = c.GetComponentInParent<EnemyStats>();
+                if (secondary == null || secondary == primaryTarget || secondary.IsDead) continue;
+                if (!hitThisSwing.Add(secondary.gameObject)) continue;
+
+                var reward = EnemyLootAutoBinder.EnsureFor(secondary);
+                secondary.TakeDamage(splashDamage);
+                if (secondary.IsDead)
+                {
+                    if (reward == null || !reward.TryRewardDeath(statProvider))
+                    {
+                        if (reward == null || !reward.Rewarded) statProvider.NotifyEnemyKilled();
+                    }
+                }
+            }
         }
 
         private void OnDrawGizmosSelected()
         {
-            Vector3 origin =
-                transform.position +
-                Vector3.up * attackOriginHeight;
-
-            Vector3 center =
-                origin +
-                transform.forward * (attackRange * 0.5f);
+            Vector3 origin = transform.position + Vector3.up * attackOriginHeight;
+            float reachDistance = Mathf.Max(0.5f, attackRange + attackRadius * 0.5f);
+            float halfAngle = attackArcAngle * 0.5f;
+            Vector3 leftRay = Quaternion.Euler(0f, -halfAngle, 0f) * transform.forward * reachDistance;
+            Vector3 rightRay = Quaternion.Euler(0f, halfAngle, 0f) * transform.forward * reachDistance;
 
             Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(center, attackRadius);
+            Gizmos.DrawLine(origin, origin + leftRay);
+            Gizmos.DrawLine(origin, origin + rightRay);
+            Gizmos.DrawLine(origin, origin + transform.forward * reachDistance);
+            Gizmos.DrawWireSphere(origin + transform.forward * (reachDistance * 0.5f), reachDistance * 0.5f);
         }
 
 

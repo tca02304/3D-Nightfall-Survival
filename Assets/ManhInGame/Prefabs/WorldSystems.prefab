@@ -46,14 +46,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   terrain: {fileID: 0}
   centerPoint: {fileID: 0}
-  spawnRadius: 100
+  spawnRadius: 400
   groundLayers:
     serializedVersion: 2
     m_Bits: 8
   obstacleLayers:
     serializedVersion: 2
-    m_Bits: 64
-  checkOverlapRadius: 2
+    m_Bits: 256
+  checkOverlapRadius: 2.5
   spawnOffsetY: 0
   chestBeginningPrefab: {fileID: 1709254077376921, guid: a92790f996c37634cbbeb526680a5bb7, type: 3}
   countBeginning: 50

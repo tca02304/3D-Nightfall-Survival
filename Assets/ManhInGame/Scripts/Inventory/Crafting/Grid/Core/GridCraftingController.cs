@@ -14,6 +14,7 @@ public sealed class GridCraftingController : MonoBehaviour
     private bool loaded;
 
     public event Action OnGridChanged;
+    public static event Action<int, int> OnItemCrafted;
     public GridRecipe MatchedRecipe { get; private set; }
     public IReadOnlyList<GridRecipe> Recipes => recipes;
     public GridIngredient GetCell(int index) => index >= 0 && index < 9 ? grid[index] : default;
@@ -363,6 +364,7 @@ public sealed class GridCraftingController : MonoBehaviour
             cursor.ItemName = output.name;
             cursor.MaxStack = output.maxStack;
             cursor.Amount = recipe.outputAmount;
+            cursor.InitializeDurability(output);
         }
         else
         {
@@ -387,6 +389,7 @@ public sealed class GridCraftingController : MonoBehaviour
 
         Refresh();
         inv.NotifyChanged();
+        OnItemCrafted?.Invoke(output.id, recipe.outputAmount);
 
         message = $"Crafted {output.name} x{recipe.outputAmount}";
         return true;
@@ -600,6 +603,7 @@ public sealed class GridCraftingController : MonoBehaviour
                 slot.ItemName = output.name;
                 slot.MaxStack = output.maxStack;
                 slot.Amount = allocation.amount;
+                slot.InitializeDurability(output);
             }
             else
             {
@@ -626,6 +630,7 @@ public sealed class GridCraftingController : MonoBehaviour
         Refresh();
         inv.NotifyChanged();
         inv.NotifyAdded(output.id, total);
+        OnItemCrafted?.Invoke(output.id, total);
 
         message = $"Crafted {output.name} x{total}";
         return true;

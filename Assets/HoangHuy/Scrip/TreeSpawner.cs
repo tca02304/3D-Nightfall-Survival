@@ -24,23 +24,32 @@ public class TreeSpawner : MonoBehaviour
     [Header("Spawn Area Settings")]
     [Tooltip("Tâm khu vực spawn. Nếu để trống, sẽ lấy vị trí của chính GameObject chứa script này.")]
     public Transform centerPoint;
-    public float spawnRadius = 50f; // Bán kính khu vực muốn spawn
+    public float spawnRadius = 300f;
 
-    [Header("Spawn Settings")]
-    public int numberOfTrees = 100;
+    [Header("Spawn Settings & Forest Density (Inspector Configurable)")]
+    public int numberOfTrees = 120;
+    [Tooltip("Optional Min/Max override when both > 0.")]
+    [SerializeField, Min(0)] private int minTreeCount = 0;
+    [SerializeField, Min(0)] private int maxTreeCount = 0;
+    [SerializeField, Range(0.25f, 3f)] private float densityMultiplier = 1f;
+    [Tooltip("Minimum horizontal distance between spawned trees so forests are navigable.")]
+    [SerializeField, Min(0f)] private float minTreeDistance = 6f;
     public LayerMask groundLayers;
+    [Tooltip("Avoid spawning trees inside Village buildings, paths, chests, or other obstacles.")]
+    [SerializeField] private LayerMask obstacleLayers = 1 << 8;
+    [SerializeField, Min(0f)] private float obstacleCheckRadius = 3.5f;
     public float spawnOffsetY = 0f;
 
     [Header("Pool & Ẩn/Hiện theo khoảng cách Player")]
     [SerializeField] private Transform player;
     [SerializeField] private string playerTag = "Player";
-    [SerializeField] private float visibleSpawnRadius = 35f;
-    [SerializeField] private float visibleDespawnRadius = 45f;
+    [SerializeField] private float visibleSpawnRadius = 190f;
+    [SerializeField] private float visibleDespawnRadius = 220f;
     [SerializeField] private float checkInterval = 0.25f;
-    [SerializeField] private int prewarmPerPrefab = 5;
+    [SerializeField] private int prewarmPerPrefab = 8;
 
-    [Header("Tương tác chuột trái")]
-    [SerializeField] private bool enableLeftClickInteract = true;
+    [Header("Tương tác chuột trái (Tắt mặc định: PlayerController xử lý chặt/đào theo HP)")]
+    [SerializeField] private bool enableLeftClickInteract = false;
     [SerializeField] private float interactDistance = 3.5f;
     [SerializeField] private LayerMask interactLayers = ~0;
     [SerializeField] private bool rayFromScreenCenter = false;
@@ -49,6 +58,7 @@ public class TreeSpawner : MonoBehaviour
     private readonly Dictionary<GameObject, Queue<GameObject>> pools = new Dictionary<GameObject, Queue<GameObject>>();
     private readonly Dictionary<GameObject, TreeSpot> objToSpot = new Dictionary<GameObject, TreeSpot>();
     private float timer;
+    private bool didInitialRefresh;
     private Camera mainCam;
 
     private void OnDrawGizmosSelected()
@@ -62,9 +72,14 @@ public class TreeSpawner : MonoBehaviour
     {
         mainCam = Camera.main;
 
-        if (visibleDespawnRadius < visibleSpawnRadius)
+        if (visibleDespawnRadius < visibleSpawnRadius + 10f)
         {
-            visibleDespawnRadius = visibleSpawnRadius + 8f;
+            visibleDespawnRadius = visibleSpawnRadius + 25f;
+        }
+
+        if (terrain == null)
+        {
+            terrain = GetComponentInParent<Terrain>() ?? Terrain.activeTerrain;
         }
 
         PrewarmAllPools();
@@ -76,11 +91,20 @@ public class TreeSpawner : MonoBehaviour
         if (spots.Count == 0) return;
         if (!EnsurePlayer()) return;
 
-        timer += Time.deltaTime;
-        if (timer >= checkInterval)
+        if (!didInitialRefresh)
         {
+            didInitialRefresh = true;
             timer = 0f;
             RefreshTrees();
+        }
+        else
+        {
+            timer += Time.deltaTime;
+            if (timer >= checkInterval)
+            {
+                timer = 0f;
+                RefreshTrees();
+            }
         }
 
         if (enableLeftClickInteract && Input.GetMouseButtonDown(0))
@@ -107,14 +131,18 @@ public class TreeSpawner : MonoBehaviour
             return;
         }
 
-        // Tìm object cây/đá (hoặc cha của mesh con bị hit) nằm trong objToSpot
         GameObject hitTree = FindRegisteredTreeObject(hit.collider.transform);
         if (hitTree == null || !objToSpot.TryGetValue(hitTree, out TreeSpot spot) || spot.depleted)
         {
             return;
         }
 
-        // Kiểm tra khoảng cách từ Player tới cây/điểm đặt
+        // Never instant-delete resources that have TreeHealths; PlayerController handles multi-hit HP gathering.
+        if (hitTree.GetComponentInChildren<TreeHealths>(true) != null)
+        {
+            return;
+        }
+
         float distSqr = (spot.position - player.position).sqrMagnitude;
         float maxDistSqr = interactDistance * interactDistance;
         if (distSqr > maxDistSqr)
@@ -151,10 +179,8 @@ public class TreeSpawner : MonoBehaviour
         {
             interactable.OnTreeClicked(this, treeInstance);
         }
-        else
+        else if (treeInstance.GetComponentInChildren<TreeHealths>(true) == null)
         {
-            // Mặc định nếu cây chưa có script riêng: tương tác 1 lần là thu hoạch & trả về pool
-            Debug.Log($"Đã tương tác với cây: {treeInstance.name}");
             MarkTreeDepleted(treeInstance);
         }
     }
@@ -185,20 +211,44 @@ public class TreeSpawner : MonoBehaviour
         }
     }
 
+    private int ResolveTargetCount()
+    {
+        int baseCount = (minTreeCount > 0 && maxTreeCount >= minTreeCount)
+            ? Random.Range(minTreeCount, maxTreeCount + 1)
+            : numberOfTrees;
+        return Mathf.Max(0, Mathf.RoundToInt(baseCount * Mathf.Max(0.25f, densityMultiplier)));
+    }
+
+    private bool IsTooCloseToExistingSpot(Vector3 candidate, float minDistSqr)
+    {
+        if (minDistSqr <= 0.0001f) return false;
+        for (int i = 0; i < spots.Count; i++)
+        {
+            Vector3 delta = spots[i].position - candidate;
+            delta.y = 0f;
+            if (delta.sqrMagnitude < minDistSqr) return true;
+        }
+        return false;
+    }
+
     private void GenerateTreeSpots()
     {
         spots.Clear();
 
-        if (terrain == null || treePrefabs == null || treePrefabs.Length == 0 || numberOfTrees <= 0)
+        int targetCount = ResolveTargetCount();
+        if (terrain == null || terrain.terrainData == null || treePrefabs == null || treePrefabs.Length == 0 || targetCount <= 0)
             return;
 
-        Vector3 spawnCenter = centerPoint != null ? centerPoint.position : transform.position;
+        Vector3 terrainOrigin = terrain.transform.position;
+        Vector3 terrainSize = terrain.terrainData.size;
+        Vector3 spawnCenter = centerPoint != null ? centerPoint.position : terrainOrigin + new Vector3(terrainSize.x * 0.5f, 0f, terrainSize.z * 0.5f);
 
+        float minDistSqr = minTreeDistance * minTreeDistance;
         int spawnedCount = 0;
-        int maxAttempts = numberOfTrees * 5;
+        int maxAttempts = targetCount * 12;
         int attempts = 0;
 
-        while (spawnedCount < numberOfTrees && attempts < maxAttempts)
+        while (spawnedCount < targetCount && attempts < maxAttempts)
         {
             attempts++;
 
@@ -206,21 +256,32 @@ public class TreeSpawner : MonoBehaviour
             float randomX = spawnCenter.x + randomCircle.x;
             float randomZ = spawnCenter.z + randomCircle.y;
 
-            float rayOriginY = terrain.transform.position.y + terrain.terrainData.size.y + 100f;
+            if (randomX < terrainOrigin.x + 2f || randomX > terrainOrigin.x + terrainSize.x - 2f ||
+                randomZ < terrainOrigin.z + 2f || randomZ > terrainOrigin.z + terrainSize.z - 2f)
+                continue;
+
+            float rayOriginY = terrainOrigin.y + terrainSize.y + 100f;
             Vector3 rayOrigin = new Vector3(randomX, rayOriginY, randomZ);
 
             if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, Mathf.Infinity, groundLayers))
             {
                 if (Vector3.Angle(hit.normal, Vector3.up) < 30f)
                 {
+                    Vector3 spawnPos = hit.point + new Vector3(0f, spawnOffsetY, 0f);
+
+                    if (obstacleLayers.value != 0 && obstacleCheckRadius > 0f &&
+                        Physics.CheckSphere(spawnPos + Vector3.up * 1f, obstacleCheckRadius, obstacleLayers))
+                        continue;
+
+                    if (IsTooCloseToExistingSpot(spawnPos, minDistSqr))
+                        continue;
+
                     GameObject selectedTree = treePrefabs[Random.Range(0, treePrefabs.Length)];
                     if (selectedTree == null) continue;
 
                     EnsurePool(selectedTree);
 
                     Quaternion randomRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-                    Vector3 spawnPos = hit.point + new Vector3(0f, spawnOffsetY, 0f);
-
                     spots.Add(new TreeSpot
                     {
                         position = spawnPos,
@@ -281,7 +342,9 @@ public class TreeSpawner : MonoBehaviour
                 }
             }
 
-            float distSqr = (spot.position - pPos).sqrMagnitude;
+            Vector3 delta = spot.position - pPos;
+            delta.y = 0f;
+            float distSqr = delta.sqrMagnitude;
 
             if (spot.activeObj == null && distSqr <= spawnSqr)
             {
@@ -336,12 +399,20 @@ public class TreeSpawner : MonoBehaviour
         }
     }
 
-    public void MarkTreeDepleted(GameObject treeInstance)
+    public bool MarkTreeDepleted(GameObject treeInstance)
     {
-        if (treeInstance != null && objToSpot.TryGetValue(treeInstance, out TreeSpot spot))
+        if (treeInstance == null) return false;
+        Transform current = treeInstance.transform;
+        while (current != null && current != transform)
         {
-            spot.depleted = true;
-            ReleaseSpot(spot);
+            if (objToSpot.TryGetValue(current.gameObject, out TreeSpot spot))
+            {
+                spot.depleted = true;
+                ReleaseSpot(spot);
+                return true;
+            }
+            current = current.parent;
         }
+        return false;
     }
 }

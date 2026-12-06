@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Nightfall.Stats;
 
 namespace DucThanh
 {
@@ -8,7 +9,7 @@ namespace DucThanh
     /// Controller cập nhật UI thanh máu World-Space cho quái vật từ EnemyStats và xoay mặt về phía Camera (Billboard).
     /// </summary>
     [DisallowMultipleComponent]
-    public class EnemyHealthBarUI : MonoBehaviour
+    public class EnemyHealthBarUI : MonoBehaviour, IWorldSpaceBillboard
     {
         [Header("References")]
         [SerializeField] private EnemyStats enemyStats;
@@ -58,6 +59,16 @@ namespace DucThanh
         private float hitFlashTimer = 0f;
         private float currentPunchScale = 1f;
         private bool hasInitializedStats = false;
+        private bool registeredBillboard = false;
+
+        public Transform BillboardTransform => transform;
+        public bool LockYRotationOnly => lockYRotationOnly;
+        public bool IsBillboardActive => billboardToCamera && !ShouldHideForBoss && isActiveAndEnabled && (targetCanvas == null || targetCanvas.enabled);
+
+        public void OnBillboardUpdated(Camera cam)
+        {
+            if (cam != null) targetCamera = cam;
+        }
 
         private void Awake()
         {
@@ -83,6 +94,11 @@ namespace DucThanh
         private void OnEnable()
         {
             SubscribeToStats();
+            if (billboardToCamera && !registeredBillboard)
+            {
+                WorldSpaceBillboardManager.Register(this);
+                registeredBillboard = true;
+            }
 
             if (targetCanvas != null)
             {
@@ -112,6 +128,11 @@ namespace DucThanh
         private void OnDisable()
         {
             UnsubscribeFromStats();
+            if (registeredBillboard)
+            {
+                WorldSpaceBillboardManager.Unregister(this);
+                registeredBillboard = false;
+            }
         }
 
         private void SubscribeToStats()
@@ -226,10 +247,10 @@ namespace DucThanh
 
             if (targetCamera == null)
             {
-                targetCamera = Camera.main;
+                targetCamera = WorldSpaceBillboardManager.GetActiveCamera();
             }
 
-            if (billboardToCamera && targetCamera != null)
+            if (billboardToCamera && !registeredBillboard && targetCamera != null)
             {
                 if (!lockYRotationOnly)
                 {

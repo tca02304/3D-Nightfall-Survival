@@ -17,6 +17,8 @@ internal abstract class InventoryServiceBase
         target.ItemName = source.ItemName;
         target.MaxStack = source.MaxStack;
         target.Amount = source.Amount;
+        target.CurrentDurability = source.CurrentDurability;
+        target.MaxDurability = source.MaxDurability;
     }
 
     protected static InventorySlotData CopySlot(InventorySlotData source)

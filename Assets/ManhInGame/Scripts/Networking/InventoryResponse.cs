@@ -18,6 +18,7 @@ public class InventorySlotResponse
     public int slotIndex;
     public int itemId;
     public int amount;
+    public int currentDurability = -1;
 }
 
 [Serializable]
@@ -34,6 +35,7 @@ public class SaveInventorySlot
     public int slotIndex;
     public int itemId;
     public int amount;
+    public int currentDurability = -1;
 }
 
 

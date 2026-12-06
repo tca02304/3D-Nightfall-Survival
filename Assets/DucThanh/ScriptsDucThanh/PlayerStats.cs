@@ -50,7 +50,7 @@ namespace DucThanh
         private float staminaCooldownTimer = 0f;
 
         [Header("Debug")]
-        [SerializeField] private bool logDamageDebug = true;
+        [SerializeField] private bool logDamageDebug = false;
 
         private PlayerController playerController;
         private PlayerStatProvider derivedStats;
@@ -424,9 +424,11 @@ namespace DucThanh
         {
             if (isDead) return false;
             if (amount <= 0f) return true;
-            if (currentStamina < amount) return false;
+            float costMultiplier = derivedStats != null ? derivedStats.GetStat(StatType.StaminaCostMultiplier) : 1f;
+            float finalCost = Mathf.Max(0f, amount * costMultiplier);
+            if (currentStamina < finalCost) return false;
 
-            currentStamina = Mathf.Clamp(currentStamina - amount, 0f, maxStamina);
+            currentStamina = Mathf.Clamp(currentStamina - finalCost, 0f, maxStamina);
             staminaCooldownTimer = regenDelay;
             OnStatsChanged?.Invoke();
             return true;

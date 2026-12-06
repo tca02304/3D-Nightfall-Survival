@@ -59,7 +59,10 @@ public sealed class InventoryManager : MonoBehaviour
     internal void NotifyRemoved(int id, int amount) => OnItemRemoved?.Invoke(id, amount);
 
     public int AddItem(ItemData item, int amount = 1) => items.AddItem(item, amount);
+    public int AddItem(ItemData item, int amount, int initialDurability) => items.AddItem(item, amount, initialDurability);
     public bool RemoveItemAt(int slotIndex, int amount = 1) => items.RemoveItemAt(slotIndex, amount);
+    public bool DamageItemAt(int slotIndex, int loss, out bool broken, out string brokenItemName)
+        => items.DamageItemAt(slotIndex, loss, out broken, out brokenItemName);
     public InventorySlotData DropItem(int slotIndex, int amount = 1) => items.DropItem(slotIndex, amount);
     public int FindItem(int itemId) => items.FindItem(itemId);
     public bool CheckItem(int itemId) => items.CheckItem(itemId);
@@ -102,6 +105,7 @@ public sealed class InventoryManager : MonoBehaviour
             slot.ItemName = item.name;
             slot.MaxStack = item.maxStack;
             slot.Amount = record.Amount;
+            slot.InitializeDurability(item, record.CurrentDurability);
         }
         NotifyChanged();
         return true;

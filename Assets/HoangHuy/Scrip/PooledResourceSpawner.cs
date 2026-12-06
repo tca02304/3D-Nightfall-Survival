@@ -213,12 +213,14 @@ public class PooledResourceSpawner : MonoBehaviour
         ReturnToPool(slot);
     }
 
-    public void MarkInstanceDepleted(GameObject instance)
+    public bool MarkInstanceDepleted(GameObject instance)
     {
-        if (instance == null) return;
+        if (instance == null) return false;
         if (instanceToSlot.TryGetValue(instance, out SpawnSlot slot))
         {
             MarkSlotDepleted(slot);
+            return true;
         }
+        return false;
     }
 }

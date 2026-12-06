@@ -172,7 +172,7 @@ public sealed class HotbarUI : MonoBehaviour
                 continue;
             }
 
-            itemUI.SetItem(item, data.Amount);
+            itemUI.SetItem(item, data.Amount, data.CurrentDurability, data.MaxDurability);
         }
     }
 
