@@ -31,8 +31,11 @@ public class HitableResource : Hitable
 
 	protected void Start()
 	{
-		Material material = GetComponentInChildren<Renderer>().materials[0];
-		materialText = material.mainTexture;
+		Renderer renderer = GetComponentInChildren<Renderer>();
+		if (renderer != null && renderer.materials != null && renderer.materials.Length > 0)
+		{
+			materialText = renderer.materials[0].mainTexture;
+		}
 	}
 
 	public override void Hit(int damage, float sharpness, int hitEffect, Vector3 pos, int hitWeaponType)
@@ -53,15 +56,26 @@ public class HitableResource : Hitable
 
 	protected override void SpawnDeathParticles()
 	{
-		Object.Instantiate(destroyFx, base.transform.position, destroyFx.transform.rotation).GetComponent<ParticleSystemRenderer>().material.mainTexture = materialText;
+		if (destroyFx == null) return;
+		GameObject fx = Object.Instantiate(destroyFx, base.transform.position, destroyFx.transform.rotation);
+		ParticleSystemRenderer psr = fx.GetComponentInChildren<ParticleSystemRenderer>();
+		if (psr != null && materialText != null)
+		{
+			psr.material.mainTexture = materialText;
+		}
 	}
 
 	protected override void SpawnParticles(Vector3 pos, Vector3 dir, int hitEffect)
 	{
+		if (hitFx == null) return;
 		GameObject gameObject = Object.Instantiate(hitFx);
 		gameObject.transform.position = pos;
 		gameObject.transform.rotation = Quaternion.LookRotation(dir);
-		gameObject.GetComponent<ParticleSystemRenderer>().material.mainTexture = materialText;
+		ParticleSystemRenderer psr = gameObject.GetComponentInChildren<ParticleSystemRenderer>();
+		if (psr != null && materialText != null)
+		{
+			psr.material.mainTexture = materialText;
+		}
 		if (hitEffect != 0)
 		{
 			HitParticles componentInChildren = gameObject.GetComponentInChildren<HitParticles>();

@@ -500,6 +500,9 @@ public class GameManager : MonoBehaviour
         }
         state = GameState.Playing;
         Time.timeScale = 1f;
+        OtherInput.lockCamera = false;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
         if (LocalClient.serverOwner && GameLoop.Instance != null)
         {
             GameLoop.Instance.StartLoop();
@@ -596,9 +599,9 @@ public class GameManager : MonoBehaviour
         {
             ClientSend.PlayerDisconnect();
         }
-        if (SteamManager.Instance != null)
+        if (LobbyVisuals.Instance != null)
         {
-            SteamManager.Instance.LeaveLobby();
+            LobbyVisuals.Instance.CloseLobby();
         }
         SceneManager.LoadScene("Menu");
         if (LocalClient.instance != null)

@@ -267,7 +267,11 @@ public class BuildManager : MonoBehaviour
 			component.SetDefaultScale(Vector3.one * gridSize);
 			component.PopIn();
 		}
-		gameObject.GetComponent<Hitable>().SetId(objectId);
+		Hitable hitable = gameObject.GetComponent<Hitable>();
+		if (hitable != null)
+		{
+			hitable.SetId(objectId);
+		}
 		ResourceManager.Instance.AddObject(objectId, gameObject);
 		ResourceManager.Instance.AddBuild(objectId, gameObject);
 		BuildDoor component2 = gameObject.GetComponent<BuildDoor>();
@@ -286,9 +290,9 @@ public class BuildManager : MonoBehaviour
 				}
 			}
 		}
-		if (inventoryItem.type == InventoryItem.ItemType.Storage)
+		Chest componentInChildren = gameObject.GetComponentInChildren<Chest>();
+		if (componentInChildren != null && ChestManager.Instance != null && !ChestManager.Instance.chests.ContainsKey(objectId))
 		{
-			Chest componentInChildren = gameObject.GetComponentInChildren<Chest>();
 			ChestManager.Instance.AddChest(componentInChildren, objectId);
 		}
 		int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;

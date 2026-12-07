@@ -30,7 +30,11 @@ public class PreviewPlayer : MonoBehaviour
 
 	public void WeaponInHand(int itemId)
 	{
-		if (itemId == -1)
+		if (filter == null || render == null)
+		{
+			return;
+		}
+		if (itemId == -1 || ItemManager.Instance == null || !ItemManager.Instance.allItems.ContainsKey(itemId))
 		{
 			filter.mesh = null;
 			return;

@@ -152,6 +152,14 @@ public class InventoryUI : MonoBehaviour
 
 	private void UpdateMouseSprite()
 	{
+		if (mouseItemSprite != null)
+		{
+			mouseItemSprite.raycastTarget = false;
+		}
+		if (mouseItemText != null)
+		{
+			mouseItemText.raycastTarget = false;
+		}
 		if (currentMouseItem != null)
 		{
 			if (mouseItemSprite != null)
@@ -187,6 +195,21 @@ public class InventoryUI : MonoBehaviour
 		if (mouseItemSprite != null)
 		{
 			mouseItemSprite.transform.position = Input.mousePosition;
+		}
+		if (InventoryCell.hoveredCell != null && currentMouseItem == null)
+		{
+			for (int i = 0; i < 7; i++)
+			{
+				if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i))
+				{
+					Hotbar hb = Hotbar.Instance != null ? Hotbar.Instance : hotbar;
+					if (hb != null)
+					{
+						hb.MoveHoveredItemToHotbar(i);
+					}
+					break;
+				}
+			}
 		}
 	}
 
@@ -256,10 +279,72 @@ public class InventoryUI : MonoBehaviour
 
 	public void ToggleInventory()
 	{
-		backDrop.SetActive(!backDrop.activeInHierarchy);
-		if (!base.transform.parent.gameObject.activeInHierarchy && currentMouseItem != null)
+		if (backDrop != null)
 		{
+			backDrop.SetActive(!backDrop.activeInHierarchy);
+		}
+		if ((backDrop == null || !backDrop.activeInHierarchy || !base.transform.parent.gameObject.activeInHierarchy) && currentMouseItem != null)
+		{
+			ReturnMouseItemToInventory();
+		}
+	}
+
+	private void ReturnMouseItemToInventory()
+	{
+		if (currentMouseItem == null)
+		{
+			return;
+		}
+		InventoryItem remaining = ScriptableObject.CreateInstance<InventoryItem>();
+		remaining.Copy(currentMouseItem, currentMouseItem.amount);
+		InventoryCell firstEmpty = null;
+		if (cells != null)
+		{
+			foreach (InventoryCell cell in cells)
+			{
+				if (cell == null)
+				{
+					continue;
+				}
+				if (cell.currentItem == null)
+				{
+					if (firstEmpty == null)
+					{
+						firstEmpty = cell;
+					}
+				}
+				else if (cell.currentItem.Compare(remaining) && cell.currentItem.stackable && cell.currentItem.amount < cell.currentItem.max)
+				{
+					int canAdd = Mathf.Min(remaining.amount, cell.currentItem.max - cell.currentItem.amount);
+					cell.currentItem.amount += canAdd;
+					remaining.amount -= canAdd;
+					cell.UpdateCell();
+					if (remaining.amount <= 0)
+					{
+						break;
+					}
+				}
+			}
+			if (remaining.amount > 0 && firstEmpty != null)
+			{
+				firstEmpty.currentItem = remaining;
+				firstEmpty.UpdateCell();
+				remaining = null;
+			}
+		}
+		if (remaining != null && remaining.amount > 0)
+		{
+			currentMouseItem = remaining;
 			DropItem(null);
+		}
+		else
+		{
+			currentMouseItem = null;
+			if (hotbar != null)
+			{
+				hotbar.UpdateHotbar();
+			}
+			UpdateMouseSprite();
 		}
 	}
 
@@ -401,6 +486,14 @@ public class InventoryUI : MonoBehaviour
 			}
 		}
 		CraftingUi.UpdateCraftables();
+		if (mouseItemSprite != null)
+		{
+			mouseItemSprite.raycastTarget = false;
+		}
+		if (mouseItemText != null)
+		{
+			mouseItemText.raycastTarget = false;
+		}
 		if (currentMouseItem != null)
 		{
 			currentMouseItem.amount += item.craftAmount;
@@ -509,6 +602,14 @@ public class InventoryUI : MonoBehaviour
 			{
 				armorCells[i].currentItem = item;
 				armorCells[i].UpdateCell();
+				if (PlayerStatus.Instance != null)
+				{
+					PlayerStatus.Instance.UpdateArmor(i, item.id);
+				}
+				if (UiSfx.Instance != null)
+				{
+					UiSfx.Instance.PlayArmor();
+				}
 				return true;
 			}
 		}

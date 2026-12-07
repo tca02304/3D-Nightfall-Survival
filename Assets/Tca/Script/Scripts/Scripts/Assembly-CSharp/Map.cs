@@ -78,8 +78,24 @@ public class Map : MonoBehaviour
 		mapRatio = mapSize / ((float)mapChunkSize * num);
 		Texture2D texture2D = TextureGenerator.ColorTextureFromHeightMap(MapGenerator.Instance.heightMap, MapGenerator.Instance.textureData);
 		texture2D.minimumMipmapLevel = 0;
-		mapTextureMaterial.mainTexture = texture2D;
-		mapRender.material = mapTextureMaterial;
+		if (mapTextureMaterial != null)
+		{
+			mapTextureMaterial.mainTexture = texture2D;
+		}
+		if (mapParent != null)
+		{
+			RawImage parentRaw = mapParent.GetComponent<RawImage>();
+			if (parentRaw != null)
+			{
+				parentRaw.material = null;
+			}
+		}
+		if (mapRender != null)
+		{
+			mapRender.texture = texture2D;
+			mapRender.material = null;
+			mapRender.color = Color.white;
+		}
 		maxPos = new Vector3(mapSize / 2f, mapSize / 2f);
 	}
 

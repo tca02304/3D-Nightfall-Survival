@@ -33,10 +33,15 @@ public class FloatItem : MonoBehaviour
 
 	private void PositionItem()
 	{
-		whatIsGround = LayerMask.GetMask("Ground");
+		whatIsGround = (GameManager.instance != null ? (int)GameManager.instance.whatIsGround : LayerMask.GetMask("Ground")) | (1 << 9);
 		if (Physics.Raycast(base.transform.position + Vector3.up * 20f, Vector3.down, out var hitInfo, 50f, whatIsGround))
 		{
-			base.transform.position = hitInfo.point + Vector3.up * floatHeight;
+			float targetY = Mathf.Max(hitInfo.point.y, base.transform.position.y) + floatHeight;
+			base.transform.position = new Vector3(base.transform.position.x, targetY, base.transform.position.z);
+		}
+		else
+		{
+			base.transform.position += Vector3.up * floatHeight;
 		}
 	}
 }

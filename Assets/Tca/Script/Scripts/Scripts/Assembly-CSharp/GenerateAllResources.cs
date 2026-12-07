@@ -16,6 +16,7 @@ public class GenerateAllResources : MonoBehaviour
 
 	private IEnumerator GenerateResources()
 	{
+		ResourceGenerator.ClearSpawnRegistry();
 		for (int i = 0; i < spawnersFirst.Length; i++)
 		{
 			spawnersFirst[i].SetActive(value: true);

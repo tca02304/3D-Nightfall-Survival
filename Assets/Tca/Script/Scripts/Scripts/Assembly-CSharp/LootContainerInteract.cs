@@ -79,7 +79,7 @@ public class LootContainerInteract : MonoBehaviour, Interactable, SharedObject
 
 	public void ServerExecute(int fromClient)
 	{
-		if (LocalClient.serverOwner)
+		if (LocalClient.serverOwner || !ClientSend.IsOnline())
 		{
 			Powerup randomPowerup = ItemManager.Instance.GetRandomPowerup(white, blue, gold);
 			if (testPowerup && powerupToTest != null)
@@ -88,7 +88,10 @@ public class LootContainerInteract : MonoBehaviour, Interactable, SharedObject
 			}
 			int nextId = ItemManager.Instance.GetNextId();
 			ItemManager.Instance.DropPowerupAtPosition(randomPowerup.id, base.transform.position, nextId);
-			ServerSend.DropPowerupAtPosition(randomPowerup.id, nextId, base.transform.position);
+			if (ClientSend.IsOnline())
+			{
+				ServerSend.DropPowerupAtPosition(randomPowerup.id, nextId, base.transform.position);
+			}
 		}
 	}
 
@@ -101,7 +104,15 @@ public class LootContainerInteract : MonoBehaviour, Interactable, SharedObject
 		opened = true;
 		if (base.gameObject.activeInHierarchy)
 		{
-			animator.Play("OpenChest");
+			ChestSfx csfx = GetComponentInChildren<ChestSfx>();
+			if (csfx != null && csfx.open != null)
+			{
+				AudioSource.PlayClipAtPoint(csfx.open, base.transform.position, 0.7f);
+			}
+			if (animator != null)
+			{
+				animator.Play("OpenChest");
+			}
 			Object.Destroy(base.gameObject);
 		}
 	}

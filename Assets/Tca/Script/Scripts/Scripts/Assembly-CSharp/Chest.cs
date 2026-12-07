@@ -31,6 +31,21 @@ public class Chest : MonoBehaviour
 		{
 			animator.SetBool("Use", b);
 		}
+		if (b != inUse)
+		{
+			ChestSfx sfx = GetComponentInChildren<ChestSfx>();
+			if (sfx != null)
+			{
+				if (b)
+				{
+					sfx.OpenChest();
+				}
+				else
+				{
+					sfx.CloseChest();
+				}
+			}
+		}
 		inUse = b;
 	}
 

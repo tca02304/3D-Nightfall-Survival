@@ -9,7 +9,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3367213050724542020}
-  m_Layer: 0
+  - component: {fileID: 1148491029384756204}
+  m_Layer: 13
   m_Name: Fill Area
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -427,7 +428,7 @@ MeshCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 1
+  m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 5
@@ -552,3 +553,31 @@ MonoBehaviour:
   hpSlider: {fileID: 4841841441659429983}
   worldOffset: {x: 0, y: 3.5, z: 0}
   hideDelay: 3
+--- !u!114 &1148491029384756204
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1832366314454610840}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed36de6ef8b3da8199078549e433e4e7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  entityName: Obamium
+  canHitMoreThanOnce: 0
+  dropTable: {fileID: 11400000, guid: 8ee02f835b3f5c14e81a37766d740e72, type: 2}
+  hp: 500
+  maxHp: 500
+  destroyFx: {fileID: 1709254077376921, guid: 4444c1d9c7083214787f83640f4f01ee, type: 3}
+  hitFx: {fileID: 1709254077376921, guid: c48b2c41bd7057a47ae6a58a2de373cf, type: 3}
+  numberFx: {fileID: 1709254077376921, guid: e89970a2ea1f252499f94deabaf54a81, type: 3}
+  compatibleItem: 2
+  minTier: 3
+  dropItem: {fileID: 11400000, guid: a0473ac2e2452cc4a975ccae421e41f4, type: 2}
+  dropExtra: []
+  dropChance: []
+  amount: 4
+  dontScale: 0
+  poolId: 0

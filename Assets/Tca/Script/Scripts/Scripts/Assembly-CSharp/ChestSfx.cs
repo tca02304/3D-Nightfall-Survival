@@ -15,13 +15,29 @@ public class ChestSfx : MonoBehaviour
 
     public void OpenChest()
     {
-        audioSource.clip = open;
-        audioSource.Play();
+        if (open == null) return;
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        if (audioSource != null && audioSource.enabled && gameObject.activeInHierarchy)
+        {
+            audioSource.PlayOneShot(open);
+        }
+        else
+        {
+            AudioSource.PlayClipAtPoint(open, transform.position, 0.7f);
+        }
     }
 
     public void CloseChest()
     {
-        audioSource.clip = close;
-        audioSource.Play();
+        if (close == null) return;
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        if (audioSource != null && audioSource.enabled && gameObject.activeInHierarchy)
+        {
+            audioSource.PlayOneShot(close);
+        }
+        else
+        {
+            AudioSource.PlayClipAtPoint(close, transform.position, 0.7f);
+        }
     }
 }

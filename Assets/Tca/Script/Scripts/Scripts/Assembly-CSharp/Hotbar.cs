@@ -92,6 +92,11 @@ public class Hotbar : MonoBehaviour
         {
             if (Input.GetKeyDown(primaryHotbarKeys[i]) || Input.GetKeyDown(numpadHotbarKeys[i]))
             {
+                if (inventory != null && inventory.gameObject.activeInHierarchy && InventoryCell.hoveredCell != null)
+                {
+                    MoveHoveredItemToHotbar(i);
+                    continue;
+                }
                 if (i <= max)
                 {
                     currentActive = i;
@@ -119,6 +124,67 @@ public class Hotbar : MonoBehaviour
             }
             UpdateHotbar();
         }
+    }
+
+    public void MoveHoveredItemToHotbar(int slotIndex)
+    {
+        EnsureInitialized();
+        if ((inventoryCells == null || inventoryCells.Length == 0) && InventoryUI.Instance != null && InventoryUI.Instance.hotkeysTransform != null)
+        {
+            inventoryCells = InventoryUI.Instance.hotkeysTransform.GetComponentsInChildren<InventoryCell>(true);
+        }
+        if (inventoryCells == null || slotIndex < 0 || slotIndex >= inventoryCells.Length)
+        {
+            return;
+        }
+        InventoryCell source = InventoryCell.hoveredCell;
+        InventoryCell target = inventoryCells[slotIndex];
+        if (source == null || target == null || source == target || source.currentItem == null)
+        {
+            return;
+        }
+        if (source.cellType != InventoryCell.CellType.Inventory && source.cellType != InventoryCell.CellType.Chest)
+        {
+            return;
+        }
+        if (source.tags != null && source.tags.Length > 0 && target.currentItem != null)
+        {
+            bool compatible = System.Array.Exists(source.tags, t => t == target.currentItem.tag);
+            if (!compatible)
+            {
+                return;
+            }
+        }
+
+        if (target.currentItem != null && target.currentItem.id == source.currentItem.id && target.currentItem.stackable && target.currentItem.amount < target.currentItem.max)
+        {
+            int space = target.currentItem.max - target.currentItem.amount;
+            int move = Mathf.Min(space, source.currentItem.amount);
+            target.currentItem.amount += move;
+            source.currentItem.amount -= move;
+            if (source.currentItem.amount <= 0)
+            {
+                source.currentItem = null;
+            }
+        }
+        else
+        {
+            InventoryItem temp = target.currentItem;
+            target.currentItem = source.currentItem;
+            source.currentItem = temp;
+        }
+
+        source.UpdateCell();
+        target.UpdateCell();
+
+        if (source.cellType == InventoryCell.CellType.Chest && OtherInput.Instance != null && OtherInput.Instance.currentChest != null)
+        {
+            int itemId = source.currentItem != null ? source.currentItem.id : -1;
+            int amt = source.currentItem != null ? source.currentItem.amount : 0;
+            ClientSend.ChestUpdate(OtherInput.Instance.currentChest.id, source.cellId, itemId, amt);
+        }
+
+        UpdateHotbar();
     }
 
     public void UpdateHotbar()
@@ -211,5 +277,25 @@ public class Hotbar : MonoBehaviour
             inventoryCells[currentActive].UpdateCell();
         }
         UpdateHotbar();
+    }
+
+    public bool EquipItemById(int itemId)
+    {
+        EnsureInitialized();
+        if (inventoryCells == null)
+        {
+            return false;
+        }
+        int limit = Mathf.Min(max + 1, inventoryCells.Length);
+        for (int i = 0; i < limit; i++)
+        {
+            if (inventoryCells[i] != null && inventoryCells[i].currentItem != null && inventoryCells[i].currentItem.id == itemId)
+            {
+                currentActive = i;
+                UpdateHotbar();
+                return true;
+            }
+        }
+        return false;
     }
 }

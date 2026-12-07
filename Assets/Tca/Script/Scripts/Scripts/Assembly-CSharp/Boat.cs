@@ -97,37 +97,50 @@ public class Boat : MonoBehaviour
 				boatPing.gameObject.SetActive(value: false);
 			}
 		}
+		List<GameObject> activeHoles = new List<GameObject>();
+		HashSet<GameObject> removedHoles = new HashSet<GameObject>();
 		for (int i = 0; i < holes.Length; i++)
 		{
+			if (holes[i] == null)
+			{
+				continue;
+			}
 			if (rand.NextDouble() > 0.5)
 			{
+				removedHoles.Add(holes[i]);
 				Object.Destroy(holes[i]);
 				continue;
 			}
 			Vector3 position = holes[i].transform.position;
 			float y = position.y;
-			if (Physics.Raycast(position + Vector3.up * 10f, Vector3.down, out var hitInfo, 50f, GameManager.instance.whatIsGround) && hitInfo.point.y > y)
+			if (GameManager.instance != null && Physics.Raycast(position + Vector3.up * 10f, Vector3.down, out var hitInfo, 50f, GameManager.instance.whatIsGround) && hitInfo.point.y > y)
 			{
+				removedHoles.Add(holes[i]);
 				Object.Destroy(holes[i]);
+				continue;
 			}
+			activeHoles.Add(holes[i]);
 		}
-		repairs = base.gameObject.GetComponentsInChildren(typeof(RepairInteract), includeInactive: true);
-		Component[] array = repairs;
-		for (int j = 0; j < array.Length; j++)
+		holes = activeHoles.ToArray();
+
+		Component[] allRepairs = base.gameObject.GetComponentsInChildren(typeof(RepairInteract), includeInactive: true);
+		List<Component> activeRepairs = new List<Component>();
+		for (int j = 0; j < allRepairs.Length; j++)
 		{
-			RepairInteract repairInteract = (RepairInteract)array[j];
+			RepairInteract repairInteract = (RepairInteract)allRepairs[j];
+			if (repairInteract == null || removedHoles.Contains(repairInteract.gameObject))
+			{
+				continue;
+			}
 			int nextId = ResourceManager.Instance.GetNextId();
 			repairInteract.SetId(nextId);
 			ResourceManager.Instance.AddObject(nextId, repairInteract.gameObject);
+			activeRepairs.Add(repairInteract);
 		}
+		repairs = activeRepairs.ToArray();
 		if (LocalClient.serverOwner)
 		{
 			InvokeRepeating("SlowUpdate", 1f, 1f);
-		}
-		array = repairs;
-		for (int j = 0; j < array.Length; j++)
-		{
-			_ = (RepairInteract)array[j];
 		}
 		base.gameObject.name = "Boat";
 	}
@@ -193,10 +206,22 @@ public class Boat : MonoBehaviour
 			status = BoatStatus.LeftIsland;
 			GameManager.instance.boatLeft = true;
 			sinking = true;
-			Object.Destroy(wheelInteract.gameObject);
-			Object.Destroy(wheelPing.gameObject);
-			PlayerStatus.Instance.EnterOcean();
-			AchievementManager.Instance.LeaveMuck();
+			if (wheelInteract != null)
+			{
+				Object.Destroy(wheelInteract.gameObject);
+			}
+			if (wheelPing != null)
+			{
+				Object.Destroy(wheelPing.gameObject);
+			}
+			if (PlayerStatus.Instance != null)
+			{
+				PlayerStatus.Instance.EnterOcean();
+			}
+			if (AchievementManager.Instance != null)
+			{
+				AchievementManager.Instance.LeaveMuck();
+			}
 		}
 	}
 
@@ -208,15 +233,42 @@ public class Boat : MonoBehaviour
 		}
 	}
 
+	private Transform cachedWaterTransform;
+	private float fallbackWaterY = 6.1f;
+
 	private void MoveBoat()
 	{
 		float num = 2f;
 		Vector3 vector = Vector3.up * num * Time.deltaTime;
-		World.Instance.water.position += vector;
-		float y = World.Instance.water.position.y;
-		if (rb.position.y < y - heightUnderWater)
+		if (cachedWaterTransform == null)
 		{
-			if (!waterSfx.activeInHierarchy)
+			if (World.Instance != null && World.Instance.water != null)
+			{
+				cachedWaterTransform = World.Instance.water;
+			}
+			else
+			{
+				DayCycle dayCycle = Object.FindFirstObjectByType<DayCycle>();
+				if (dayCycle != null && dayCycle.water != null)
+				{
+					cachedWaterTransform = dayCycle.water.transform;
+				}
+			}
+		}
+		float y;
+		if (cachedWaterTransform != null)
+		{
+			cachedWaterTransform.position += vector;
+			y = cachedWaterTransform.position.y;
+		}
+		else
+		{
+			fallbackWaterY += vector.y;
+			y = fallbackWaterY;
+		}
+		if (rb != null && rb.position.y < y - heightUnderWater)
+		{
+			if (waterSfx != null && !waterSfx.activeInHierarchy)
 			{
 				waterSfx.SetActive(value: true);
 			}
@@ -227,21 +279,33 @@ public class Boat : MonoBehaviour
 			return;
 		}
 		sinking = false;
-		if (!LocalClient.serverOwner)
+		if (!LocalClient.serverOwner && ClientSend.IsOnline())
 		{
 			return;
 		}
-		float bossMultiplier = 0.85f + 0.15f * (float)GameManager.instance.GetPlayersAlive();
-		int nextId = MobManager.Instance.GetNextId();
-		MobSpawner.Instance.ServerSpawnNewMob(nextId, dragonBoss.id, dragonSpawnPos.position, 1f, bossMultiplier);
-		List<Mob> list = new List<Mob>();
-		foreach (Mob value in MobManager.Instance.mobs.Values)
+		if (MobManager.Instance != null && MobSpawner.Instance != null && dragonBoss != null && dragonSpawnPos != null)
 		{
-			list.Add(value);
+			float bossMultiplier = GameManager.instance != null ? (0.85f + 0.15f * (float)GameManager.instance.GetPlayersAlive()) : 1f;
+			int nextId = MobManager.Instance.GetNextId();
+			MobSpawner.Instance.ServerSpawnNewMob(nextId, dragonBoss.id, dragonSpawnPos.position, 1f, bossMultiplier);
 		}
-		for (int i = 0; i < list.Count; i++)
+		if (MobManager.Instance != null && MobManager.Instance.mobs != null)
 		{
-			list[i].hitable.Hit(list[i].hitable.maxHp, 1f, 2, list[i].transform.position, -1);
+			List<Mob> list = new List<Mob>();
+			foreach (Mob value in MobManager.Instance.mobs.Values)
+			{
+				if (value != null)
+				{
+					list.Add(value);
+				}
+			}
+			for (int i = 0; i < list.Count; i++)
+			{
+				if (list[i].hitable != null)
+				{
+					list[i].hitable.Hit(list[i].hitable.maxHp, 1f, 2, list[i].transform.position, -1);
+				}
+			}
 		}
 	}
 

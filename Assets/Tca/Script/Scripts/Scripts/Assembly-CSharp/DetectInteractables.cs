@@ -26,6 +26,10 @@ public class DetectInteractables : MonoBehaviour
 		{
 			interactUi = Object.Instantiate(interactUiPrefab).transform;
 			interactText = interactUi.GetComponentInChildren<TextMeshProUGUI>();
+			if (interactText != null && interactText.fontMaterial != null)
+			{
+				interactText.fontMaterial.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
+			}
 			interactUi.gameObject.SetActive(value: false);
 		}
 	}
@@ -51,6 +55,16 @@ public class DetectInteractables : MonoBehaviour
 			{
 				return;
 			}
+		}
+		if (OtherInput.Instance != null && OtherInput.lockCamera)
+		{
+			if (interactUi != null && interactUi.gameObject.activeSelf)
+			{
+				interactUi.gameObject.SetActive(value: false);
+			}
+			currentCollider = null;
+			currentInteractable = null;
+			return;
 		}
 		RaycastHit[] hits = Physics.SphereCastAll(playerCam.position, 1.5f, playerCam.forward, 4f, ~LayerMask.GetMask("Player", "ViewModel"));
 		System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));

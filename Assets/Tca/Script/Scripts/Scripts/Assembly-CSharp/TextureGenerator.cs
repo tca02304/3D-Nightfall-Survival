@@ -45,13 +45,16 @@ public static class TextureGenerator
 
 	public static Color GetColor(float height, TextureData textureData)
 	{
+		Color c = textureData.layers[0].tint;
 		for (int num = textureData.layers.Length - 1; num >= 0; num--)
 		{
 			if (height - 0.1f > textureData.layers[num].startHeight)
 			{
-				return textureData.layers[num].tint;
+				c = textureData.layers[num].tint;
+				break;
 			}
 		}
-		return textureData.layers[0].tint;
+		c.a = 1f;
+		return c;
 	}
 }

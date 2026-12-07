@@ -75,7 +75,7 @@ public class CauldronSync : Chest
 
 	public void ProcessItem()
 	{
-		if (!LocalClient.serverOwner)
+		if (!LocalClient.serverOwner && ClientSend.IsOnline())
 		{
 			return;
 		}

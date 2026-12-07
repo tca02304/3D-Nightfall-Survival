@@ -41,16 +41,26 @@ public abstract class Hitable : MonoBehaviour, SharedObject
 
 	public virtual int Damage(int newHp, int fromClient, int hitEffect, Vector3 pos)
 	{
-		if (fromClient == LocalClient.instance.myId)
+		int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+		if (fromClient == localId)
 		{
 			localHit = true;
 		}
-		Vector3 normalized = (GameManager.players[fromClient].transform.position + Vector3.up * 1.5f - pos).normalized;
+		Vector3 attackerPos = pos + Vector3.forward;
+		if (GameManager.players != null && GameManager.players.ContainsKey(fromClient) && GameManager.players[fromClient] != null)
+		{
+			attackerPos = GameManager.players[fromClient].transform.position + Vector3.up * 1.5f;
+		}
+		else if (PlayerMovement.Instance != null)
+		{
+			attackerPos = PlayerMovement.Instance.transform.position + Vector3.up * 1.5f;
+		}
+		Vector3 normalized = (attackerPos - pos).normalized;
 		SpawnParticles(pos, normalized, hitEffect);
 		int num = hp - newHp;
-		if (Vector3.Distance(PlayerMovement.Instance.playerCam.position, base.transform.position) < 100f)
+		if (numberFx != null && PlayerMovement.Instance != null && PlayerMovement.Instance.playerCam != null && Vector3.Distance(PlayerMovement.Instance.playerCam.position, base.transform.position) < 100f)
 		{
-			Object.Instantiate(numberFx, pos, Quaternion.identity).GetComponent<HitNumber>().SetTextAndDir(num, normalized, (HitEffect)hitEffect);
+			Object.Instantiate(numberFx, pos + normalized * 0.5f, Quaternion.identity).GetComponent<HitNumber>().SetTextAndDir(num, normalized, (HitEffect)hitEffect);
 		}
 		hp = newHp;
 		if (hp <= 0)

@@ -10,7 +10,8 @@ GameObject:
   m_Component:
   - component: {fileID: 5729490026430772977}
   - component: {fileID: 655451334969249126}
-  m_Layer: 0
+  - component: {fileID: 1148491029384756201}
+  m_Layer: 13
   m_Name: Slider
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -108,7 +109,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1009557752442478730
 RectTransform:
   m_ObjectHideFlags: 0
@@ -590,3 +591,31 @@ RectTransform:
   m_AnchoredPosition: {x: -0.11999977, y: 0}
   m_SizeDelta: {x: -20, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1148491029384756201
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4144198906813308284}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed36de6ef8b3da8199078549e433e4e7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  entityName: Rock
+  canHitMoreThanOnce: 0
+  dropTable: {fileID: 11400000, guid: 38957fb9e1b03e84e82922fe36df91db, type: 2}
+  hp: 80
+  maxHp: 80
+  destroyFx: {fileID: 1709254077376921, guid: 4444c1d9c7083214787f83640f4f01ee, type: 3}
+  hitFx: {fileID: 1709254077376921, guid: c48b2c41bd7057a47ae6a58a2de373cf, type: 3}
+  numberFx: {fileID: 1709254077376921, guid: e89970a2ea1f252499f94deabaf54a81, type: 3}
+  compatibleItem: 2
+  minTier: 0
+  dropItem: {fileID: 11400000, guid: 176ff9f3530256d4b80c3f30f2e7f6e1, type: 2}
+  dropExtra: []
+  dropChance: []
+  amount: 4
+  dontScale: 0
+  poolId: 0

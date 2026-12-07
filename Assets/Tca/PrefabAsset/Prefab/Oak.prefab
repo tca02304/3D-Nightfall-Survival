@@ -13,7 +13,8 @@ GameObject:
   - component: {fileID: 434420090142703418}
   - component: {fileID: 8619885302006962446}
   - component: {fileID: 58550996203350905}
-  m_Layer: 10
+  - component: {fileID: 1148491029384756103}
+  m_Layer: 13
   m_Name: Oak
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -54,7 +55,7 @@ MeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
+  m_StaticShadowCaster: 1
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
@@ -125,3 +126,31 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.5, y: 13.950749, z: 2.5}
   m_Center: {x: -0.03613305, y: 6.9695687, z: 0.009728909}
+--- !u!114 &1148491029384756103
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7659951549476513228}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cffce0cfbe9771709cdde3dd0cc6ce1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  entityName: Tree Oak
+  canHitMoreThanOnce: 0
+  dropTable: {fileID: 11400000, guid: 2e910b0df32da2a458e9a0ced9f1979d, type: 2}
+  hp: 1000
+  maxHp: 1000
+  destroyFx: {fileID: 1709254077376921, guid: cc15f8deb7a8f3f44a0f25c5aacf10b8, type: 3}
+  hitFx: {fileID: 1709254077376921, guid: 9286872e00234f244a873e6ccfe1f6e2, type: 3}
+  numberFx: {fileID: 1709254077376921, guid: e89970a2ea1f252499f94deabaf54a81, type: 3}
+  compatibleItem: 1
+  minTier: 3
+  dropItem: {fileID: 11400000, guid: 1eae7350791d1f74d88897369bae006d, type: 2}
+  dropExtra: []
+  dropChance: []
+  amount: 3
+  dontScale: 1
+  poolId: 0

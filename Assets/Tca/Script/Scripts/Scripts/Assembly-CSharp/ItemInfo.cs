@@ -19,12 +19,26 @@ public class ItemInfo : MonoBehaviour
 	private void Awake()
 	{
 		Instance = this;
-		defaultTextPos = text.transform.localPosition;
+		if (text != null)
+		{
+			defaultTextPos = text.transform.localPosition;
+			text.raycastTarget = false;
+			text.color = Color.white;
+			text.enableAutoSizing = false;
+			text.fontSize = 18f;
+		}
+		if (image != null)
+		{
+			image.raycastTarget = false;
+			image.color = new Color(0.08f, 0.09f, 0.12f, 0.92f);
+		}
+		padding = 14f;
 	}
 
 	private void Update()
 	{
-		base.transform.position = Input.mousePosition;
+		Vector3 offset = leftCorner ? new Vector3(-6f, -12f, 0f) : new Vector3(0f, -14f, 0f);
+		base.transform.position = Input.mousePosition + offset;
 		FitToText();
 	}
 
@@ -35,21 +49,29 @@ public class ItemInfo : MonoBehaviour
 
 	public void FitToText()
 	{
-		Vector2 sizeDelta = new Vector2(text.mesh.bounds.size.x, text.mesh.bounds.size.y);
-		sizeDelta.x += padding;
-		sizeDelta.y += padding;
+		if (text == null || image == null)
+		{
+			return;
+		}
+		if (string.IsNullOrEmpty(text.text))
+		{
+			image.rectTransform.sizeDelta = Vector2.zero;
+			return;
+		}
+		text.ForceMeshUpdate();
+		Vector2 preferred = text.GetPreferredValues(text.text, 200f, 0f);
+		Vector2 sizeDelta = new Vector2(Mathf.Clamp(preferred.x + padding, 48f, 220f), preferred.y + padding * 0.7f);
+		text.rectTransform.sizeDelta = new Vector2(sizeDelta.x - padding, sizeDelta.y - padding * 0.4f);
 		if (leftCorner)
 		{
-			text.transform.localPosition = -defaultTextPos - new Vector3(sizeDelta.x, sizeDelta.y, 0f);
+			text.transform.localPosition = new Vector3(-sizeDelta.x * 0.5f, -sizeDelta.y * 0.5f, 0f);
 		}
 		else
 		{
-			text.transform.localPosition = defaultTextPos;
+			text.transform.localPosition = new Vector3(0f, -sizeDelta.y * 0.5f, 0f);
 		}
 		image.rectTransform.sizeDelta = sizeDelta;
-		image.rectTransform.position = text.rectTransform.position;
-		Vector3 vector = new Vector3(padding / 2f, 0f, 0f);
-		image.rectTransform.localPosition = text.rectTransform.localPosition - vector;
+		image.rectTransform.localPosition = text.transform.localPosition;
 	}
 
 	public void SetText(string t, bool leftCorner = false)

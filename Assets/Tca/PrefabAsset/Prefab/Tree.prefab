@@ -13,7 +13,8 @@ GameObject:
   - component: {fileID: 1046403343741462932}
   - component: {fileID: 4796832407018833909}
   - component: {fileID: 8906239810226233065}
-  m_Layer: 10
+  - component: {fileID: 1148491029384756101}
+  m_Layer: 13
   m_Name: Tree
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -125,3 +126,33 @@ NavMeshObstacle:
   m_CarveOnlyStationary: 1
   m_Center: {x: -0.01, y: 6.9700003, z: 0.010000001}
   m_TimeToStationary: 0.5
+--- !u!114 &1148491029384756101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 446713367483055081}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cffce0cfbe9771709cdde3dd0cc6ce1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  entityName: Tree Normal
+  canHitMoreThanOnce: 0
+  dropTable: {fileID: 11400000, guid: 0fe1b908ac5114b449c9fe4dd4580388, type: 2}
+  hp: 100
+  maxHp: 100
+  destroyFx: {fileID: 1709254077376921, guid: cc15f8deb7a8f3f44a0f25c5aacf10b8, type: 3}
+  hitFx: {fileID: 1709254077376921, guid: 9286872e00234f244a873e6ccfe1f6e2, type: 3}
+  numberFx: {fileID: 1709254077376921, guid: e89970a2ea1f252499f94deabaf54a81, type: 3}
+  compatibleItem: 1
+  minTier: 0
+  dropItem: {fileID: 11400000, guid: f88ebfb5e0afed74bbb01f324ac736a7, type: 2}
+  dropExtra:
+  - {fileID: 11400000, guid: 6e52411410ecc4e4ea3492a76bb971c9, type: 2}
+  dropChance:
+  - 0.2
+  amount: 3
+  dontScale: 1
+  poolId: 0

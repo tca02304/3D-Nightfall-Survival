@@ -85,7 +85,7 @@ public class FurnaceSync : Chest
 
 	public void ProcessItem()
 	{
-		if (LocalClient.serverOwner)
+		if (LocalClient.serverOwner || !ClientSend.IsOnline())
 		{
 			int processedItemId = cells[1].processedItem.id;
 			UseMaterial(cells[1]);

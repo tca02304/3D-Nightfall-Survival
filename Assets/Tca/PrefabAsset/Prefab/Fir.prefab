@@ -13,7 +13,8 @@ GameObject:
   - component: {fileID: 8609568477569661346}
   - component: {fileID: 639165682389897545}
   - component: {fileID: 1792994365173504979}
-  m_Layer: 10
+  - component: {fileID: 1148491029384756102}
+  m_Layer: 13
   m_Name: Fir
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -54,7 +55,7 @@ MeshRenderer:
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
+  m_StaticShadowCaster: 1
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
@@ -125,3 +126,31 @@ NavMeshObstacle:
   m_CarveOnlyStationary: 1
   m_Center: {x: -0.01, y: 6.9700003, z: 0.010000001}
   m_TimeToStationary: 0.5
+--- !u!114 &1148491029384756102
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4362987890322373771}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cffce0cfbe9771709cdde3dd0cc6ce1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  entityName: Tree Fir
+  canHitMoreThanOnce: 0
+  dropTable: {fileID: 11400000, guid: 7601bd956722cc043919abd39f1a7576, type: 2}
+  hp: 300
+  maxHp: 300
+  destroyFx: {fileID: 1709254077376921, guid: cc15f8deb7a8f3f44a0f25c5aacf10b8, type: 3}
+  hitFx: {fileID: 1709254077376921, guid: 9286872e00234f244a873e6ccfe1f6e2, type: 3}
+  numberFx: {fileID: 1709254077376921, guid: e89970a2ea1f252499f94deabaf54a81, type: 3}
+  compatibleItem: 1
+  minTier: 2
+  dropItem: {fileID: 11400000, guid: 399b51457c7b2624491afadb83eff06d, type: 2}
+  dropExtra: []
+  dropChance: []
+  amount: 5
+  dontScale: 1
+  poolId: 0

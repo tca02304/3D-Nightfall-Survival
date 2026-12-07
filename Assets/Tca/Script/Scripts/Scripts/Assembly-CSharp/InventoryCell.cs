@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class InventoryCell : MonoBehaviour, IPointerDownHandler, IEventSystemHandler, IPointerEnterHandler, IPointerExitHandler
+public class InventoryCell : MonoBehaviour, IPointerDownHandler, IEventSystemHandler, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler, IDragHandler, IDropHandler
 {
 	public enum CellType
 	{
@@ -41,6 +41,8 @@ public class InventoryCell : MonoBehaviour, IPointerDownHandler, IEventSystemHan
 
 	public RawImage overlay;
 
+	public static InventoryCell hoveredCell;
+
 	private void Start()
 	{
 		if ((bool)spawnItem)
@@ -55,15 +57,27 @@ public class InventoryCell : MonoBehaviour, IPointerDownHandler, IEventSystemHan
 	{
 		if (currentItem == null)
 		{
-			amount.text = "";
-			itemImage.sprite = null;
-			itemImage.color = Color.clear;
+			if (amount != null)
+			{
+				amount.text = "";
+			}
+			if (itemImage != null)
+			{
+				itemImage.sprite = null;
+				itemImage.color = Color.clear;
+			}
 		}
 		else
 		{
-			amount.text = currentItem.GetAmount();
-			itemImage.sprite = currentItem.sprite;
-			itemImage.color = Color.white;
+			if (amount != null)
+			{
+				amount.text = currentItem.GetAmount();
+			}
+			if (itemImage != null)
+			{
+				itemImage.sprite = currentItem.sprite;
+				itemImage.color = Color.white;
+			}
 		}
 		SetColor(idle);
 	}
@@ -124,7 +138,10 @@ public class InventoryCell : MonoBehaviour, IPointerDownHandler, IEventSystemHan
 		}
 		currentItem = inventoryItem2;
 		UpdateCell();
-		UiEvents.Instance.PlaceInInventory(currentItem);
+		if (UiEvents.Instance != null)
+		{
+			UiEvents.Instance.PlaceInInventory(currentItem);
+		}
 		if (cellType == CellType.Chest)
 		{
 			MonoBehaviour.print("sending chest updates, currentchest:  " + OtherInput.Instance.currentChest.id);
@@ -184,6 +201,27 @@ public class InventoryCell : MonoBehaviour, IPointerDownHandler, IEventSystemHan
 			ClientSend.ChestUpdate(OtherInput.Instance.currentChest.id, cellId, itemId, num3);
 		}
 		return inventoryItem2;
+	}
+
+	public void OnBeginDrag(PointerEventData eventData)
+	{
+	}
+
+	public void OnDrag(PointerEventData eventData)
+	{
+	}
+
+	public void OnDrop(PointerEventData eventData)
+	{
+		if (cellType == CellType.Crafting || InventoryUI.Instance == null || !InventoryUI.Instance.HoldingItem())
+		{
+			return;
+		}
+		if (eventData.pointerPress != base.gameObject && IsItemCompatibleWithCell(InventoryUI.Instance.currentMouseItem))
+		{
+			InventoryItem currentMouseItem = InventoryUI.Instance.currentMouseItem;
+			InventoryUI.Instance.PlaceItem(SetItem(currentMouseItem, eventData));
+		}
 	}
 
 	public void OnPointerDown(PointerEventData eventData)
@@ -295,7 +333,10 @@ public class InventoryCell : MonoBehaviour, IPointerDownHandler, IEventSystemHan
 				num = currentItem.amount;
 			}
 			ClientSend.ChestUpdate(OtherInput.Instance.currentChest.id, cellId, itemId, num);
-			AchievementManager.Instance.PickupItem(currentItem);
+			if (AchievementManager.Instance != null)
+			{
+				AchievementManager.Instance.PickupItem(currentItem);
+			}
 			return true;
 		}
 		if (cellType == CellType.Inventory)
@@ -312,6 +353,7 @@ public class InventoryCell : MonoBehaviour, IPointerDownHandler, IEventSystemHan
 
 	public void OnPointerEnter(PointerEventData eventData)
 	{
+		hoveredCell = this;
 		SetColor(hover);
 		if (!currentItem)
 		{
@@ -319,11 +361,18 @@ public class InventoryCell : MonoBehaviour, IPointerDownHandler, IEventSystemHan
 		}
 		if (cellType == CellType.Inventory || cellType == CellType.Chest)
 		{
-			string text = currentItem.name + "\n<size=50%><i>" + currentItem.description;
+			string text = "<color=#FFD966><b>" + currentItem.name + "</b></color>";
+			if (!string.IsNullOrEmpty(currentItem.description))
+			{
+				text += "\n<size=75%><color=#E6E6E6>" + currentItem.description + "</color></size>";
+			}
 			if (currentItem.IsArmour())
 			{
-				text = text + "\n+" + currentItem.armor + " armor";
-				text = text + "\n" + currentItem.armorComponent.setBonus;
+				text += "\n<size=75%><color=#66D9FF>+" + currentItem.armor + " armor</color></size>";
+				if (currentItem.armorComponent != null && !string.IsNullOrEmpty(currentItem.armorComponent.setBonus))
+				{
+					text += "\n<size=70%><color=#A3E635>" + currentItem.armorComponent.setBonus + "</color></size>";
+				}
 			}
 			ItemInfo.Instance.SetText(text);
 		}
@@ -351,8 +400,20 @@ public class InventoryCell : MonoBehaviour, IPointerDownHandler, IEventSystemHan
 
 	public void OnPointerExit(PointerEventData eventData)
 	{
+		if (hoveredCell == this)
+		{
+			hoveredCell = null;
+		}
 		SetColor(idle);
 		ItemInfo.Instance.Fade(0f);
+	}
+
+	private void OnDisable()
+	{
+		if (hoveredCell == this)
+		{
+			hoveredCell = null;
+		}
 	}
 
 	public void SetColor(Color c)
@@ -374,6 +435,9 @@ public class InventoryCell : MonoBehaviour, IPointerDownHandler, IEventSystemHan
 	public void SetOverlayAlpha(float f)
 	{
 		MonoBehaviour.print("overlay set to: " + f);
-		overlay.color = new Color(0f, 0f, 0f, f);
+		if (overlay != null)
+		{
+			overlay.color = new Color(0f, 0f, 0f, f);
+		}
 	}
 }

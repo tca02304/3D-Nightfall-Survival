@@ -58,10 +58,21 @@ public class CampSpawner : MonoBehaviour
 		while (num < maxCaves)
 		{
 			num2++;
-			float x = (float)(randomGen.NextDouble() * 2.0 - 1.0) * (float)mapChunkSize / 2f;
-			float z = (float)(randomGen.NextDouble() * 2.0 - 1.0) * (float)mapChunkSize / 2f;
-			Vector3 vector = new Vector3(x, 0f, z) * worldScale;
-			vector.y = 200f;
+			Vector3 vector;
+			if (maxCaves == 1)
+			{
+				float searchRadius = Mathf.Min(60f + num2 * 8f, 320f);
+				float angle = (float)(randomGen.NextDouble() * Math.PI * 2.0);
+				float dist = (float)Math.Sqrt(randomGen.NextDouble()) * searchRadius;
+				vector = new Vector3(Mathf.Cos(angle) * dist, 200f, Mathf.Sin(angle) * dist);
+			}
+			else
+			{
+				float x = (float)(randomGen.NextDouble() * 2.0 - 1.0) * (float)mapChunkSize / 2f;
+				float z = (float)(randomGen.NextDouble() * 2.0 - 1.0) * (float)mapChunkSize / 2f;
+				vector = new Vector3(x, 0f, z) * worldScale;
+				vector.y = 200f;
+			}
 			Debug.DrawLine(vector, vector + Vector3.down * 500f, Color.cyan, 50f);
 			if (Physics.Raycast(vector, Vector3.down, out var hitInfo, 500f, whatIsTerrain))
 			{
@@ -71,16 +82,25 @@ public class CampSpawner : MonoBehaviour
 				}
 				shrines[num] = hitInfo.point;
 				num++;
+				ResourceGenerator.RegisterExclusionZone(hitInfo.point, 85f);
 				GameObject gameObject = FindObjectToSpawn(structurePrefabs, totalWeight);
+				if (gameObject == null)
+				{
+					continue;
+				}
 				GameObject gameObject2 = UnityEngine.Object.Instantiate(gameObject, hitInfo.point, gameObject.transform.rotation);
 				if (!dontAddToResourceManager)
 				{
-					gameObject2.GetComponentInChildren<SharedObject>().SetId(ResourceManager.Instance.GetNextId());
+					SharedObject shared = gameObject2.GetComponentInChildren<SharedObject>();
+					if (shared != null)
+					{
+						shared.SetId(ResourceManager.Instance.GetNextId());
+					}
 				}
 				structures.Add(gameObject2);
 				Process(gameObject2, hitInfo);
 			}
-			if ((num2 > maxCaves * 2 && num >= minCaves) || num2 > maxCaves * 10)
+			if ((num2 > maxCaves * 2 && num >= minCaves) || num2 > maxCaves * 60)
 			{
 				break;
 			}

@@ -31,9 +31,9 @@ public class Powerup : ScriptableObject
 		case PowerTier.White:
 			return Color.white;
 		case PowerTier.Blue:
-			return Color.cyan;
+			return new Color(0f, 0.78f, 1f, 1f);
 		case PowerTier.Orange:
-			return Color.yellow;
+			return new Color(1f, 0.76f, 0f, 1f);
 		default:
 			return Color.white;
 		}

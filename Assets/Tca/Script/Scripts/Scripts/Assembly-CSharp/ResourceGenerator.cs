@@ -17,13 +17,41 @@ public class ResourceGenerator : MonoBehaviour
 
 	public MapGenerator mapGenerator;
 
-	private int density = 1;
+	public int density = 1;
+
+	public float minSpawnDistance = 0f;
 
 	public float spawnThreshold = 0.45f;
 
 	public AnimationCurve noiseDistribution;
 
 	public AnimationCurve heightDistribution;
+
+	private struct SpawnRecord
+	{
+		public Vector3 pos;
+
+		public float radius;
+
+		public bool isTree;
+	}
+
+	private static readonly List<SpawnRecord> globalSpawns = new List<SpawnRecord>();
+
+	public static void ClearSpawnRegistry()
+	{
+		globalSpawns.Clear();
+	}
+
+	public static void RegisterExclusionZone(Vector3 center, float radius)
+	{
+		globalSpawns.Add(new SpawnRecord
+		{
+			pos = center,
+			radius = radius,
+			isTree = false
+		});
+	}
 
 	public List<GameObject>[] resources;
 
@@ -104,6 +132,14 @@ public class ResourceGenerator : MonoBehaviour
 		int num3 = 0;
 		int num4 = 0;
 		int num5 = 0;
+		int groundMask = LayerMask.GetMask("Ground");
+		if (groundMask == 0)
+		{
+			groundMask = ~LayerMask.GetMask("Water");
+		}
+		float waterLevel = FindWaterLevel();
+		bool isTree = IsTreeGenerator();
+		float footprintRadius = isTree ? 4.2f : (type == SpawnType.Pickup ? 1.8f : 3.8f);
 		while (num4 < minSpawnAmount && num5 < 100)
 		{
 			num5++;
@@ -129,9 +165,25 @@ public class ResourceGenerator : MonoBehaviour
 					}
 					Vector3 vector = new Vector3(topLeftX + (float)k, 100f, topLeftZ - (float)j) * worldScale;
 					vector += new Vector3(randomGen.Next(-randPos, randPos), 0f, randomGen.Next(-randPos, randPos));
-					if (Physics.Raycast(vector, Vector3.down, out var hitInfo, 1200f))
+					if (Physics.Raycast(vector, Vector3.down, out var hitInfo, 1200f, groundMask))
 					{
+						if (hitInfo.collider.GetComponentInParent<Cave>() != null)
+						{
+							continue;
+						}
 						vector.y = hitInfo.point.y;
+						if (vector.y <= waterLevel + 0.5f || WorldUtility.WorldHeightToBiome(vector.y) == TextureData.TerrainType.Water)
+						{
+							continue;
+						}
+						if (minSpawnDistance > 0f && IsTooClose(vector, minSpawnDistance))
+						{
+							continue;
+						}
+						if (IsOverlappingGlobal(vector, footprintRadius, isTree))
+						{
+							continue;
+						}
 						num4++;
 						int num8 = drawChunks.FindChunk(k, j);
 						if (num8 >= drawChunks.nChunks)
@@ -142,6 +194,12 @@ public class ResourceGenerator : MonoBehaviour
 						if (spawned != null)
 						{
 							resources[num8].Add(spawned);
+							globalSpawns.Add(new SpawnRecord
+							{
+								pos = vector,
+								radius = footprintRadius,
+								isTree = isTree
+							});
 						}
 					}
 				}
@@ -150,6 +208,82 @@ public class ResourceGenerator : MonoBehaviour
 		totalResources = num4;
 		drawChunks.InitChunks(resources);
 		drawChunks.totalTrees = totalResources;
+		if (IsOreGenerator())
+		{
+			Debug.Log($"[OreSpawn] {gameObject.name}: {totalResources} spawned (threshold={spawnThreshold}, density={density}, minAmount={minSpawnAmount})");
+		}
+	}
+
+	private bool IsOreGenerator()
+	{
+		string n = gameObject.name;
+		return n.Contains("Iron") || n.Contains("Coal") || n.Contains("Gold") || n.Contains("Mithril") || n.Contains("Adamantite") || n.Contains("Scanium") || n.Contains("Obamium");
+	}
+
+	private float FindWaterLevel()
+	{
+		float level = float.NegativeInfinity;
+		int waterLayer = LayerMask.NameToLayer("Water");
+		GameObject waterObj = GameObject.Find("Water");
+		if (waterObj != null)
+		{
+			Renderer r = waterObj.GetComponent<Renderer>();
+			level = r != null ? r.bounds.center.y : waterObj.transform.position.y;
+		}
+		if (waterLayer >= 0)
+		{
+			foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+			{
+				if (r.gameObject.layer == waterLayer && r.bounds.size.x > 50f)
+				{
+					level = Mathf.Max(level, r.bounds.center.y);
+				}
+			}
+		}
+		return level;
+	}
+
+	private bool IsTreeGenerator()
+	{
+		string n = gameObject.name;
+		return n.Contains("Tree") || n.Contains("Fir") || n.Contains("Birch") || n.Contains("Oak");
+	}
+
+	private static bool IsOverlappingGlobal(Vector3 pos, float radius, bool isTree)
+	{
+		for (int i = 0; i < globalSpawns.Count; i++)
+		{
+			SpawnRecord other = globalSpawns[i];
+			float minDist = (isTree && other.isTree) ? 7.5f : (radius + other.radius);
+			Vector3 diff = other.pos - pos;
+			diff.y = 0f;
+			if (diff.sqrMagnitude < minDist * minDist)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private bool IsTooClose(Vector3 pos, float minDist)
+	{
+		float sqrMin = minDist * minDist;
+		for (int i = 0; i < resources.Length; i++)
+		{
+			List<GameObject> list = resources[i];
+			for (int j = 0; j < list.Count; j++)
+			{
+				GameObject go = list[j];
+				if (go == null) continue;
+				Vector3 diff = go.transform.position - pos;
+				diff.y = 0f;
+				if (diff.sqrMagnitude < sqrMin)
+				{
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private GameObject SpawnTree(Vector3 pos)

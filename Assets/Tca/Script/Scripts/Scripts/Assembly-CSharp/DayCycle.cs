@@ -77,6 +77,7 @@ public class DayCycle : MonoBehaviour
         }
         time = 0f;
         totalTime = 0f;
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
     }
 
     private void Update()
@@ -121,8 +122,10 @@ public class DayCycle : MonoBehaviour
             {
                 skybox.SetFloat("_Exposure", 1f - num3);
             }
-            float num4 = 0.75f - num3 * 0.5f;
-            RenderSettings.ambientSkyColor = Color.Lerp(b: new Color(num4, num4, num4), a: RenderSettings.ambientSkyColor, t: Time.deltaTime * 0.5f);
+            float num4 = 0.65f - num3 * 0.45f;
+            Color targetAmbient = new Color(num4 * 0.88f, num4 * 0.92f, num4);
+            RenderSettings.ambientSkyColor = Color.Lerp(RenderSettings.ambientSkyColor, targetAmbient, Time.deltaTime * 0.5f);
+            RenderSettings.ambientLight = RenderSettings.ambientSkyColor;
             if (water != null && water.material != null)
             {
                 Color value = waterColor * (1f - num3) + Color.black * num3;
@@ -165,7 +168,7 @@ public class DayCycle : MonoBehaviour
         }
         if (sunLight.intensity < 0.05f && time > 0.5f && time < 0.75f)
         {
-            desiredMoonlight = 0.6f;
+            desiredMoonlight = 0.28f;
         }
         else if (time > 0.97f || time < 0.5f)
         {

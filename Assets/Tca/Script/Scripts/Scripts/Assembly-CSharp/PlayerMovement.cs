@@ -263,7 +263,7 @@ public class PlayerMovement : MonoBehaviour
 			return;
 		}
 		CheckInput();
-		if (WorldUtility.WorldHeightToBiome(base.transform.position.y + 3.2f) == TextureData.TerrainType.Water)
+		if (World.Instance != null && World.Instance.water != null && base.transform.position.y < World.Instance.water.position.y + 0.6f)
 		{
 			maxSpeed *= 0.4f;
 		}

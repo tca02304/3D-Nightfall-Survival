@@ -45,10 +45,12 @@ public class HitboxDamage : MonoBehaviour
 		alreadyHit.Add(other.gameObject);
 		if (other.gameObject.layer == LayerMask.NameToLayer("Player"))
 		{
-			if (!playerHit && other.CompareTag("Local") && (bool)PlayerMovement.Instance && !GameManager.players[LocalClient.instance.myId].dead)
+			int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+			bool isDead = GameManager.players != null && GameManager.players.ContainsKey(localId) && GameManager.players[localId] != null && GameManager.players[localId].dead;
+			if (!playerHit && other.CompareTag("Local") && (bool)PlayerMovement.Instance && !isDead)
 			{
 				playerHit = true;
-				ClientSend.PlayerHit((int)((float)baseDamage * multiplier), LocalClient.instance.myId, 0f, 0, base.transform.position);
+				ClientSend.PlayerHit((int)((float)baseDamage * multiplier), localId, 0f, 0, base.transform.position);
 				PlayerMovement.Instance.grounded = false;
 				PlayerMovement.Instance.GetRb().linearVelocity += pushPlayer;
 				PlayerMovement.Instance.PushPlayer();
@@ -61,7 +63,7 @@ public class HitboxDamage : MonoBehaviour
 				return;
 			}
 			Hitable componentInChildren = other.transform.root.GetComponentInChildren<Hitable>();
-			if ((bool)componentInChildren)
+			if ((bool)componentInChildren && !(componentInChildren is HitableMob))
 			{
 				float num = 1f;
 				if (other.CompareTag("Build"))

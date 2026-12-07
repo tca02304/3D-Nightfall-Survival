@@ -95,6 +95,10 @@ public class UiEvents : MonoBehaviour
 
 	public void PlaceInInventory(InventoryItem item)
 	{
+		if (item == null || unlockedHard == null || item.id < 0 || item.id >= unlockedHard.Length)
+		{
+			return;
+		}
 		if (!unlockedHard[item.id])
 		{
 			UnlockItemHard(item.id);

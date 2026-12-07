@@ -42,6 +42,7 @@ public class SpawnChestsInLocations : MonoBehaviour
 			Vector3 position = positions[num2].position;
 			Quaternion rotation = positions[num2].rotation;
 			List<InventoryItem> loot = FindLootTable(lootTables, totalWeight, rand).GetLoot(rand);
+			FilterToMaxGoldTier(loot);
 			Chest componentInChildren = UnityEngine.Object.Instantiate(chest, position, rotation).GetComponentInChildren<Chest>();
 			int nextId = ChestManager.Instance.GetNextId();
 			ChestManager.Instance.AddChest(componentInChildren, nextId);
@@ -63,5 +64,50 @@ public class SpawnChestsInLocations : MonoBehaviour
 		}
 		MonoBehaviour.print("couldnt find, just returning 0");
 		return structurePrefabs[0].table;
+	}
+
+	private static void FilterToMaxGoldTier(List<InventoryItem> loot)
+	{
+		if (loot == null)
+		{
+			return;
+		}
+		for (int i = loot.Count - 1; i >= 0; i--)
+		{
+			if (IsAboveGoldTier(loot[i]))
+			{
+				loot.RemoveAt(i);
+			}
+		}
+	}
+
+	private static bool IsAboveGoldTier(InventoryItem item)
+	{
+		if (item == null || string.IsNullOrEmpty(item.name))
+		{
+			return false;
+		}
+		string lower = item.name.ToLowerInvariant();
+		return lower.Contains("mithril")
+			|| lower.Contains("adamantite")
+			|| lower.Contains("obamium")
+			|| lower.Contains("chunkium")
+			|| lower.Contains("dark oak")
+			|| lower.Contains("darkoak")
+			|| lower.Contains("gronk")
+			|| lower.Contains("nightblade")
+			|| lower.Contains("night blade")
+			|| lower.Contains("blackshard")
+			|| lower.Contains("black shard")
+			|| lower.Contains("ancient")
+			|| lower.Contains("chief")
+			|| lower.Contains("spear")
+			|| lower.Contains("blade")
+			|| lower.Contains("hammer shaft")
+			|| lower.Contains("fireball")
+			|| lower.Contains("ruby")
+			|| lower.Contains("emerald")
+			|| lower.Contains("wyvern")
+			|| lower.Contains("dragon");
 	}
 }

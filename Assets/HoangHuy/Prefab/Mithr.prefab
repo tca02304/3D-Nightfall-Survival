@@ -13,7 +13,8 @@ GameObject:
   - component: {fileID: 5216993786766715886}
   - component: {fileID: 6786260305300782547}
   - component: {fileID: 1816413463710319544}
-  m_Layer: 0
+  - component: {fileID: 1148491029384756203}
+  m_Layer: 13
   m_Name: TreeHP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -584,3 +585,31 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &1148491029384756203
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 300596733860213521}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed36de6ef8b3da8199078549e433e4e7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  entityName: Mithril
+  canHitMoreThanOnce: 0
+  dropTable: {fileID: 11400000, guid: dddcac85a54d3fc43bb7d54fdf871740, type: 2}
+  hp: 300
+  maxHp: 300
+  destroyFx: {fileID: 1709254077376921, guid: 4444c1d9c7083214787f83640f4f01ee, type: 3}
+  hitFx: {fileID: 1709254077376921, guid: c48b2c41bd7057a47ae6a58a2de373cf, type: 3}
+  numberFx: {fileID: 1709254077376921, guid: e89970a2ea1f252499f94deabaf54a81, type: 3}
+  compatibleItem: 2
+  minTier: 1
+  dropItem: {fileID: 11400000, guid: 962b182950f5d6144b2001315af2e677, type: 2}
+  dropExtra: []
+  dropChance: []
+  amount: 4
+  dontScale: 0
+  poolId: 0

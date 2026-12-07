@@ -2603,7 +2603,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2082eed435b0d49e52cdbfed399241ca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playerCam: {fileID: 0}
+  playerCam: {fileID: 4918264173551851}
   whatIsHittable:
     serializedVersion: 2
     m_Bits: 12288
@@ -2985,7 +2985,7 @@ GameObject:
   - component: {fileID: 4632746491512912}
   - component: {fileID: 33719342369648492}
   - component: {fileID: 23726790013014859}
-  m_Layer: 6
+  m_Layer: 14
   m_Name: WeaponRender
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3862,7 +3862,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4693329660128220}
   - component: {fileID: 96801075752484240}
-  m_Layer: 6
+  m_Layer: 14
   m_Name: Trail
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4114,7 +4114,7 @@ Camera:
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
-    m_Bits: 245565
+    m_Bits: 769853
   m_RenderingPath: -1
   m_TargetTexture: {fileID: 0}
   m_TargetDisplay: 0
@@ -4169,7 +4169,7 @@ Animator:
   m_GameObject: {fileID: 1618682377417806}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: 9b38e56a4f6ae5f44b551d37f1bf11ef, type: 2}
+  m_Controller: {fileID: 9100000, guid: f76942b3b86119b43ae18b02c1ca65bd, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0

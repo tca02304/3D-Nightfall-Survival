@@ -7,7 +7,7 @@ public class ClientSend : MonoBehaviour
 
     public static int bytesSent;
 
-    private static bool IsOnline()
+    public static bool IsOnline()
     {
         return NetworkController.Instance != null && LocalClient.instance != null && LocalClient.instance.tcp != null && LocalClient.instance.tcp.socket != null && LocalClient.instance.tcp.socket.Connected;
     }
@@ -46,8 +46,7 @@ public class ClientSend : MonoBehaviour
     {
         using (Packet packet = new Packet(2))
         {
-            string playerName = SteamManager.Instance != null ? SteamManager.Instance.PlayerName : "Player";
-            packet.Write(playerName);
+            packet.Write("Player");
             SendTCPData(packet);
         }
     }
@@ -117,6 +116,16 @@ public class ClientSend : MonoBehaviour
 
     public static void PlayerDied(int damageFromPlayer = -1)
     {
+        if (!IsOnline())
+        {
+            int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+            Vector3 pos = PlayerMovement.Instance != null ? PlayerMovement.Instance.transform.position : Vector3.zero;
+            if (GameManager.instance != null)
+            {
+                GameManager.instance.KillPlayer(localId, pos);
+            }
+            return;
+        }
         try
         {
             using (Packet packet = new Packet(27))
@@ -186,6 +195,34 @@ public class ClientSend : MonoBehaviour
 
     public static void PlayerHit(int damage, int hurtPlayer, float sharpness, int hitEffect, Vector3 pos)
     {
+        if (!IsOnline())
+        {
+            int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+            if (hurtPlayer == localId && PlayerStatus.Instance != null)
+            {
+                int finalDamage = damage;
+                if (GameManager.instance != null)
+                {
+                    finalDamage = (int)((float)finalDamage * GameManager.instance.MobDamageMultiplier());
+                    float defense = PowerupInventory.Instance != null ? PowerupInventory.Instance.GetDefenseMultiplier(null) : 0f;
+                    if (Server.clients != null && Server.clients.ContainsKey(localId) && Server.clients[localId]?.player != null)
+                    {
+                        defense += (float)Server.clients[localId].player.totalArmor;
+                    }
+                    finalDamage = GameManager.instance.CalculateDamage(finalDamage, defense, sharpness, 0.5f);
+                    if (finalDamage > 0)
+                    {
+                        GameManager.instance.damageTaken = true;
+                    }
+                }
+                PlayerStatus.Instance.DealDamage(finalDamage, 1, ignoreProtection: false, hurtPlayer);
+                if (GameManager.players != null && GameManager.players.ContainsKey(hurtPlayer) && GameManager.players[hurtPlayer] != null && GameManager.players[hurtPlayer].hitable != null)
+                {
+                    GameManager.players[hurtPlayer].hitable.Damage(finalDamage, hurtPlayer, hitEffect, pos);
+                }
+            }
+            return;
+        }
         try
         {
             using (Packet packet = new Packet(20))
@@ -225,6 +262,15 @@ public class ClientSend : MonoBehaviour
 
     public static void DropItem(int itemID, int amount)
     {
+        if (!IsOnline())
+        {
+            if (ItemManager.Instance != null)
+            {
+                int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+                ItemManager.Instance.DropItem(localId, itemID, amount, ItemManager.Instance.GetNextId());
+            }
+            return;
+        }
         try
         {
             using (Packet packet = new Packet(10))
@@ -243,6 +289,14 @@ public class ClientSend : MonoBehaviour
 
     public static void DropItemAtPosition(int itemID, int amount, Vector3 pos)
     {
+        if (!IsOnline())
+        {
+            if (ItemManager.Instance != null)
+            {
+                ItemManager.Instance.DropItemAtPosition(itemID, amount, pos, ItemManager.Instance.GetNextId());
+            }
+            return;
+        }
         try
         {
             using (Packet packet = new Packet(11))
@@ -308,6 +362,7 @@ public class ClientSend : MonoBehaviour
                 {
                     componentInChildren.LocalExecute();
                     componentInChildren.AllExecute();
+                    componentInChildren.ServerExecute(0);
                 }
                 ResourceManager.Instance.RemoveInteractItem(objectId);
             }
@@ -330,6 +385,28 @@ public class ClientSend : MonoBehaviour
 
     public static void PlayerHitObject(int damage, int objectID, int hitEffect, Vector3 pos, int weaponHitType)
     {
+        if (!IsOnline())
+        {
+            if (ResourceManager.Instance != null && ResourceManager.Instance.list.ContainsKey(objectID))
+            {
+                Hitable component = ResourceManager.Instance.list[objectID].GetComponent<Hitable>();
+                if (component != null && component.hp > 0)
+                {
+                    int newHp = component.hp - damage;
+                    component.hp = component.Damage(newHp, 0, hitEffect, pos);
+                    if (newHp <= 0 && component is HitableResource hitableResource)
+                    {
+                        LootExtra.CheckDrop(0, hitableResource);
+                    }
+                    PlayerStatus.WeaponHitType hitType = (PlayerStatus.WeaponHitType)weaponHitType;
+                    if (GameManager.instance != null && hitType != PlayerStatus.WeaponHitType.Rock && hitType != PlayerStatus.WeaponHitType.Undefined)
+                    {
+                        GameManager.instance.onlyRock = false;
+                    }
+                }
+            }
+            return;
+        }
         try
         {
             using (Packet packet = new Packet(14))
@@ -350,6 +427,10 @@ public class ClientSend : MonoBehaviour
 
     public static void SpawnEffect(int effectId, Vector3 pos)
     {
+        if (!IsOnline())
+        {
+            return;
+        }
         try
         {
             using (Packet packet = new Packet(30))
@@ -417,6 +498,20 @@ public class ClientSend : MonoBehaviour
 
     public static void RequestBuild(int itemId, Vector3 pos, int yRot)
     {
+        if (!IsOnline())
+        {
+            if (ItemManager.Instance != null && ItemManager.Instance.allItems.ContainsKey(itemId) && BuildManager.Instance != null && ResourceManager.Instance != null)
+            {
+                InventoryItem item = ItemManager.Instance.allItems[itemId];
+                bool isChestLike = item.type == InventoryItem.ItemType.Storage || (item.prefab != null && item.prefab.GetComponentInChildren<Chest>() != null);
+                int nextId = isChestLike
+                    ? ResourceManager.Instance.GetNextId()
+                    : BuildManager.Instance.GetNextBuildId();
+                int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+                BuildManager.Instance.BuildItem(localId, itemId, nextId, pos, yRot);
+            }
+            return;
+        }
         try
         {
             using (Packet packet = new Packet(16))
@@ -472,6 +567,15 @@ public class ClientSend : MonoBehaviour
 
     public static void ChestUpdate(int chestId, int cellId, int itemId, int amount)
     {
+        if (ChestManager.Instance == null || ChestManager.Instance.chests == null || !ChestManager.Instance.chests.ContainsKey(chestId))
+        {
+            return;
+        }
+        if (!IsOnline())
+        {
+            ChestManager.Instance.UpdateChest(chestId, cellId, itemId, amount);
+            return;
+        }
         ChestManager.Instance.SendChestUpdate(chestId, cellId);
         ChestManager.Instance.chests[chestId].UpdateCraftables();
         try
@@ -582,6 +686,42 @@ public class ClientSend : MonoBehaviour
 
     public static void PlayerDamageMob(int mobId, int damage, float sharpness, int hitEffect, Vector3 pos, int hitWeaponType = 0)
     {
+        if (!IsOnline())
+        {
+            if (MobManager.Instance != null && MobManager.Instance.mobs.ContainsKey(mobId))
+            {
+                Mob mob = MobManager.Instance.mobs[mobId];
+                if (mob != null)
+                {
+                    HitableMob component = mob.GetComponent<HitableMob>();
+                    if (component != null && component.hp > 0 && GameManager.instance != null)
+                    {
+                        float sharpDefense = component.mob.mobType.sharpDefense;
+                        float defense = component.mob.mobType.defense;
+                        int finalDamage = GameManager.instance.CalculateDamage(damage, defense, sharpness, sharpDefense);
+                        int newHp = Mathf.Min(component.hp - finalDamage, component.maxHp);
+                        if (newHp <= 0)
+                        {
+                            newHp = 0;
+                            float buffMultiplier = mob.IsBuff() ? 1.25f : 1f;
+                            LootExtra.DropMobLoot(component.transform, component.dropTable, 0, buffMultiplier);
+                            if (mob.bossType != Mob.BossType.None)
+                            {
+                                LootExtra.BossLoot(component.transform, mob.bossType);
+                            }
+                        }
+                        component.hp = component.Damage(newHp, 0, hitEffect, pos);
+                        float knockbackMultiplier = PowerupInventory.Instance != null ? PowerupInventory.Instance.GetKnockbackMultiplier(null) : 0f;
+                        if (((float)finalDamage / (float)mob.hitable.maxHp > mob.mobType.knockbackThreshold || knockbackMultiplier > 0f) && newHp > 0 && PlayerMovement.Instance != null)
+                        {
+                            Vector3 dir = VectorExtensions.XZVector(component.transform.position - PlayerMovement.Instance.transform.position).normalized;
+                            mob.Knockback(dir);
+                        }
+                    }
+                }
+            }
+            return;
+        }
         try
         {
             using (Packet packet = new Packet(21))
@@ -603,6 +743,18 @@ public class ClientSend : MonoBehaviour
 
     public static void SendChatMessage(string msg)
     {
+        if (!IsOnline())
+        {
+            if (ChatBox.Instance != null)
+            {
+                int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+                string playerName = (GameManager.players != null && GameManager.players.ContainsKey(localId) && GameManager.players[localId] != null)
+                    ? GameManager.players[localId].username
+                    : "Player";
+                ChatBox.Instance.AppendMessage(localId, msg, playerName);
+            }
+            return;
+        }
         try
         {
             using (Packet packet = new Packet(23))
@@ -635,6 +787,14 @@ public class ClientSend : MonoBehaviour
 
     public static void SendShipStatus(Boat.BoatPackets boatPacket, int interactId = -1)
     {
+        if (!IsOnline())
+        {
+            if (Boat.Instance != null)
+            {
+                Boat.Instance.UpdateShipStatus(boatPacket, interactId);
+            }
+            return;
+        }
         try
         {
             using (Packet packet = new Packet(34))

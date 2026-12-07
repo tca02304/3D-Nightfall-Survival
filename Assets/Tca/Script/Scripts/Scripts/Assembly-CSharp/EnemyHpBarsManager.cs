@@ -51,7 +51,8 @@ public class EnemyHpBarsManager : MonoBehaviour
             array2 = array;
             foreach (RaycastHit raycastHit in array2)
             {
-                if (raycastHit.transform.gameObject == hpBars[i].attachedObject)
+                GameObject targetObj = GetTargetObject(raycastHit.transform);
+                if (targetObj == hpBars[i].attachedObject)
                 {
                     flag = true;
                     break;
@@ -66,14 +67,15 @@ public class EnemyHpBarsManager : MonoBehaviour
         for (int j = 0; j < array2.Length; j++)
         {
             RaycastHit hit = array2[j];
-            if (hit.transform.CompareTag("NoHpBar"))
+            GameObject targetObj = GetTargetObject(hit.transform);
+            if (targetObj == null || hit.transform.CompareTag("NoHpBar") || targetObj.CompareTag("NoHpBar"))
             {
                 continue;
             }
             bool flag2 = false;
             for (int k = 0; k < nHpBars; k++)
             {
-                if (hpBars[k].attachedObject == hit.transform.gameObject)
+                if (hpBars[k].attachedObject == targetObj)
                 {
                     flag2 = true;
                     break;
@@ -84,10 +86,20 @@ public class EnemyHpBarsManager : MonoBehaviour
                 MobHpBar mobHpBar = FindAvailableHpBar(hit);
                 if (!(mobHpBar == null))
                 {
-                    mobHpBar.SetMob(hit.transform.gameObject);
+                    mobHpBar.SetMob(targetObj);
                 }
             }
         }
+    }
+
+    private static GameObject GetTargetObject(Transform hitTransform)
+    {
+        if (hitTransform == null)
+        {
+            return null;
+        }
+        Hitable hitable = hitTransform.GetComponentInParent<Hitable>();
+        return hitable != null ? hitable.gameObject : hitTransform.root.gameObject;
     }
 
     private MobHpBar FindAvailableHpBar(RaycastHit hit)

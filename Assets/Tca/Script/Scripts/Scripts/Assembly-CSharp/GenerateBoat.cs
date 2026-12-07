@@ -38,6 +38,21 @@ public class GenerateBoat : MonoBehaviour
 				break;
 			}
 		}
+		if (randomPos == Vector3.zero)
+		{
+			if (Physics.Raycast(new Vector3(0f, 300f, 0f), Vector3.down, out var fallbackHit, 1000f, whatIsLand))
+			{
+				randomPos = fallbackHit.point;
+			}
+			else
+			{
+				randomPos = new Vector3(0f, waterHeight + 3f, 0f);
+			}
+		}
+		if (Physics.Raycast(new Vector3(randomPos.x, 300f, randomPos.z), Vector3.down, out var groundHit, 1000f, whatIsLand))
+		{
+			randomPos.y = Mathf.Max(randomPos.y, groundHit.point.y + 3f);
+		}
 		Object.Instantiate(boatPrefab, randomPos, boatPrefab.transform.rotation).GetComponent<Boat>().waterHeight = waterHeight;
 	}
 
@@ -45,19 +60,18 @@ public class GenerateBoat : MonoBehaviour
 	{
 		float x = (float)(randomGen.NextDouble() - 0.5);
 		float z = (float)(randomGen.NextDouble() - 0.5);
-		waterHeight = 6f;
+		waterHeight = (World.Instance != null && World.Instance.water != null) ? World.Instance.water.position.y : 6f;
 		Vector3 vector = new Vector3(x, 0f, z).normalized * worldScale * ((float)mapWidth / 2f);
 		if (Physics.Raycast(new Vector3(vector.x, 200f, vector.z), Vector3.down, out var hitInfo, 1000f, whatIsWater))
 		{
 			waterHeight = hitInfo.point.y;
-			vector.y = waterHeight;
-			Vector3 normalized = VectorExtensions.XZVector(Vector3.zero - vector).normalized;
-			vector += Vector3.up;
-			if (Physics.Raycast(vector, normalized, out var hitInfo2, 5000f, whatIsLand))
-			{
-				return hitInfo2.point;
-			}
-			return Vector3.zero;
+		}
+		vector.y = waterHeight;
+		Vector3 normalized = VectorExtensions.XZVector(Vector3.zero - vector).normalized;
+		vector += Vector3.up;
+		if (Physics.Raycast(vector, normalized, out var hitInfo2, 5000f, whatIsLand))
+		{
+			return hitInfo2.point;
 		}
 		return Vector3.zero;
 	}

@@ -18,6 +18,10 @@ public class HitNumber : MonoBehaviour
 		Invoke("StartFade", 1.5f);
 		defaultScale = base.transform.localScale * 0.5f;
 		text = GetComponentInChildren<TextMeshProUGUI>();
+		if (text != null && text.fontMaterial != null)
+		{
+			text.fontMaterial.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
+		}
 		float num = 0.5f;
 		dir = new Vector3(Random.Range(0f - num, num), Random.Range(0.75f, 1.25f), Random.Range(0f - num, num));
 	}
@@ -31,14 +35,20 @@ public class HitNumber : MonoBehaviour
 
 	public void SetTextAndDir(float damage, Vector3 dir, HitEffect hitEffect)
 	{
-		hitDir = -dir;
+		hitDir = dir * 0.35f;
 		string colorName = HitEffectExtension.GetColorName(hitEffect);
-		text.text = "<color=" + colorName + ">" + damage;
+		if (text != null)
+		{
+			text.text = "<color=" + colorName + ">" + damage;
+		}
 	}
 
 	private void StartFade()
 	{
-		text.CrossFadeAlpha(0f, 1f, ignoreTimeScale: true);
+		if (text != null)
+		{
+			text.CrossFadeAlpha(0f, 1f, ignoreTimeScale: true);
+		}
 		Invoke("DestroySelf", 1f);
 	}
 

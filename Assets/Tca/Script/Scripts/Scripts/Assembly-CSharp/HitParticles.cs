@@ -27,14 +27,24 @@ public class HitParticles : MonoBehaviour
 			emission.SetBurst(0, burst);
 		}
 		audioDone = true;
-		audio.sounds = critHit;
-		audio.Randomize(0f);
+		if (audio != null)
+		{
+			if (critHit != null && critHit.Length > 0)
+			{
+				audio.sounds = critHit;
+			}
+			audio.Randomize(0f);
+		}
 	}
 
 	private void Start()
 	{
 		if (audio != null && !audioDone)
 		{
+			if (normalHit != null && normalHit.Length > 0)
+			{
+				audio.sounds = normalHit;
+			}
 			audio.Randomize(0f);
 		}
 	}

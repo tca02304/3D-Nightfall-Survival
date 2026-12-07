@@ -27,7 +27,9 @@ public class ImpactDamage : MonoBehaviour
 		{
 			race = true;
 		}
-		if (!PlayerMovement.Instance || GameManager.players[LocalClient.instance.myId].dead)
+		int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+		bool isDead = GameManager.players != null && GameManager.players.ContainsKey(localId) && GameManager.players[localId] != null && GameManager.players[localId].dead;
+		if (!PlayerMovement.Instance || isDead)
 		{
 			return;
 		}
@@ -45,7 +47,7 @@ public class ImpactDamage : MonoBehaviour
 			{
 				value = 1f;
 			}
-			ClientSend.PlayerHit((int)((float)baseDamage * value), LocalClient.instance.myId, 0f, 0, base.transform.position);
+			ClientSend.PlayerHit((int)((float)baseDamage * value), localId, 0f, 0, base.transform.position);
 		}
 	}
 
@@ -69,7 +71,7 @@ public class ImpactDamage : MonoBehaviour
 			return;
 		}
 		Hitable componentInChildren = other.transform.root.GetComponentInChildren<Hitable>();
-		if ((bool)componentInChildren)
+		if ((bool)componentInChildren && !(componentInChildren is HitableMob))
 		{
 			float num = 1f;
 			if (other.CompareTag("Build"))

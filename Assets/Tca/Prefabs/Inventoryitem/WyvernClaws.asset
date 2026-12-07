@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: WyvernClaws
   m_EditorClassIdentifier: 
   important: 0
-  id: 0
-  name: 
-  description: 
+  id: 101
+  name: Wyvern Claws
+  description: Extremely sharp claws
   type: 0
   tier: 0
-  sprite: {fileID: 21300000, guid: 029810f40eef9174cbb11a1c9d150c22, type: 2}
+  sprite: {fileID: 21300000, guid: aca4d9149f3ddef4b9a17c40d8f23217, type: 3}
   material: {fileID: 2100000, guid: 40123e3067575ba4f8c2ef8073212e72, type: 2}
   mesh: {fileID: 4300000, guid: f57beb79ae219f94e94aafec2cf57696, type: 2}
   rotationOffset: {x: 0, y: 0, z: 0}
@@ -35,7 +35,7 @@ MonoBehaviour:
   craftable: 0
   unlockWithFirstRequirementOnly: 0
   requirements: []
-  craftAmount: 0
+  craftAmount: 1
   stationRequirement: {fileID: 0}
   buildable: 0
   grid: 0

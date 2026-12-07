@@ -20,17 +20,24 @@ public class ItemPickedupUI : MonoBehaviour
 
 	private void Awake()
 	{
+		if (item == null)
+		{
+			item = GetComponentInChildren<TextMeshProUGUI>(includeInactive: true);
+		}
 		layout = GetComponent<HorizontalLayoutGroup>();
-		desiredPad = layout.padding.left;
-		layout.padding.left = -300;
-		padLeft = layout.padding.left;
+		if (layout != null)
+		{
+			desiredPad = layout.padding.left;
+			layout.padding.left = -300;
+			padLeft = layout.padding.left;
+		}
 		Invoke("StartFade", fadeStart);
 	}
 
 	private void StartFade()
 	{
-		icon.CrossFadeAlpha(0f, fadeTime, ignoreTimeScale: true);
-		item.CrossFadeAlpha(0f, fadeTime, ignoreTimeScale: true);
+		if (icon != null) icon.CrossFadeAlpha(0f, fadeTime, ignoreTimeScale: true);
+		if (item != null) item.CrossFadeAlpha(0f, fadeTime, ignoreTimeScale: true);
 		Invoke("DestroySelf", fadeTime);
 	}
 
@@ -41,22 +48,30 @@ public class ItemPickedupUI : MonoBehaviour
 
 	public void SetItem(InventoryItem i)
 	{
+		if (i == null)
+		{
+			return;
+		}
 		if (i.amount < 1)
 		{
-			icon.sprite = null;
-			item.text = "Inventory full";
+			if (icon != null) icon.sprite = null;
+			if (item != null) item.text = "Inventory full";
 		}
 		else
 		{
-			icon.sprite = i.sprite;
-			item.text = $"{i.amount}x {i.name}";
+			if (icon != null) icon.sprite = i.sprite;
+			if (item != null) item.text = $"{i.amount}x {i.name}";
 		}
 	}
 
 	public void SetPowerup(Powerup i)
 	{
-		icon.sprite = i.sprite;
-		item.text = i.name + "\n<size=75%>" + i.description;
+		if (i == null)
+		{
+			return;
+		}
+		if (icon != null) icon.sprite = i.sprite;
+		if (item != null) item.text = i.name + "\n<size=75%>" + i.description;
 	}
 
 	public void Update()

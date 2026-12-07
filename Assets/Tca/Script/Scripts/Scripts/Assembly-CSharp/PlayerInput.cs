@@ -150,10 +150,19 @@ public class PlayerInput : MonoBehaviour
 
 	private void Look()
 	{
+		bool noBlockingUi = !OtherInput.lockCamera
+			&& (OtherInput.Instance == null || !OtherInput.Instance.OtherUiActive())
+			&& (InventoryUI.Instance == null || !InventoryUI.Instance.gameObject.activeInHierarchy);
+		if (Cursor.lockState == CursorLockMode.None && noBlockingUi && GameManager.state == GameManager.GameState.Playing && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
+		{
+			Cursor.lockState = CursorLockMode.Locked;
+			Cursor.visible = false;
+		}
 		if (Cursor.lockState != CursorLockMode.None && !OtherInput.lockCamera && playerCam != null && orientation != null)
 		{
+			float mult = sensMultiplier > 0.01f ? sensMultiplier : 1f;
 			float num = GetMouseX();
-			float num2 = Input.GetAxis("Mouse Y") * sensitivity * 0.02f * sensMultiplier;
+			float num2 = Input.GetAxis("Mouse Y") * sensitivity * 0.02f * mult;
 			if (CurrentSettings.invertedHor)
 			{
 				num = 0f - num;
@@ -178,7 +187,8 @@ public class PlayerInput : MonoBehaviour
 
 	public float GetMouseX()
 	{
-		return Input.GetAxis("Mouse X") * sensitivity * 0.02f * sensMultiplier;
+		float mult = sensMultiplier > 0.01f ? sensMultiplier : 1f;
+		return Input.GetAxis("Mouse X") * sensitivity * 0.02f * mult;
 	}
 
 	public void SetMouseOffset(float o)

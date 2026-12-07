@@ -356,7 +356,10 @@ public class ClientHandle : MonoBehaviour
 
 	public static void KickPlayer(Packet packet)
 	{
-		SteamManager.Instance.leaveLobby();
+		if (!GameManager.instance && LobbyVisuals.Instance != null)
+		{
+			LobbyVisuals.Instance.CloseLobby();
+		}
 		if ((bool)GameManager.instance)
 		{
 			GameManager.instance.LeaveGame();
@@ -369,7 +372,10 @@ public class ClientHandle : MonoBehaviour
 		Debug.Log($"Player {num} has disconnected");
 		if (num == LocalClient.instance.myId)
 		{
-			SteamManager.Instance.leaveLobby();
+			if (!GameManager.instance && LobbyVisuals.Instance != null)
+			{
+				LobbyVisuals.Instance.CloseLobby();
+			}
 			if ((bool)GameManager.instance)
 			{
 				GameManager.instance.LeaveGame();

@@ -41,8 +41,11 @@ public class ResourceManager : MonoBehaviour
 			{
 				GameObject gameObject = (trees[i][j] = trees[i][j]);
 				GameObject gameObject3 = gameObject;
-				int id = gameObject3.GetComponentInChildren<SharedObject>().GetId();
-				AddObject(id, gameObject3);
+				SharedObject sharedObject = gameObject3.GetComponentInChildren<SharedObject>();
+				if (sharedObject != null)
+				{
+					AddObject(sharedObject.GetId(), gameObject3);
+				}
 			}
 		}
 	}
@@ -53,8 +56,11 @@ public class ResourceManager : MonoBehaviour
 		{
 			GameObject gameObject = (trees[i] = trees[i]);
 			GameObject gameObject3 = gameObject;
-			int id = gameObject3.GetComponentInChildren<SharedObject>().GetId();
-			AddObject(id, gameObject3);
+			SharedObject sharedObject = gameObject3.GetComponentInChildren<SharedObject>();
+			if (sharedObject != null)
+			{
+				AddObject(sharedObject.GetId(), gameObject3);
+			}
 		}
 	}
 

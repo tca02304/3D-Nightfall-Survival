@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class Item : MonoBehaviour
@@ -17,6 +18,8 @@ public class Item : MonoBehaviour
 	public InventoryItem item { get; set; }
 
 	public Powerup powerup { get; set; }
+
+	private static readonly Dictionary<Mesh, Mesh> smoothMeshCache = new Dictionary<Mesh, Mesh>();
 
 	private void Awake()
 	{
@@ -38,30 +41,114 @@ public class Item : MonoBehaviour
 
 	public void UpdateMesh()
 	{
+		Mesh assignedMesh = null;
 		if ((bool)powerup)
 		{
-			outlineMat.mainTexture = powerup.material.mainTexture;
-			outlineMat.SetColor("_Color", powerup.material.color);
-			GetComponent<MeshFilter>().mesh = powerup.mesh;
-			Renderer component = Object.Instantiate(powerupParticles, base.transform).GetComponent<ParticleSystem>().GetComponent<Renderer>();
-			Material material = component.material;
-			material.color = powerup.GetOutlineColor();
-			material.SetColor("_EmissionColor", powerup.GetOutlineColor() * 3f);
-			component.material = material;
+			ApplySourceMaterial(powerup.material);
+			if (powerup.mesh != null)
+			{
+				assignedMesh = GetSmoothedMesh(powerup.mesh);
+				GetComponent<MeshFilter>().mesh = assignedMesh;
+			}
+			if (powerupParticles != null)
+			{
+				Renderer component = Object.Instantiate(powerupParticles, base.transform).GetComponent<ParticleSystem>().GetComponent<Renderer>();
+				Material material = component.material;
+				material.color = powerup.GetOutlineColor();
+				material.SetColor("_EmissionColor", powerup.GetOutlineColor() * 3f);
+				component.material = material;
+			}
 			base.gameObject.AddComponent<FloatItem>();
 			GetComponent<Rigidbody>().isKinematic = true;
 		}
 		if ((bool)item)
 		{
-			outlineMat.mainTexture = item.material.mainTexture;
-			if (item.material.HasProperty("_Color"))
+			ApplySourceMaterial(item.material);
+			if (item.mesh != null)
 			{
-				outlineMat.SetColor("_Color", item.material.color);
+				assignedMesh = GetSmoothedMesh(item.mesh);
+				GetComponent<MeshFilter>().mesh = assignedMesh;
 			}
-			GetComponent<MeshFilter>().mesh = item.mesh;
 		}
-		outlineMat.SetFloat("_OutlineWidth", 0.06f);
+		float outlineWidth = 0.06f;
+		if (assignedMesh != null)
+		{
+			outlineWidth = Mathf.Clamp(assignedMesh.bounds.extents.magnitude * 0.06f, 0.035f, 0.09f);
+		}
+		outlineMat.SetFloat("_OutlineWidth", outlineWidth);
 		FindOutlineColor();
+	}
+
+	private void ApplySourceMaterial(Material srcMat)
+	{
+		if (srcMat == null || outlineMat == null)
+		{
+			return;
+		}
+		Texture mainTex = srcMat.HasProperty("_BaseMap") ? srcMat.GetTexture("_BaseMap") : null;
+		if (mainTex == null)
+		{
+			mainTex = srcMat.mainTexture;
+		}
+		outlineMat.mainTexture = mainTex;
+		if (outlineMat.HasProperty("_BaseMap"))
+		{
+			outlineMat.SetTexture("_BaseMap", mainTex);
+		}
+		Color c = Color.white;
+		if (srcMat.HasProperty("_BaseColor"))
+		{
+			c = srcMat.GetColor("_BaseColor");
+		}
+		else if (srcMat.HasProperty("_Color"))
+		{
+			c = srcMat.color;
+		}
+		outlineMat.SetColor("_Color", c);
+		if (outlineMat.HasProperty("_BaseColor"))
+		{
+			outlineMat.SetColor("_BaseColor", c);
+		}
+	}
+
+	private static Mesh GetSmoothedMesh(Mesh sourceMesh)
+	{
+		if (sourceMesh == null || !sourceMesh.isReadable)
+		{
+			return sourceMesh;
+		}
+		if (smoothMeshCache.TryGetValue(sourceMesh, out Mesh cached) && cached != null)
+		{
+			return cached;
+		}
+		Mesh cloned = Object.Instantiate(sourceMesh);
+		cloned.name = sourceMesh.name + "_SmoothOutline";
+		Vector3[] vertices = cloned.vertices;
+		Vector3[] normals = cloned.normals;
+		if (vertices != null && normals != null && vertices.Length == normals.Length)
+		{
+			Dictionary<Vector3, Vector3> avgMap = new Dictionary<Vector3, Vector3>(vertices.Length);
+			for (int i = 0; i < vertices.Length; i++)
+			{
+				if (avgMap.TryGetValue(vertices[i], out Vector3 sum))
+				{
+					avgMap[vertices[i]] = sum + normals[i];
+				}
+				else
+				{
+					avgMap[vertices[i]] = normals[i];
+				}
+			}
+			List<Vector3> smoothNormals = new List<Vector3>(vertices.Length);
+			for (int i = 0; i < vertices.Length; i++)
+			{
+				Vector3 n = avgMap[vertices[i]];
+				smoothNormals.Add(n.sqrMagnitude > 1e-6f ? n.normalized : normals[i]);
+			}
+			cloned.SetUVs(3, smoothNormals);
+		}
+		smoothMeshCache[sourceMesh] = cloned;
+		return cloned;
 	}
 
 	private void FindOutlineColor()
@@ -78,6 +165,10 @@ public class Item : MonoBehaviour
 
 	private void OnTriggerStay(Collider other)
 	{
+		if (other == null || InventoryUI.Instance == null)
+		{
+			return;
+		}
 		if (!pickedUp && readyToPickUp && !InventoryUI.Instance.pickupCooldown && other.gameObject.layer == LayerMask.NameToLayer("Player") && other.gameObject.CompareTag("Local") && (!item || InventoryUI.Instance.CanPickup(item)))
 		{
 			pickedUp = true;

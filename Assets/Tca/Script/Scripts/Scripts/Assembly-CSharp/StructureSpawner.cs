@@ -65,7 +65,22 @@ public class StructureSpawner : MonoBehaviour
 				shrines[i] = hitInfo.point;
 				num++;
 				GameObject gameObject = FindObjectToSpawn(structurePrefabs, totalWeight, randomGen);
+				if (gameObject == null)
+				{
+					continue;
+				}
 				GameObject gameObject2 = UnityEngine.Object.Instantiate(gameObject, hitInfo.point, gameObject.transform.rotation);
+				BuildDestruction[] destructions = gameObject2.GetComponentsInChildren<BuildDestruction>(true);
+				for (int d = 0; d < destructions.Length; d++)
+				{
+					destructions[d].directlyGrounded = true;
+					destructions[d].connectedToGround = true;
+				}
+				FallIfNotGrounded[] fallers = gameObject2.GetComponentsInChildren<FallIfNotGrounded>(true);
+				for (int f = 0; f < fallers.Length; f++)
+				{
+					UnityEngine.Object.Destroy(fallers[f]);
+				}
 				if (!dontAddToResourceManager)
 				{
 					gameObject2.GetComponentInChildren<SharedObject>().SetId(ResourceManager.Instance.GetNextId());

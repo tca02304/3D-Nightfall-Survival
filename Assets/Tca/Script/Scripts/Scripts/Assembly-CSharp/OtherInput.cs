@@ -57,6 +57,8 @@ public class OtherInput : MonoBehaviour
 	private void Awake()
 	{
 		Instance = this;
+		lockCamera = false;
+		paused = false;
 		chestsOpened = new Dictionary<int, bool>();
 	}
 

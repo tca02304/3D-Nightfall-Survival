@@ -20,20 +20,31 @@ public class HitBox : MonoBehaviour
 	{
 		alreadyHit.Clear();
 		alreadyHit = new List<Hitable>();
-		if (Hotbar.Instance.currentItem == null)
+		if (Hotbar.Instance == null || Hotbar.Instance.currentItem == null)
+		{
+			return;
+		}
+		if (playerCam == null && PlayerMovement.Instance != null)
+		{
+			playerCam = PlayerMovement.Instance.playerCam;
+		}
+		if (playerCam == null)
 		{
 			return;
 		}
 		InventoryItem currentItem = Hotbar.Instance.currentItem;
-		float maxDistance = 1.2f + currentItem.attackRange + PlayerStatus.Instance.currentChunkArmorMultiplier;
+		float chunkMult = PlayerStatus.Instance != null ? PlayerStatus.Instance.currentChunkArmorMultiplier : 1f;
+		float maxDistance = 1.2f + currentItem.attackRange + chunkMult;
 		RaycastHit[] array = Physics.SphereCastAll(playerCam.position + playerCam.forward * 0.1f, 3f, playerCam.forward, maxDistance, whatIsHittable);
 		Array.Sort(array, (RaycastHit x, RaycastHit y) => x.distance.CompareTo(y.distance));
 		if (array.Length < 1)
 		{
 			return;
 		}
-		bool falling = !PlayerMovement.Instance.grounded && PlayerMovement.Instance.GetVelocity().y < 0f;
-		PowerupCalculations.DamageResult damageMultiplier = PowerupCalculations.Instance.GetDamageMultiplier(falling);
+		bool falling = PlayerMovement.Instance != null && !PlayerMovement.Instance.grounded && PlayerMovement.Instance.GetVelocity().y < 0f;
+		PowerupCalculations.DamageResult damageMultiplier = PowerupCalculations.Instance != null
+			? PowerupCalculations.Instance.GetDamageMultiplier(falling)
+			: new PowerupCalculations.DamageResult(1f, crit: false, 0f, sniped: false, 0f, falling: false);
 		float damageMultiplier2 = damageMultiplier.damageMultiplier;
 		bool flag = damageMultiplier.crit;
 		float lifesteal = damageMultiplier.lifesteal;
@@ -59,7 +70,8 @@ public class HitBox : MonoBehaviour
 			RaycastHit raycastHit = array2[num4];
 			Collider collider = raycastHit.collider;
 			Hitable component = collider.transform.root.GetComponent<Hitable>();
-			if (component == null || (collider.gameObject.layer == LayerMask.NameToLayer("Player") && component.GetId() == LocalClient.instance.myId))
+			int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+			if (component == null || (collider.gameObject.layer == LayerMask.NameToLayer("Player") && component.GetId() == localId))
 			{
 				continue;
 			}

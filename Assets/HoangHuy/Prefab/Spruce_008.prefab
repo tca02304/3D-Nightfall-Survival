@@ -12,7 +12,8 @@ GameObject:
   - component: {fileID: 7994397767089954047}
   - component: {fileID: 3002044127926014105}
   - component: {fileID: 103015428002043544}
-  m_Layer: 0
+  - component: {fileID: 1148491029384756104}
+  m_Layer: 13
   m_Name: Spruce_008
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -111,3 +112,31 @@ CapsuleCollider:
   m_Height: 14.628065
   m_Direction: 1
   m_Center: {x: -0.030297851, y: 6.9581327, z: -0.014029312}
+--- !u!114 &1148491029384756104
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7459371780701216422}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cffce0cfbe9771709cdde3dd0cc6ce1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  entityName: Dark Oak
+  canHitMoreThanOnce: 0
+  dropTable: {fileID: 11400000, guid: 38957fb9e1b03e84e82922fe36df91db, type: 2}
+  hp: 80
+  maxHp: 80
+  destroyFx: {fileID: 1709254077376921, guid: cc15f8deb7a8f3f44a0f25c5aacf10b8, type: 3}
+  hitFx: {fileID: 1709254077376921, guid: 9286872e00234f244a873e6ccfe1f6e2, type: 3}
+  numberFx: {fileID: 1709254077376921, guid: e89970a2ea1f252499f94deabaf54a81, type: 3}
+  compatibleItem: 1
+  minTier: 0
+  dropItem: {fileID: 11400000, guid: 9bd09a641eabdbe4f86e6f465c5c5b15, type: 2}
+  dropExtra: []
+  dropChance: []
+  amount: 3
+  dontScale: 0
+  poolId: 0

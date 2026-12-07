@@ -47,10 +47,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   drawChunks: {fileID: 4001439077294170208}
   resourcePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: b1ced1c5b20f50a4e8d161c5eba102b6, type: 3}
+  - prefab: {fileID: 4362987890322373771, guid: 98b37cb32daea8945b9859f3534b91a7, type: 3}
     weight: 1
   mapGenerator: {fileID: 0}
-  spawnThreshold: 0.57
+  density: 1
+  minSpawnDistance: 10
+  spawnThreshold: 0.56
   noiseDistribution:
     serializedVersion: 2
     m_Curve:
@@ -99,17 +101,17 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  noiseData: {fileID: 11400000, guid: 5f45a75e82dd815429868ba3eec411cb, type: 2}
+  noiseData: {fileID: 11400000, guid: ddf22f8c9cc9c94448be79bc7f4fff16, type: 2}
   randomRotation: {x: 5, y: 360, z: 5}
   randomScale: {x: 0.8, y: 1.2}
   randPos: 12
   forceSeedOffset: -1
-  minSpawnHeight: 0.4
+  minSpawnHeight: 0.36
   maxSpawnHeight: 1
   width: 0
   height: 0
   useFalloffMap: 1
-  minSpawnAmount: 10
+  minSpawnAmount: 15
   type: 0
 --- !u!114 &4001439077294170208
 MonoBehaviour:
@@ -126,7 +128,7 @@ MonoBehaviour:
   resourceGen: {fileID: 7424945555394670251}
   nChunks: 256
   updateRate: 1
-  drawDistance: 600
+  drawDistance: 350
   minRenderDistance: 0
   drawnTrees: 0
   totalTrees: 0
@@ -280,14 +282,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 297f981f9e3930f567b7b7b3a287c2fd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  spawnZone: {fileID: 1709254077376921, guid: 66f2be0e360facd4db56ede7a0a19f91, type: 3}
-  nZones: 200
+  spawnZone: {fileID: 1709254077376921, guid: 1cdc8c5d19542df478cac7b3fe04c5ad, type: 3}
+  nZones: 260
   whatIsTerrain:
     serializedVersion: 2
-    m_Bits: 512
+    m_Bits: 8
   seedOffset: 5
   entities:
-  - {fileID: 11400000, guid: 2ff10a3b621d00b499681ce8b28da305, type: 2}
+  - {fileID: 11400000, guid: 176ff9f3530256d4b80c3f30f2e7f6e1, type: 2}
   weights:
   - 1
 --- !u!1 &438828441947445180
@@ -334,14 +336,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 297f981f9e3930f567b7b7b3a287c2fd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  spawnZone: {fileID: 1709254077376921, guid: cefa9be4387f10e41bf1860ae87ee922, type: 3}
-  nZones: 110
+  spawnZone: {fileID: 1709254077376921, guid: 1cdc8c5d19542df478cac7b3fe04c5ad, type: 3}
+  nZones: 200
   whatIsTerrain:
     serializedVersion: 2
-    m_Bits: 512
+    m_Bits: 8
   seedOffset: 4
   entities:
-  - {fileID: 11400000, guid: dbd86cb9b1c885f4d84ff9311548bdc4, type: 2}
+  - {fileID: 11400000, guid: 49d75cd1cc2367b489aa400a9b3ccefd, type: 2}
   weights:
   - 1
 --- !u!1 &599880413998696524
@@ -389,20 +391,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   structurePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: 9b745887140914f489df1a7cb11936c5, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: d7c1bf5d8a87dfd49a11faac54a8e0a8, type: 3}
     weight: 0.7
-  - prefab: {fileID: 1709254077376921, guid: f42bc7dac729e9c4aa12b7eaa05d737f, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: 530b75a6d8869994b961888c544ade3d, type: 3}
     weight: 0.3
-  - prefab: {fileID: 1709254077376921, guid: 1d98789adefdac24d8dda38d1609cd8d, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: 26c7067a6b9062145b3aa2955bd72748, type: 3}
     weight: 0.06
-  - prefab: {fileID: 1709254077376921, guid: 3f186ed02e18dde4e992a10a4256d22d, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: a9feec90e4429e04bb31091429139231, type: 3}
     weight: 0.06
-  - prefab: {fileID: 1709254077376921, guid: 0e38da823c02de84b98408705e348896, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: 4da23756489dbf045bcce41a9fa6fe15, type: 3}
     weight: 0.06
   nShrines: 112
   whatIsTerrain:
     serializedVersion: 2
-    m_Bits: 512
+    m_Bits: 8
   dontAddToResourceManager: 0
 --- !u!1 &1055146127867514286
 GameObject:
@@ -451,10 +453,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   drawChunks: {fileID: 311466305855435186}
   resourcePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: 53c9466d224e2d84787fb603bc5f8d02, type: 3}
+  - prefab: {fileID: 446713367483055081, guid: 00cde6baec34cd8499495ece095b16ab, type: 3}
     weight: 1
   mapGenerator: {fileID: 0}
-  spawnThreshold: 0.45
+  density: 1
+  minSpawnDistance: 10
+  spawnThreshold: 0.54
   noiseDistribution:
     serializedVersion: 2
     m_Curve:
@@ -503,17 +507,17 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  noiseData: {fileID: 11400000, guid: 5f45a75e82dd815429868ba3eec411cb, type: 2}
+  noiseData: {fileID: 11400000, guid: ddf22f8c9cc9c94448be79bc7f4fff16, type: 2}
   randomRotation: {x: 5, y: 360, z: 5}
   randomScale: {x: 1, y: 2}
   randPos: 12
   forceSeedOffset: -1
-  minSpawnHeight: 0.4
+  minSpawnHeight: 0.36
   maxSpawnHeight: 1
   width: 0
   height: 0
   useFalloffMap: 1
-  minSpawnAmount: 10
+  minSpawnAmount: 15
   type: 0
 --- !u!114 &311466305855435186
 MonoBehaviour:
@@ -530,7 +534,7 @@ MonoBehaviour:
   resourceGen: {fileID: 8490938894570581401}
   nChunks: 256
   updateRate: 1
-  drawDistance: 600
+  drawDistance: 350
   minRenderDistance: 0
   drawnTrees: 0
   totalTrees: 0
@@ -583,10 +587,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   drawChunks: {fileID: 8334625530446150613}
   resourcePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: 18e925b3c4288aa4a9d2289cb92b801f, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: 1a9bae7b8bcc00445982c9dc2ae1a5f8, type: 3}
     weight: 1
   mapGenerator: {fileID: 0}
-  spawnThreshold: 0.73
+  spawnThreshold: 0.53
   noiseDistribution:
     serializedVersion: 2
     m_Curve:
@@ -653,7 +657,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  noiseData: {fileID: 11400000, guid: 79784122963037346ae7e156c0a2f5aa, type: 2}
+  noiseData: {fileID: 11400000, guid: 402325d51035c1945a9f148032614a81, type: 2}
   randomRotation: {x: 360, y: 360, z: 360}
   randomScale: {x: 2.5, y: 4.5}
   randPos: 6
@@ -733,10 +737,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   drawChunks: {fileID: 2598874261313828229}
   resourcePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: 0101263168251634bbf1d34a9ab4700f, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: 1585a159c2f120a48bd6f475abd7eac8, type: 3}
     weight: 1
   mapGenerator: {fileID: 0}
-  spawnThreshold: 0.5
+  density: 1
+  minSpawnDistance: 10
+  spawnThreshold: 0.56
   noiseDistribution:
     serializedVersion: 2
     m_Curve:
@@ -785,17 +791,17 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  noiseData: {fileID: 11400000, guid: 5f45a75e82dd815429868ba3eec411cb, type: 2}
+  noiseData: {fileID: 11400000, guid: ddf22f8c9cc9c94448be79bc7f4fff16, type: 2}
   randomRotation: {x: 5, y: 360, z: 5}
   randomScale: {x: 1.2, y: 2.6}
   randPos: 12
   forceSeedOffset: -1
-  minSpawnHeight: 0.4
+  minSpawnHeight: 0.36
   maxSpawnHeight: 1
   width: 0
   height: 0
   useFalloffMap: 1
-  minSpawnAmount: 10
+  minSpawnAmount: 15
   type: 0
 --- !u!114 &2598874261313828229
 MonoBehaviour:
@@ -812,7 +818,7 @@ MonoBehaviour:
   resourceGen: {fileID: 2901486240494410669}
   nChunks: 256
   updateRate: 1
-  drawDistance: 600
+  drawDistance: 350
   minRenderDistance: 0
   drawnTrees: 0
   totalTrees: 0
@@ -871,7 +877,7 @@ MonoBehaviour:
   whatIsLand:
     serializedVersion: 2
     m_Bits: 512
-  boatPrefab: {fileID: 1709254077376921, guid: 0f7c622f899c8b34d92b667a64f9665c, type: 3}
+  boatPrefab: {fileID: 1709254077376921, guid: 7eeaff360ac8c244ab111583ed9a6ee5, type: 3}
   seed: 43
 --- !u!1 &2166320643184436930
 GameObject:
@@ -924,7 +930,7 @@ MonoBehaviour:
   minCaves: 1
   whatIsTerrain:
     serializedVersion: 2
-    m_Bits: 512
+    m_Bits: 8
   dontAddToResourceManager: 0
 --- !u!1 &2591059751845755743
 GameObject:
@@ -973,10 +979,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   drawChunks: {fileID: 4383589011358015417}
   resourcePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: f5c9c42fbab9b714688e5494c5c7ee61, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: 7a022fc7c58059c4085450c0f26f2030, type: 3}
     weight: 1
   mapGenerator: {fileID: 0}
-  spawnThreshold: 0.6
+  spawnThreshold: 0.50
   noiseDistribution:
     serializedVersion: 2
     m_Curve:
@@ -1025,7 +1031,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  noiseData: {fileID: 11400000, guid: 5f45a75e82dd815429868ba3eec411cb, type: 2}
+  noiseData: {fileID: 11400000, guid: ddf22f8c9cc9c94448be79bc7f4fff16, type: 2}
   randomRotation: {x: 80, y: 360, z: 80}
   randomScale: {x: 1, y: 2}
   randPos: 20
@@ -1103,22 +1109,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   structurePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: 154cd9f14fe5bff4b84a20a320ccf862, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: ce5a00c5bcb2b7a4e8c2033a44e7e9e1, type: 3}
     weight: 0.5
-  - prefab: {fileID: 1709254077376921, guid: f9bd9288b57c7de4ead24d515a35823a, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: 06fceeed0513add44ac190d793ced5c2, type: 3}
     weight: 0.25
-  - prefab: {fileID: 1709254077376921, guid: c026160beebd5b3459b3beedc204de05, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: 42108e5ccf95cd244a1173afe17a75bc, type: 3}
     weight: 0.15
-  - prefab: {fileID: 1709254077376921, guid: 9f1171332dccf03499433c5eb2aaf4b7, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: b3e04bc2d887af0478b18962c56ba372, type: 3}
     weight: 0.13
-  - prefab: {fileID: 1709254077376921, guid: 0e7cf802d7a58544fbe4ccf8e57c7042, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: b0be7aa9f8c53ff4e91b803088ea38fc, type: 3}
     weight: 0.08
-  - prefab: {fileID: 1709254077376921, guid: 1189c187134d17e48aa1e0d4b32f7dca, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: 00e400798bebeb749af67ea43514cac8, type: 3}
     weight: 0.04
   nShrines: 8
   whatIsTerrain:
     serializedVersion: 2
-    m_Bits: 512
+    m_Bits: 8
   dontAddToResourceManager: 0
 --- !u!1 &3972883553629476087
 GameObject:
@@ -1167,10 +1173,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   drawChunks: {fileID: 6797142925336393913}
   resourcePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: d7436fa71b6aec94fb79a40f2f97ef38, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: dcfaaa70293bce346a9ac31629ffb667, type: 3}
     weight: 1
   mapGenerator: {fileID: 0}
-  spawnThreshold: 0.76
+  spawnThreshold: 0.75
   noiseDistribution:
     serializedVersion: 2
     m_Curve:
@@ -1237,7 +1243,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  noiseData: {fileID: 11400000, guid: 79784122963037346ae7e156c0a2f5aa, type: 2}
+  noiseData: {fileID: 11400000, guid: 402325d51035c1945a9f148032614a81, type: 2}
   randomRotation: {x: 360, y: 360, z: 360}
   randomScale: {x: 3, y: 5}
   randPos: 6
@@ -1247,7 +1253,7 @@ MonoBehaviour:
   width: 0
   height: 0
   useFalloffMap: 1
-  minSpawnAmount: 10
+  minSpawnAmount: 12
   type: 0
 --- !u!114 &6797142925336393913
 MonoBehaviour:
@@ -1317,10 +1323,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   drawChunks: {fileID: 4922031468516230236}
   resourcePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: b48042f901c195748920aae5011065fd, type: 3}
+  - prefab: {fileID: 910292618762526032, guid: 779d7510b161e364393ef249911d640a, type: 3}
     weight: 1
   mapGenerator: {fileID: 0}
-  spawnThreshold: 0.51
+  spawnThreshold: 0.50
   noiseDistribution:
     serializedVersion: 2
     m_Curve:
@@ -1351,7 +1357,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  noiseData: {fileID: 11400000, guid: e4dbf458207ae6a48afec9e13820a3cb, type: 2}
+  noiseData: {fileID: 11400000, guid: fce0b8db926fb56438c2b5298336cf66, type: 2}
   randomRotation: {x: 360, y: 360, z: 360}
   randomScale: {x: 1.5, y: 2.5}
   randPos: 12
@@ -1429,12 +1435,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   structurePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: c10b514aabea69c4bbb1f7427084b359, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: 666f2fcdb7da16a45b5c69d6a13e6968, type: 3}
     weight: 1
   nShrines: 10
   whatIsTerrain:
     serializedVersion: 2
-    m_Bits: 512
+    m_Bits: 8
   dontAddToResourceManager: 0
 --- !u!1 &4442259927925243490
 GameObject:
@@ -1475,19 +1481,19 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4442259927925243490}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 032d2aeae45ea27e80508f3369b53c3a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   structurePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: 08d01d826bbc44146abe627f0c03ed23, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: 966cd779b82b1894b8af89faa0dbc69f, type: 3}
     weight: 1
   maxCaves: 5
   minCaves: 5
   whatIsTerrain:
     serializedVersion: 2
-    m_Bits: 512
+    m_Bits: 8
   dontAddToResourceManager: 0
 --- !u!1 &4723942271992989760
 GameObject:
@@ -1533,14 +1539,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b44281ce6c14d4858c99c73e503ca6a6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  spawnZone: {fileID: 1709254077376921, guid: ad08bf8e76d8c4f42aace36c12a7c6fd, type: 3}
+  spawnZone: {fileID: 1709254077376921, guid: 281f40ea2b8449e44bb3c4fdd63d958c, type: 3}
   nZones: 50
   whatIsTerrain:
     serializedVersion: 2
-    m_Bits: 512
+    m_Bits: 8
   seedOffset: 1
   entities:
-  - {fileID: 11400000, guid: 471d55a535e76744f8cf2b8d3f1f32da, type: 2}
+  - {fileID: 11400000, guid: 3a646570f11ad1947ba47384c79a9ab7, type: 2}
   weights:
   - 1
 --- !u!1 &5192081510768111794
@@ -1590,10 +1596,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   drawChunks: {fileID: 1387761001256930055}
   resourcePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: ff018489a00500146a90d7c8094bce38, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: f3318ff81dc12de43ac670b6337efdd4, type: 3}
     weight: 1
   mapGenerator: {fileID: 0}
-  spawnThreshold: 0.63
+  density: 1
+  minSpawnDistance: 10
+  spawnThreshold: 0.58
   noiseDistribution:
     serializedVersion: 2
     m_Curve:
@@ -1642,17 +1650,17 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  noiseData: {fileID: 11400000, guid: 5f45a75e82dd815429868ba3eec411cb, type: 2}
+  noiseData: {fileID: 11400000, guid: ddf22f8c9cc9c94448be79bc7f4fff16, type: 2}
   randomRotation: {x: 5, y: 360, z: 5}
   randomScale: {x: 1.2, y: 1.4}
   randPos: 12
   forceSeedOffset: -1
-  minSpawnHeight: 0.4
+  minSpawnHeight: 0.36
   maxSpawnHeight: 1
   width: 0
   height: 0
   useFalloffMap: 1
-  minSpawnAmount: 10
+  minSpawnAmount: 15
   type: 0
 --- !u!114 &1387761001256930055
 MonoBehaviour:
@@ -1669,7 +1677,7 @@ MonoBehaviour:
   resourceGen: {fileID: 6284346207744471200}
   nChunks: 256
   updateRate: 1
-  drawDistance: 600
+  drawDistance: 350
   minRenderDistance: 0
   drawnTrees: 0
   totalTrees: 0
@@ -1722,10 +1730,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   drawChunks: {fileID: 2205164968284836763}
   resourcePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: d1008c01fef3ff641be91298419cebfe, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: 9e32419c327931741a9abfed7edf4607, type: 3}
     weight: 1
   mapGenerator: {fileID: 0}
-  spawnThreshold: 0.45
+  density: 2
+  minSpawnDistance: 18
+  spawnThreshold: 0.58
   noiseDistribution:
     serializedVersion: 2
     m_Curve:
@@ -1756,7 +1766,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  noiseData: {fileID: 11400000, guid: e4dbf458207ae6a48afec9e13820a3cb, type: 2}
+  noiseData: {fileID: 11400000, guid: fce0b8db926fb56438c2b5298336cf66, type: 2}
   randomRotation: {x: 360, y: 360, z: 360}
   randomScale: {x: 2.5, y: 4.5}
   randPos: 12
@@ -1836,13 +1846,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   drawChunks: {fileID: 1009590196324102421}
   resourcePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: 5cc1f8c235f39c541b5f4672dccc650c, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: 563e3fe6f319f58459b82d2288329ff4, type: 3}
     weight: 0.65
-  - prefab: {fileID: 1709254077376921, guid: 0702b8c0a9b2a664b95c3f399a29a2f9, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: c762c4ef91b0fc0499980db0eb1db613, type: 3}
     weight: 0.2
-  - prefab: {fileID: 1709254077376921, guid: a153423c1c2c505439e2ae3d0db86b86, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: 499d3491238fbf349a0c908b95fc49d0, type: 3}
     weight: 0.1
-  - prefab: {fileID: 1709254077376921, guid: 0fde5d66a48247f4e9309c55290c556a, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: 7071a5672db581441a1e80e48cfea4f3, type: 3}
     weight: 0.07
   mapGenerator: {fileID: 0}
   spawnThreshold: 0.75
@@ -1876,7 +1886,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  noiseData: {fileID: 11400000, guid: bfe50d493c1109b4a977a867b952740a, type: 2}
+  noiseData: {fileID: 11400000, guid: 3617857167d58904c9e92f7f5dd38481, type: 2}
   randomRotation: {x: 10, y: 360, z: 10}
   randomScale: {x: 0.75, y: 0.75}
   randPos: 12
@@ -1956,10 +1966,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   drawChunks: {fileID: 212897024892779587}
   resourcePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: bd613e8029dc51741b547df74630d2d3, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: d2366e8a8da8fc04fa8fd379a180a624, type: 3}
     weight: 1
   mapGenerator: {fileID: 0}
-  spawnThreshold: 0.77
+  spawnThreshold: 0.78
   noiseDistribution:
     serializedVersion: 2
     m_Curve:
@@ -2026,7 +2036,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  noiseData: {fileID: 11400000, guid: 79784122963037346ae7e156c0a2f5aa, type: 2}
+  noiseData: {fileID: 11400000, guid: 402325d51035c1945a9f148032614a81, type: 2}
   randomRotation: {x: 360, y: 360, z: 360}
   randomScale: {x: 3, y: 5}
   randPos: 6
@@ -2036,7 +2046,7 @@ MonoBehaviour:
   width: 0
   height: 0
   useFalloffMap: 1
-  minSpawnAmount: 1
+  minSpawnAmount: 10
   type: 0
 --- !u!114 &212897024892779587
 MonoBehaviour:
@@ -2104,13 +2114,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   structurePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: cf58d332256f76f458a2e1be939461fc, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: 6ee6050698ef644488414a68b4755244, type: 3}
     weight: 1
   maxCaves: 3
   minCaves: 1
   whatIsTerrain:
     serializedVersion: 2
-    m_Bits: 512
+    m_Bits: 8
   dontAddToResourceManager: 1
 --- !u!1 &6512563913386534094
 GameObject:
@@ -2159,10 +2169,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   drawChunks: {fileID: 533564934160191964}
   resourcePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: caf54eee25b98674780db347df352364, type: 3}
+  - prefab: {fileID: 7659951549476513228, guid: c20cc9cf1897f8b4bb8e1a2f4bec751c, type: 3}
     weight: 1
   mapGenerator: {fileID: 0}
-  spawnThreshold: 0.63
+  density: 1
+  minSpawnDistance: 10
+  spawnThreshold: 0.58
   noiseDistribution:
     serializedVersion: 2
     m_Curve:
@@ -2211,17 +2223,17 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  noiseData: {fileID: 11400000, guid: 5f45a75e82dd815429868ba3eec411cb, type: 2}
+  noiseData: {fileID: 11400000, guid: ddf22f8c9cc9c94448be79bc7f4fff16, type: 2}
   randomRotation: {x: 5, y: 360, z: 5}
   randomScale: {x: 0.8, y: 1.2}
   randPos: 12
   forceSeedOffset: -1
-  minSpawnHeight: 0.4
+  minSpawnHeight: 0.36
   maxSpawnHeight: 1
   width: 0
   height: 0
   useFalloffMap: 1
-  minSpawnAmount: 10
+  minSpawnAmount: 15
   type: 0
 --- !u!114 &533564934160191964
 MonoBehaviour:
@@ -2238,7 +2250,7 @@ MonoBehaviour:
   resourceGen: {fileID: 1849742773936981103}
   nChunks: 256
   updateRate: 1
-  drawDistance: 600
+  drawDistance: 350
   minRenderDistance: 0
   drawnTrees: 0
   totalTrees: 0
@@ -2291,14 +2303,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   drawChunks: {fileID: 8281637830067326061}
   resourcePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: d4d31fc75d6c9304bbeac7d1770a25f9, type: 3}
-    weight: 0.7
-  - prefab: {fileID: 1709254077376921, guid: 21c3652bc9cfd4541a24998884504a01, type: 3}
-    weight: 0.15
-  - prefab: {fileID: 1709254077376921, guid: e7c55db4045ac29479c30259736f88f4, type: 3}
-    weight: 0.15
+  - prefab: {fileID: 1709254077376921, guid: a1b2c3d4e5f647899876543210fedc03, type: 3}
+    weight: 1
   mapGenerator: {fileID: 0}
-  spawnThreshold: 0.45
+  density: 2
+  minSpawnDistance: 15
+  spawnThreshold: 0.55
   noiseDistribution:
     serializedVersion: 2
     m_Curve:
@@ -2329,13 +2339,13 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  noiseData: {fileID: 11400000, guid: e4dbf458207ae6a48afec9e13820a3cb, type: 2}
+  noiseData: {fileID: 11400000, guid: fce0b8db926fb56438c2b5298336cf66, type: 2}
   randomRotation: {x: 360, y: 360, z: 360}
-  randomScale: {x: 0.75, y: 1.1}
+  randomScale: {x: 0.45, y: 0.8}
   randPos: 12
   forceSeedOffset: -1
-  minSpawnHeight: 0.32
-  maxSpawnHeight: 0.4
+  minSpawnHeight: 0.25
+  maxSpawnHeight: 0.85
   width: 0
   height: 0
   useFalloffMap: 1
@@ -2406,17 +2416,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 297f981f9e3930f567b7b7b3a287c2fd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  spawnZone: {fileID: 1709254077376921, guid: cefa9be4387f10e41bf1860ae87ee922, type: 3}
+  spawnZone: {fileID: 1709254077376921, guid: 1cdc8c5d19542df478cac7b3fe04c5ad, type: 3}
   nZones: 120
   whatIsTerrain:
     serializedVersion: 2
-    m_Bits: 512
+    m_Bits: 8
   seedOffset: 3
   entities:
-  - {fileID: 11400000, guid: 2ea515725bbc53e47ba3d8cf41bca2e3, type: 2}
-  - {fileID: 11400000, guid: 4d9088b6fcb948f4581a012c7369a9df, type: 2}
-  - {fileID: 11400000, guid: c5948bbe4e36bad49aa39bba4f6b0396, type: 2}
-  - {fileID: 11400000, guid: f354a9bf6d74be64f81ebbaee84e5ecf, type: 2}
+  - {fileID: 11400000, guid: bd885c9df9ea8894dbc6eb3040990546, type: 2}
+  - {fileID: 11400000, guid: 1599679bca523ec438cbcdbe1cf6104f, type: 2}
+  - {fileID: 11400000, guid: 12cb88c44a2629c428371323e7f9501f, type: 2}
+  - {fileID: 11400000, guid: 6d50bea349f232244bec33614a21a844, type: 2}
   weights:
   - 0.3
   - 0.3
@@ -2466,17 +2476,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b44281ce6c14d4858c99c73e503ca6a6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  spawnZone: {fileID: 1709254077376921, guid: 6ac919d955a0a3340ac4339920d184fd, type: 3}
+  spawnZone: {fileID: 1709254077376921, guid: 84bbab86de41de941ab72cc869f547f0, type: 3}
   nZones: 12
   whatIsTerrain:
     serializedVersion: 2
-    m_Bits: 512
+    m_Bits: 8
   seedOffset: 1
   entities:
-  - {fileID: 11400000, guid: d3b2d490b3d6bad4ab658f75aedb1dc7, type: 2}
-  - {fileID: 11400000, guid: 479893637dbb6834683dbcec1a61eeb5, type: 2}
-  - {fileID: 11400000, guid: fa45e747fc9362b44ab52f009e45ac0e, type: 2}
-  - {fileID: 11400000, guid: 30e6906089d67fb4884efc2da25e98e7, type: 2}
+  - {fileID: 11400000, guid: dbdeee65bd1141a41ae1477f8a50cd6a, type: 2}
+  - {fileID: 11400000, guid: 4f303ac127ad8fd41bab92d0323e459f, type: 2}
+  - {fileID: 11400000, guid: 46c6884c1e402db4abe0ff0ddbc95b88, type: 2}
+  - {fileID: 11400000, guid: 9f67929af906f944e99937126f0106e8, type: 2}
   weights:
   - 0.33
   - 0.33
@@ -2530,16 +2540,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   drawChunks: {fileID: 1485791267865828339}
   resourcePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: dc5eef554a2013245b4f8f7962593834, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: a21fec39af1543b48892beff1dad7a08, type: 3}
     weight: 0.3
-  - prefab: {fileID: 1709254077376921, guid: 625f997cda26fbb41b3e92d02f338d9a, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: b8a6dfc95db997f4b9e8a9933504a82f, type: 3}
     weight: 0.3
-  - prefab: {fileID: 1709254077376921, guid: daf5c8f7ad8790a40b81fe2f79191a99, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: 2da23dae281c5ea48ad32c2c788aee48, type: 3}
     weight: 0.3
-  - prefab: {fileID: 1709254077376921, guid: d17963c8fec11254f91c41c27eaf5429, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: b4764bd6036337945993aa0bdb2c7964, type: 3}
     weight: 0.1
   mapGenerator: {fileID: 0}
-  spawnThreshold: 0.72
+  spawnThreshold: 0.56
   noiseDistribution:
     serializedVersion: 2
     m_Curve:
@@ -2570,7 +2580,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  noiseData: {fileID: 11400000, guid: 9774bb89f1a58a747a6fb95a4b71be31, type: 2}
+  noiseData: {fileID: 11400000, guid: ddf22f8c9cc9c94448be79bc7f4fff16, type: 2}
   randomRotation: {x: 10, y: 360, z: 10}
   randomScale: {x: 0.9, y: 1.1}
   randPos: 12
@@ -2650,10 +2660,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   drawChunks: {fileID: 6632450260328171793}
   resourcePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: 28ec5e05ea9b5ac4a87dfa40d97c0609, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: dcf5470b157db2f4a82d3d6cfa6d0596, type: 3}
     weight: 1
   mapGenerator: {fileID: 0}
-  spawnThreshold: 0.75
+  spawnThreshold: 0.72
   noiseDistribution:
     serializedVersion: 2
     m_Curve:
@@ -2720,7 +2730,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  noiseData: {fileID: 11400000, guid: 79784122963037346ae7e156c0a2f5aa, type: 2}
+  noiseData: {fileID: 11400000, guid: 402325d51035c1945a9f148032614a81, type: 2}
   randomRotation: {x: 360, y: 360, z: 360}
   randomScale: {x: 3, y: 5}
   randPos: 6
@@ -2730,7 +2740,7 @@ MonoBehaviour:
   width: 0
   height: 0
   useFalloffMap: 1
-  minSpawnAmount: 10
+  minSpawnAmount: 15
   type: 0
 --- !u!114 &6632450260328171793
 MonoBehaviour:
@@ -2800,10 +2810,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   drawChunks: {fileID: 6118990540141429786}
   resourcePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: 0d5a17c535bf0694fa04730626ee0cb9, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: c5cf6e36fd6a83845b146085607e7989, type: 3}
     weight: 1
   mapGenerator: {fileID: 0}
-  spawnThreshold: 0.74
+  spawnThreshold: 0.60
   noiseDistribution:
     serializedVersion: 2
     m_Curve:
@@ -2870,7 +2880,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  noiseData: {fileID: 11400000, guid: 79784122963037346ae7e156c0a2f5aa, type: 2}
+  noiseData: {fileID: 11400000, guid: 402325d51035c1945a9f148032614a81, type: 2}
   randomRotation: {x: 360, y: 360, z: 360}
   randomScale: {x: 1.5, y: 2}
   randPos: 6
@@ -2948,12 +2958,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   structurePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: be7d96a1d258bb0438c8797e0fb24e33, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: a1b2c3d4e5f647899876543210fedc07, type: 3}
     weight: 1
-  maxCaves: 3
+  maxCaves: 1
   minCaves: 1
   whatIsTerrain:
     serializedVersion: 2
-    m_Bits: 512
+    m_Bits: 8
   dontAddToResourceManager: 1
   houses: {fileID: 8516713889756605474}

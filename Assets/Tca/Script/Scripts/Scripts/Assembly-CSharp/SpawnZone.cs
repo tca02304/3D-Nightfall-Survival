@@ -97,12 +97,19 @@ public abstract class SpawnZone : MonoBehaviour, SharedObject
 
 	public Vector3 FindRandomPos()
 	{
-		Vector2 insideUnitCircle = Random.insideUnitCircle;
-		Vector3 origin = base.transform.position + new Vector3(insideUnitCircle.x, 0f, insideUnitCircle.y) * roamDistance;
-		origin.y = 200f;
-		if (Physics.Raycast(origin, Vector3.down, out var hitInfo, 500f, whatIsGround))
+		for (int attempt = 0; attempt < 10; attempt++)
 		{
-			return hitInfo.point;
+			Vector2 insideUnitCircle = Random.insideUnitCircle;
+			Vector3 origin = base.transform.position + new Vector3(insideUnitCircle.x, 0f, insideUnitCircle.y) * roamDistance;
+			origin.y = 200f;
+			if (Physics.Raycast(origin, Vector3.down, out var hitInfo, 500f, whatIsGround))
+			{
+				if (hitInfo.collider.GetComponentInParent<Cave>() != null)
+				{
+					continue;
+				}
+				return hitInfo.point;
+			}
 		}
 		return Vector3.zero;
 	}

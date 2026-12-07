@@ -25,8 +25,21 @@ public class RandomSfx : MonoBehaviour
 
 	public void Randomize(float delay)
 	{
-		s.clip = sounds[Random.Range(0, sounds.Length)];
-		s.pitch = Random.Range(minPitch, maxPitch);
+		if (s == null)
+		{
+			s = GetComponent<AudioSource>();
+		}
+		if (s == null || sounds == null || sounds.Length == 0)
+		{
+			return;
+		}
+		AudioClip clip = sounds[Random.Range(0, sounds.Length)];
+		if (clip == null)
+		{
+			return;
+		}
+		s.clip = clip;
+		s.pitch = Random.Range(Mathf.Min(minPitch, maxPitch), Mathf.Max(minPitch, maxPitch));
 		s.PlayDelayed(delay);
 	}
 }

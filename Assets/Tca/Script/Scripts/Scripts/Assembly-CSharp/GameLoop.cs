@@ -264,12 +264,23 @@ public class GameLoop : MonoBehaviour
 			return Vector3.zero;
 		}
 		zero = GameManager.players[selectedPlayerId].transform.position;
-		Vector2 vector = UnityEngine.Random.insideUnitCircle * 60f;
-		Vector3 vector2 = new Vector3(vector.x, 0f, vector.y);
-		MonoBehaviour.print("offset: " + vector2);
-		if (Physics.Raycast(zero + Vector3.up * 20f + vector2, Vector3.down, out var hitInfo, 5000f, whatIsSpawnable))
+		float waterY = (World.Instance != null && World.Instance.water != null) ? World.Instance.water.position.y : 6.1f;
+		for (int attempt = 0; attempt < 12; attempt++)
 		{
-			return hitInfo.point;
+			Vector2 vector = UnityEngine.Random.insideUnitCircle * 60f;
+			Vector3 vector2 = new Vector3(vector.x, 0f, vector.y);
+			if (Physics.Raycast(zero + Vector3.up * 20f + vector2, Vector3.down, out var hitInfo, 5000f, whatIsSpawnable))
+			{
+				if (hitInfo.collider.GetComponentInParent<Cave>() != null)
+				{
+					continue;
+				}
+				if (hitInfo.point.y <= waterY + 0.3f)
+				{
+					continue;
+				}
+				return hitInfo.point;
+			}
 		}
 		Debug.LogError("Failed to spawn");
 		return Vector3.zero;

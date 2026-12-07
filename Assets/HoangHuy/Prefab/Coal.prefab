@@ -9,7 +9,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3941760115576015226}
-  m_Layer: 0
+  - component: {fileID: 1148491029384756202}
+  m_Layer: 13
   m_Name: DropSpawnPoint
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -267,7 +268,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1387953918195106466
 RectTransform:
   m_ObjectHideFlags: 0
@@ -552,3 +553,31 @@ RectTransform:
   m_AnchoredPosition: {x: -0.11999977, y: 0}
   m_SizeDelta: {x: -20, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1148491029384756202
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910292618762526032}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed36de6ef8b3da8199078549e433e4e7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  entityName: Coal
+  canHitMoreThanOnce: 0
+  dropTable: {fileID: 11400000, guid: 38957fb9e1b03e84e82922fe36df91db, type: 2}
+  hp: 100
+  maxHp: 100
+  destroyFx: {fileID: 1709254077376921, guid: 4444c1d9c7083214787f83640f4f01ee, type: 3}
+  hitFx: {fileID: 1709254077376921, guid: c48b2c41bd7057a47ae6a58a2de373cf, type: 3}
+  numberFx: {fileID: 1709254077376921, guid: e89970a2ea1f252499f94deabaf54a81, type: 3}
+  compatibleItem: 2
+  minTier: 0
+  dropItem: {fileID: 11400000, guid: dd743f629a11c734e8be004eb6df954b, type: 2}
+  dropExtra: []
+  dropChance: []
+  amount: 4
+  dontScale: 0
+  poolId: 0

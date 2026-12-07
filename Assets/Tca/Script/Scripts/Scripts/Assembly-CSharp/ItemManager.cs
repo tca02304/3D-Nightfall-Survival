@@ -59,6 +59,11 @@ public class ItemManager : MonoBehaviour
 
 	private void InitAllDropTables()
 	{
+		allDropTables = new Dictionary<int, LootDrop>();
+		if (allScriptableDropTables == null)
+		{
+			return;
+		}
 		for (int i = 0; i < allScriptableDropTables.Length; i++)
 		{
 			allScriptableDropTables[i].id = i;
@@ -112,13 +117,25 @@ public class ItemManager : MonoBehaviour
 		component.item = inventoryItem;
 		component.UpdateMesh();
 		gameObject.AddComponent<BoxCollider>();
-		Vector3 position = GameManager.players[fromClient].transform.position;
-		Transform child = GameManager.players[fromClient].transform;
-		if (fromClient == LocalClient.instance.myId)
+		Vector3 position = Vector3.zero;
+		Transform child = null;
+		if (GameManager.players != null && GameManager.players.ContainsKey(fromClient) && GameManager.players[fromClient] != null)
 		{
-			child = child.transform.GetChild(0);
+			position = GameManager.players[fromClient].transform.position;
+			child = GameManager.players[fromClient].transform;
+			int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+			if (fromClient == localId && child.childCount > 0)
+			{
+				child = child.GetChild(0);
+			}
 		}
-		Vector3 normalized = (child.forward + Vector3.up * 0.35f).normalized;
+		else if (PlayerMovement.Instance != null)
+		{
+			position = PlayerMovement.Instance.transform.position;
+			child = PlayerMovement.Instance.playerCam != null ? PlayerMovement.Instance.playerCam : PlayerMovement.Instance.transform;
+		}
+		Vector3 forward = child != null ? child.forward : Vector3.forward;
+		Vector3 normalized = (forward + Vector3.up * 0.35f).normalized;
 		gameObject.transform.position = position;
 		gameObject.GetComponent<Rigidbody>().AddForce(normalized * InventoryUI.throwForce);
 		if (attatchDebug)
@@ -133,6 +150,11 @@ public class ItemManager : MonoBehaviour
 
 	public void DropItemAtPosition(int itemId, int amount, Vector3 pos, int objectID)
 	{
+		if (allItems == null || !allItems.ContainsKey(itemId) || allItems[itemId] == null)
+		{
+			Debug.LogWarning($"[ItemManager] Missing itemId {itemId} in allItems, cannot drop.");
+			return;
+		}
 		GameObject gameObject = Object.Instantiate(dropItem);
 		InventoryItem inventoryItem = ScriptableObject.CreateInstance<InventoryItem>();
 		inventoryItem.Copy(allItems[itemId], amount);

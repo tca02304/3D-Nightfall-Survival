@@ -67,6 +67,10 @@ public class BillySpawner : MonoBehaviour
 				shrines[num] = hitInfo.point;
 				num++;
 				GameObject gameObject = FindObjectToSpawn(structurePrefabs, totalWeight);
+				if (gameObject == null)
+				{
+					continue;
+				}
 				GameObject gameObject2 = UnityEngine.Object.Instantiate(gameObject, hitInfo.point, gameObject.transform.rotation);
 				if (!dontAddToResourceManager)
 				{

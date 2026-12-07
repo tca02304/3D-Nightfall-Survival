@@ -6,44 +6,86 @@ public class LootExtra : MonoBehaviour
 {
 	public static void CheckDrop(int fromClient, HitableResource hitable)
 	{
-		if (hitable.dropTable == null)
+		if (hitable.dropTable == null || ItemManager.Instance == null)
 		{
 			return;
 		}
-		Vector3 pos = hitable.transform.position;
+		Vector3 pos = hitable.transform.position + Vector3.up * 1f;
 		Collider componentInChildren = hitable.GetComponentInChildren<Collider>();
 		if ((bool)componentInChildren)
 		{
 			pos = componentInChildren.bounds.center;
+			pos.y = Mathf.Min(pos.y, hitable.transform.position.y + 1.5f);
 		}
 		LootDrop dropTable = hitable.dropTable;
 		List<InventoryItem> list = dropTable.GetLoot();
-		float num = PowerupInventory.Instance.GetLootMultiplier(Server.clients[fromClient].player.powerups);
+		int[] playerPowerups = (Server.clients != null && Server.clients.ContainsKey(fromClient) && Server.clients[fromClient].player != null)
+			? Server.clients[fromClient].player.powerups
+			: null;
+		float num = PowerupInventory.Instance != null ? PowerupInventory.Instance.GetLootMultiplier(playerPowerups) : 1f;
 		if (dropTable.dropOne)
 		{
 			list = new List<InventoryItem>();
-			InventoryItem inventoryItem = UnityEngine.Object.Instantiate(hitable.dropItem);
-			inventoryItem.amount = 1;
-			num = 1f;
-			list.Add(inventoryItem);
+			if (hitable.dropItem != null)
+			{
+				InventoryItem inventoryItem = UnityEngine.Object.Instantiate(hitable.dropItem);
+				inventoryItem.amount = hitable.amount > 0 ? hitable.amount : 1;
+				num = 1f;
+				list.Add(inventoryItem);
+			}
 		}
 		foreach (InventoryItem item in list)
 		{
+			if (item == null) continue;
 			int nextId = ItemManager.Instance.GetNextId();
-			int id = item.id;
+			int id = ResolveItemId(item);
 			item.amount = (int)((float)item.amount * num);
 			if (item.amount > item.max)
 			{
 				item.amount = item.max;
 			}
-			pos += Vector3.up * (item.mesh.bounds.extents.y * 2f);
+			float extY = item.mesh != null ? item.mesh.bounds.extents.y * 2f : 0.5f;
+			pos += Vector3.up * extY;
 			ItemManager.Instance.DropItemAtPosition(id, item.amount, pos, nextId);
 			ServerSend.DropItemAtPosition(id, item.amount, nextId, pos);
 		}
 	}
 
+	private static int ResolveItemId(InventoryItem item)
+	{
+		if (ItemManager.Instance == null || ItemManager.Instance.allItems == null)
+		{
+			return item.id;
+		}
+		var allItems = ItemManager.Instance.allItems;
+		string itemName = item.name.Replace("(Clone)", "").Trim();
+		if (allItems.ContainsKey(item.id) && allItems[item.id] != null && allItems[item.id].name == itemName)
+		{
+			return item.id;
+		}
+		foreach (var kvp in allItems)
+		{
+			if (kvp.Value != null && kvp.Value.name == itemName)
+			{
+				return kvp.Key;
+			}
+		}
+		int newId = allItems.Count;
+		while (allItems.ContainsKey(newId))
+		{
+			newId++;
+		}
+		item.id = newId;
+		allItems.Add(newId, item);
+		return newId;
+	}
+
 	public static void DropMobLoot(Transform dropTransform, LootDrop lootTable, int fromClient, float buffMultiplier)
 	{
+		if (lootTable == null || dropTransform == null)
+		{
+			return;
+		}
 		Vector3 pos = dropTransform.position;
 		Collider component = dropTransform.GetComponent<Collider>();
 		if ((bool)component)
@@ -51,13 +93,14 @@ public class LootExtra : MonoBehaviour
 			pos = component.bounds.center;
 		}
 		List<InventoryItem> loot = lootTable.GetLoot();
-		float lootMultiplier = PowerupInventory.Instance.GetLootMultiplier(Server.clients[fromClient].player.powerups);
+		Player serverPlayer = (Server.clients != null && Server.clients.ContainsKey(fromClient)) ? Server.clients[fromClient].player : null;
+		float lootMultiplier = PowerupInventory.Instance != null ? PowerupInventory.Instance.GetLootMultiplier(serverPlayer != null ? serverPlayer.powerups : null) : 1f;
 		lootMultiplier *= buffMultiplier;
 		foreach (InventoryItem item in loot)
 		{
 			if (item.rarity == InventoryItem.ItemRarity.Rare)
 			{
-				string username = Server.clients[fromClient].player.username;
+				string username = serverPlayer != null ? serverPlayer.username : "Player";
 				ServerSend.SendChatMessage(-1, "", "<color=orange>" + username + " received rare drop: <color=red>" + item.name);
 			}
 			int nextId = ItemManager.Instance.GetNextId();
@@ -67,12 +110,13 @@ public class LootExtra : MonoBehaviour
 			{
 				item.amount = item.max;
 			}
-			pos += Vector3.up * (item.mesh.bounds.extents.y * 2f);
+			float extY = item.mesh != null ? item.mesh.bounds.extents.y * 2f : 0.5f;
+			pos += Vector3.up * extY;
 			ItemManager.Instance.DropItemAtPosition(id, item.amount, pos, nextId);
 			ServerSend.DropItemAtPosition(id, item.amount, nextId, pos);
-			if (item.name == "Coin")
+			if (item.name == "Coin" && serverPlayer != null && serverPlayer.stats != null && serverPlayer.stats.ContainsKey("Gold collected"))
 			{
-				Server.clients[fromClient].player.stats["Gold collected"] += item.amount;
+				serverPlayer.stats["Gold collected"] += item.amount;
 			}
 		}
 	}

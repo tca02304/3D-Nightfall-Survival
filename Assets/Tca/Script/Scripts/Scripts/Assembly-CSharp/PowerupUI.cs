@@ -37,6 +37,7 @@ public class PowerupUI : MonoBehaviour
 			gameObject.transform.GetChild(0).GetComponent<TextMeshProUGUI>().text = string.Concat(1);
 			gameObject.GetComponent<PowerupInfo>().powerup = powerup;
 			powerups.Add(powerupId, gameObject);
+			LayoutRebuilder.ForceRebuildLayoutImmediate(GetComponent<RectTransform>());
 		}
 	}
 }

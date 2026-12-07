@@ -72,10 +72,7 @@ public class LobbyVisuals : MonoBehaviour
             LobbySettings.Instance.startButton.SetActive(value: true);
         }
 
-        string localName = (SteamManager.Instance != null && !string.IsNullOrEmpty(SteamManager.Instance.PlayerName))
-            ? SteamManager.Instance.PlayerName
-            : "Player";
-        SpawnLobbyPlayer(0, localName);
+        SpawnLobbyPlayer(0, "Player");
 
         if (menuUi != null)
         {

@@ -64,13 +64,16 @@ public class GenerateCamp : MonoBehaviour
 		GenerateStructures(rand);
 	}
 
+	private readonly List<Vector3> spawnedPositions = new List<Vector3>();
+
 	private void GenerateStructures(ConsistentRandom rand)
 	{
+		spawnedPositions.Clear();
 		int num = 1;
 		int num2 = rand.Next(2, 4);
-		int amount = rand.Next(2, 3);
+		int amount = rand.Next(4, 7);
 		int num3 = rand.Next(2, 4);
-		int num4 = rand.Next(2, 7);
+		int num4 = rand.Next(1, 3);
 		int num5 = rand.Next(2, 8);
 		int num6 = rand.Next(2, 5);
 		int num7 = rand.Next(2, 5);
@@ -106,15 +109,22 @@ public class GenerateCamp : MonoBehaviour
 			RaycastHit raycastHit = FindPos(rand);
 			if (!(raycastHit.collider == null))
 			{
-				GameObject gameObject = Object.Instantiate(obj, raycastHit.point, Quaternion.LookRotation(raycastHit.normal));
-				gameObject.transform.Rotate(gameObject.transform.right, 90f, Space.World);
-				Hitable component = gameObject.GetComponent<Hitable>();
+				float yaw = (float)rand.NextDouble() * 360f;
+				Quaternion rot = Quaternion.Euler(0f, yaw, 0f) * obj.transform.rotation;
+				GameObject gameObject = Object.Instantiate(obj, raycastHit.point, rot);
+				Hitable component = gameObject.GetComponentInChildren<Hitable>();
 				if ((bool)component)
 				{
 					int nextId = ResourceManager.Instance.GetNextId();
 					component.SetId(nextId);
 					ResourceManager.Instance.AddObject(nextId, gameObject);
 				}
+				SpawnChestsInLocations chestSpawner = gameObject.GetComponentInChildren<SpawnChestsInLocations>();
+				if ((bool)chestSpawner)
+				{
+					chestSpawner.SetChests(rand);
+				}
+				spawnedPositions.Add(raycastHit.point);
 				list.Add(gameObject);
 			}
 		}
@@ -128,13 +138,33 @@ public class GenerateCamp : MonoBehaviour
 		for (int i = 0; i < amount; i++)
 		{
 			GameObject original = houses.FindObjectToSpawn(houses.structurePrefabs, houses.totalWeight, rand);
-			RaycastHit raycastHit = FindPos(rand);
+			RaycastHit raycastHit = FindPos(rand, 18f);
 			if (!(raycastHit.collider == null))
 			{
-				GameObject gameObject = Object.Instantiate(original, raycastHit.point, Quaternion.LookRotation(raycastHit.normal));
-				int nextId = ResourceManager.Instance.GetNextId();
-				gameObject.GetComponent<Hitable>().SetId(nextId);
-				ResourceManager.Instance.AddObject(nextId, gameObject);
+				Vector3 dirToCenter = base.transform.position - raycastHit.point;
+				dirToCenter.y = 0f;
+				float yaw = dirToCenter.sqrMagnitude > 0.01f ? Mathf.Atan2(dirToCenter.x, dirToCenter.z) * Mathf.Rad2Deg : (float)rand.NextDouble() * 360f;
+				Quaternion rot = Quaternion.Euler(0f, yaw, 0f) * original.transform.rotation;
+				GameObject gameObject = Object.Instantiate(original, raycastHit.point, rot);
+				BuildDestruction[] destructions = gameObject.GetComponentsInChildren<BuildDestruction>(true);
+				for (int d = 0; d < destructions.Length; d++)
+				{
+					destructions[d].directlyGrounded = true;
+					destructions[d].connectedToGround = true;
+				}
+				FallIfNotGrounded[] fallers = gameObject.GetComponentsInChildren<FallIfNotGrounded>(true);
+				for (int f = 0; f < fallers.Length; f++)
+				{
+					Object.Destroy(fallers[f]);
+				}
+				spawnedPositions.Add(raycastHit.point);
+				Hitable rootHitable = gameObject.GetComponentInChildren<Hitable>();
+				if ((bool)rootHitable)
+				{
+					int nextId = ResourceManager.Instance.GetNextId();
+					rootHitable.SetId(nextId);
+					ResourceManager.Instance.AddObject(nextId, gameObject);
+				}
 				SpawnChestsInLocations componentInChildren = gameObject.GetComponentInChildren<SpawnChestsInLocations>();
 				if ((bool)componentInChildren)
 				{
@@ -145,36 +175,47 @@ public class GenerateCamp : MonoBehaviour
 				{
 					componentInChildren2.SetChests(rand);
 				}
-				Hitable component = gameObject.GetComponent<Hitable>();
-				if ((bool)component)
-				{
-					int nextId2 = ResourceManager.Instance.GetNextId();
-					component.SetId(nextId2);
-					ResourceManager.Instance.AddObject(nextId2, gameObject);
-				}
 				list.Add(gameObject);
 			}
 		}
 		return list;
 	}
 
-	private RaycastHit FindPos(ConsistentRandom rand)
+	private RaycastHit FindPos(ConsistentRandom rand, float minSpacing = 8f)
 	{
-		RaycastHit hitInfo = default;
-		Vector3 vector = base.transform.position + Vector3.up * 200f;
-		Vector3 vector2 = RandomSpherePos(rand) * campRadius;
-		if (Physics.SphereCast(vector + vector2, 1f, Vector3.down, out hitInfo, 400f, whatIsGround))
+		for (int attempt = 0; attempt < 25; attempt++)
 		{
-			if (hitInfo.collider.CompareTag("Camp"))
+			Vector3 vector = base.transform.position + Vector3.up * 200f;
+			Vector3 vector2 = RandomSpherePos(rand) * campRadius;
+			vector2.y = 0f;
+			if (Physics.SphereCast(vector + vector2, 1f, Vector3.down, out RaycastHit hitInfo, 400f, whatIsGround))
 			{
-				hitInfo = default;
-			}
-			if (WorldUtility.WorldHeightToBiome(hitInfo.point.y) == TextureData.TerrainType.Water)
-			{
-				hitInfo = default;
+				if (hitInfo.collider.CompareTag("Camp") || hitInfo.collider.GetComponentInParent<Cave>() != null)
+				{
+					continue;
+				}
+				if (WorldUtility.WorldHeightToBiome(hitInfo.point.y) == TextureData.TerrainType.Water || Mathf.Abs(Vector3.Angle(Vector3.up, hitInfo.normal)) > 20f)
+				{
+					continue;
+				}
+				bool tooClose = false;
+				for (int j = 0; j < spawnedPositions.Count; j++)
+				{
+					Vector3 diff = spawnedPositions[j] - hitInfo.point;
+					diff.y = 0f;
+					if (diff.sqrMagnitude < minSpacing * minSpacing)
+					{
+						tooClose = true;
+						break;
+					}
+				}
+				if (!tooClose)
+				{
+					return hitInfo;
+				}
 			}
 		}
-		return hitInfo;
+		return default;
 	}
 
 	private Vector3 RandomSpherePos(ConsistentRandom rand)

@@ -5,6 +5,7 @@ public class ServerSend
 {
     private static void SendTCPData(int toClient, Packet packet)
     {
+        if (Server.clients == null) return;
         Packet packet2 = new Packet();
         packet2.SetBytes(packet.CloneBytes());
         packet2.WriteLength();
@@ -16,6 +17,7 @@ public class ServerSend
 
     private static void SendUDPData(int toClient, Packet packet)
     {
+        if (Server.clients == null) return;
         Packet packet2 = new Packet();
         packet2.SetBytes(packet.CloneBytes());
         packet2.WriteLength();
@@ -27,6 +29,7 @@ public class ServerSend
 
     private static void SendTCPDataToAll(Packet packet)
     {
+        if (Server.clients == null) return;
         packet.WriteLength();
         for (int i = 1; i < Server.MaxPlayers; i++)
         {
@@ -39,6 +42,7 @@ public class ServerSend
 
     private static void SendTCPDataToAll(int exceptClient, Packet packet)
     {
+        if (Server.clients == null) return;
         packet.WriteLength();
         for (int i = 1; i < Server.MaxPlayers; i++)
         {
@@ -51,6 +55,7 @@ public class ServerSend
 
     private static void SendTCPDataToAll(int[] exceptClients, Packet packet)
     {
+        if (Server.clients == null) return;
         packet.WriteLength();
         for (int i = 1; i < Server.MaxPlayers; i++)
         {
@@ -72,6 +77,7 @@ public class ServerSend
 
     private static void SendUDPDataToAll(Packet packet)
     {
+        if (Server.clients == null) return;
         packet.WriteLength();
         for (int i = 1; i < Server.MaxPlayers; i++)
         {
@@ -84,6 +90,7 @@ public class ServerSend
 
     private static void SendUDPDataToAll(int exceptClient, Packet packet)
     {
+        if (Server.clients == null) return;
         packet.WriteLength();
         for (int i = 1; i < Server.MaxPlayers; i++)
         {

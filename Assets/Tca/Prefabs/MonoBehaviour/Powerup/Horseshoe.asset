@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84a40c16d87320398dae09bd1609ae6a, type: 3}
+  m_Name: Horseshoe
+  m_EditorClassIdentifier: 
+  name: Horseshoe
+  description: Increased chance to hit a critical strike
+  id: 11
+  tier: 1
+  mesh: {fileID: 4300000, guid: 5f72dfc3e09ddec4d92f92379c3d759a, type: 2}
+  material: {fileID: 2100000, guid: bbda3b238fe32d04592334757c2c6217, type: 2}
+  sprite: {fileID: 21300000, guid: a6cf0b7d67539454a9d30f47b810838e, type: 3}
