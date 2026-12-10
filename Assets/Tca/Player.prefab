@@ -491,6 +491,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemIcon: {fileID: 2433688015385611117}
   amountText: {fileID: 6021714884232731697}
+  durabilityHighColor: {r: 0.24, g: 0.88, b: 0.34, a: 1}
+  durabilityMidColor: {r: 0.96, g: 0.78, b: 0.2, a: 1}
+  durabilityLowColor: {r: 0.94, g: 0.24, b: 0.2, a: 1}
+  durabilityBgColor: {r: 0.06, g: 0.07, b: 0.09, a: 0.9}
+  durabilityBarHeight: 6
 --- !u!225 &6422375964872642691
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -1256,6 +1261,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemIcon: {fileID: 1399235416987516024}
   amountText: {fileID: 3069095019489523048}
+  durabilityHighColor: {r: 0.24, g: 0.88, b: 0.34, a: 1}
+  durabilityMidColor: {r: 0.96, g: 0.78, b: 0.2, a: 1}
+  durabilityLowColor: {r: 0.94, g: 0.24, b: 0.2, a: 1}
+  durabilityBgColor: {r: 0.06, g: 0.07, b: 0.09, a: 0.9}
+  durabilityBarHeight: 6
 --- !u!225 &2916022216565260235
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -1592,6 +1602,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemIcon: {fileID: 5111302138165762245}
   amountText: {fileID: 8366606639179113269}
+  durabilityHighColor: {r: 0.24, g: 0.88, b: 0.34, a: 1}
+  durabilityMidColor: {r: 0.96, g: 0.78, b: 0.2, a: 1}
+  durabilityLowColor: {r: 0.94, g: 0.24, b: 0.2, a: 1}
+  durabilityBgColor: {r: 0.06, g: 0.07, b: 0.09, a: 0.9}
+  durabilityBarHeight: 6
 --- !u!225 &1102954772977224729
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -1709,6 +1724,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemIcon: {fileID: 2868076493944083459}
   amountText: {fileID: 4716523712428579119}
+  durabilityHighColor: {r: 0.24, g: 0.88, b: 0.34, a: 1}
+  durabilityMidColor: {r: 0.96, g: 0.78, b: 0.2, a: 1}
+  durabilityLowColor: {r: 0.94, g: 0.24, b: 0.2, a: 1}
+  durabilityBgColor: {r: 0.06, g: 0.07, b: 0.09, a: 0.9}
+  durabilityBarHeight: 6
 --- !u!225 &2879266644098736752
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -3254,11 +3274,22 @@ MonoBehaviour:
   attackRange: 2.4
   attackRadius: 1.2
   attackOriginHeight: 1
+  attackArcAngle: 95
+  autoAttackWhileHeld: 1
+  comboResetDelay: 1.25
+  blockAttackThroughObstacles: 1
+  attackObstacleMask:
+    serializedVersion: 2
+    m_Bits: 265
   targetLayer:
     serializedVersion: 2
     m_Bits: 4294967295
   useAnimationEventForHit: 0
   attackHitDelay: 0.15
+  consumeDurabilityOnMiss: 0
+  durabilityLossPerUse: 1
+  lightningAoeRadius: 5
+  combatAudio: {fileID: 0}
   hasWeapon: 0
   requireWeapon: 0
   autoSetupKatana: 1
@@ -3317,6 +3348,7 @@ MonoBehaviour:
     value: 1.5
   - stat: 10
     value: 1
+  strictResourceTierGating: 1
   wrongToolDamageMultiplier: 0.25
   underTierDamageMultiplier: 0.25
 --- !u!114 &160114792053717203
@@ -3349,6 +3381,13 @@ MonoBehaviour:
   axeEuler: {x: 0, y: -40, z: -30}
   pickaxeEuler: {x: 0, y: -45, z: -25}
   swordEuler: {x: 5, y: 25, z: -20}
+  weaponCameraSize: 0.86
+  toolCameraSize: 0.8
+  weaponCameraPosition: {x: -0.045, y: -0.02, z: -0.105}
+  toolCameraPosition: {x: -0.056, y: -0.012, z: -0.122}
+  weaponToolScaleMultiplier: 1
+  weaponWorldSize: 0.96
+  toolWorldSize: 0.92
   showWorldModel: 1
   worldHandSocket: {fileID: 6933474084623336970}
   worldModelLayerName: PlayerHeldItem
@@ -3466,99 +3505,6 @@ MonoBehaviour:
   provider: {fileID: 749211005858379146}
   health: {fileID: 2925877490673427904}
   movement: {fileID: 6636937738161070330}
---- !u!114 &7200000000000080001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3110114742508631718}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50006, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  sfxSource: {fileID: 0}
-  airWhoosh:
-    clips:
-    - {fileID: 8300000, guid: 3d9e76b6cf3da6e43aa9926427482bea, type: 3}
-    - {fileID: 8300000, guid: 22f8f1b67a1d1e346b257c5bd2e6494f, type: 3}
-    volume: 0.65
-    pitchMin: 0.92
-    pitchMax: 1.08
-  woodImpact:
-    clips:
-    - {fileID: 8300000, guid: f061f0d6bd2fd23498727982b96a7fc2, type: 3}
-    - {fileID: 8300000, guid: a218d160763927449a366fed80ec8882, type: 3}
-    - {fileID: 8300000, guid: 8ed3a0596b4a92344832414a8f8a2737, type: 3}
-    - {fileID: 8300000, guid: b49844dc4506b2745878f773bb15dd45, type: 3}
-    volume: 0.9
-    pitchMin: 0.92
-    pitchMax: 1.08
-  rockImpact:
-    clips:
-    - {fileID: 8300000, guid: ce54c9943244bb54b94ad8218ba312aa, type: 3}
-    - {fileID: 8300000, guid: ae1f74cef49a4294f9ede63a7c617c38, type: 3}
-    - {fileID: 8300000, guid: 6748fe1909892ab47adff902348b89a3, type: 3}
-    volume: 0.92
-    pitchMin: 0.9
-    pitchMax: 1.08
-  enemyHit:
-    clips:
-    - {fileID: 8300000, guid: af26b307f46218548b6d9e8cd9bed94a, type: 3}
-    volume: 0.95
-    pitchMin: 0.94
-    pitchMax: 1.06
-  enemyCrit:
-    clips:
-    - {fileID: 8300000, guid: 074d5f66ee95c1c49aa963219b1bcad4, type: 3}
-    volume: 1
-    pitchMin: 0.96
-    pitchMax: 1.08
-  blockedTier:
-    clips:
-    - {fileID: 8300000, guid: ce54c9943244bb54b94ad8218ba312aa, type: 3}
-    volume: 0.65
-    pitchMin: 0.68
-    pitchMax: 0.78
-  lightningProc:
-    clips:
-    - {fileID: 8300000, guid: bdb9b261c44eea144a121b4128de8230, type: 3}
-    volume: 0.95
-    pitchMin: 0.95
-    pitchMax: 1.08
-  chunkyProc:
-    clips:
-    - {fileID: 8300000, guid: 8d81c2dc7f5815f409846c0e0951508e, type: 3}
-    volume: 1
-    pitchMin: 0.95
-    pitchMax: 1.05
-  toolBreak:
-    clips:
-    - {fileID: 8300000, guid: 410b5ecaca1df4f409aec299d0eda53b, type: 3}
-    volume: 1
-    pitchMin: 0.95
-    pitchMax: 1.05
---- !u!114 &7200000000000081001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3110114742508631718}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 79a04302ef3b88d4c8b0957c15fbd53f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  stationPrefab: {fileID: 8448344552904285400, guid: d0e497120a2eb25449e74824cb382d2c, type: 3}
-  viewCamera: {fileID: 0}
-  groundMask:
-    serializedVersion: 2
-    m_Bits: 9
-  reach: 6.5
-  maxSlope: 35
-  placeKey: 20
 --- !u!114 &7918777379069413287
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3574,6 +3520,13 @@ MonoBehaviour:
   interactKey: 19
   reach: 3.5
   player: {fileID: 749211005858379146}
+  interactionCamera: {fileID: 0}
+  requireLookAtChest: 1
+  maxLookAngle: 55
+  raycastMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  feedbackMessageDuration: 1.5
   interactionPrompt: {fileID: 6023072675508559750}
   scanInterval: 0.15
 --- !u!114 &483478942404652562
@@ -3592,6 +3545,7 @@ MonoBehaviour:
   saveDelay: 2
   wallet: {fileID: 171662391901023284}
   stats: {fileID: 749211005858379146}
+  equipment: {fileID: 1977997824875086203}
 --- !u!114 &2686174595557586413
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3692,11 +3646,151 @@ MonoBehaviour:
   animator: {fileID: 7915510997157584487}
   rightShoulder: {fileID: 7820433542660269186}
   rightHand: {fileID: 1129465036415105972}
-  shoulderEuler: {x: -65, y: -18, z: 12}
-  handEuler: {x: -22, y: -8, z: 0}
   fallbackDuration: 0.44
+  shoulderRotationScale: 0.65
+  handRotationScale: 0.88
+  followThroughStrength: 0.9
   useHeldSwingTiming: 1
   animateWhenEmptyHand: 1
+  attack1WindUpShoulder: {x: -52, y: 14, z: 12}
+  attack1WindUpHand: {x: -62, y: -8, z: 10}
+  attack1ImpactShoulder: {x: -24, y: -24, z: -14}
+  attack1ImpactHand: {x: -18, y: -22, z: -16}
+  attack1FollowShoulder: {x: -20, y: -28, z: -16}
+  attack1FollowHand: {x: -14, y: -26, z: -18}
+  attack2WindUpShoulder: {x: -50, y: -20, z: -12}
+  attack2WindUpHand: {x: -58, y: 14, z: -12}
+  attack2ImpactShoulder: {x: -24, y: 18, z: 14}
+  attack2ImpactHand: {x: -18, y: 22, z: 14}
+  attack2FollowShoulder: {x: -20, y: 22, z: 16}
+  attack2FollowHand: {x: -14, y: 26, z: 16}
+  shoulderEuler: {x: -65, y: -18, z: 12}
+  handEuler: {x: -22, y: -8, z: 0}
+--- !u!114 &7200000000000040001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3110114742508631718}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50004, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerController: {fileID: 6636937738161070330}
+  playerStats: {fileID: 0}
+  statProvider: {fileID: 749211005858379146}
+  heldItemSwing: {fileID: 0}
+  animator: {fileID: 7915510997157584487}
+  eatParticles: {fileID: 0}
+  eatAudioSource: {fileID: 0}
+  consumeDuration: 1.5
+  requireReleaseForNextConsume: 1
+  poseBlendDuration: 0.14
+  lowerCenterPosOffset: {x: -0.32, y: -0.06, z: -0.18}
+  lowerCenterEulerOffset: {x: 12, y: -38, z: 18}
+  bobAmplitudeY: 0.045
+  bobAmplitudeZ: 0.025
+  bobFrequency: 5.5
+  bobPitchDegrees: 10
+  bobRollDegrees: 6
+--- !u!114 &7200000000000080001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3110114742508631718}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50006, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  sfxSource: {fileID: 0}
+  airWhoosh:
+    clips:
+    - {fileID: 8300000, guid: 3d9e76b6cf3da6e43aa9926427482bea, type: 3}
+    - {fileID: 8300000, guid: 22f8f1b67a1d1e346b257c5bd2e6494f, type: 3}
+    volume: 0.65
+    pitchMin: 0.92
+    pitchMax: 1.08
+  woodImpact:
+    clips:
+    - {fileID: 8300000, guid: f061f0d6bd2fd23498727982b96a7fc2, type: 3}
+    - {fileID: 8300000, guid: a218d160763927449a366fed80ec8882, type: 3}
+    - {fileID: 8300000, guid: 8ed3a0596b4a92344832414a8f8a2737, type: 3}
+    - {fileID: 8300000, guid: b49844dc4506b2745878f773bb15dd45, type: 3}
+    volume: 0.9
+    pitchMin: 0.92
+    pitchMax: 1.08
+  rockImpact:
+    clips:
+    - {fileID: 8300000, guid: ce54c9943244bb54b94ad8218ba312aa, type: 3}
+    - {fileID: 8300000, guid: ae1f74cef49a4294f9ede63a7c617c38, type: 3}
+    - {fileID: 8300000, guid: 6748fe1909892ab47adff902348b89a3, type: 3}
+    volume: 0.92
+    pitchMin: 0.9
+    pitchMax: 1.08
+  enemyHit:
+    clips:
+    - {fileID: 8300000, guid: af26b307f46218548b6d9e8cd9bed94a, type: 3}
+    volume: 0.95
+    pitchMin: 0.94
+    pitchMax: 1.06
+  enemyCrit:
+    clips:
+    - {fileID: 8300000, guid: 074d5f66ee95c1c49aa963219b1bcad4, type: 3}
+    volume: 1
+    pitchMin: 0.96
+    pitchMax: 1.08
+  blockedTier:
+    clips:
+    - {fileID: 8300000, guid: ce54c9943244bb54b94ad8218ba312aa, type: 3}
+    volume: 0.65
+    pitchMin: 0.68
+    pitchMax: 0.78
+  lightningProc:
+    clips:
+    - {fileID: 8300000, guid: bdb9b261c44eea144a121b4128de8230, type: 3}
+    volume: 0.95
+    pitchMin: 0.95
+    pitchMax: 1.08
+  chunkyProc:
+    clips:
+    - {fileID: 8300000, guid: 8d81c2dc7f5815f409846c0e0951508e, type: 3}
+    volume: 1
+    pitchMin: 0.95
+    pitchMax: 1.05
+  toolBreak:
+    clips:
+    - {fileID: 8300000, guid: 410b5ecaca1df4f409aec299d0eda53b, type: 3}
+    volume: 1
+    pitchMin: 0.95
+    pitchMax: 1.05
+--- !u!114 &7200000000000081001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3110114742508631718}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79a04302ef3b88d4c8b0957c15fbd53f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  stationPrefab: {fileID: 8448344552904285400, guid: d0e497120a2eb25449e74824cb382d2c, type: 3}
+  craftingTablePrefab: {fileID: 1709254077376921, guid: f1c21dc0a6f5b9f43a4444a1ae76f4a5, type: 3}
+  viewCamera: {fileID: 0}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 265
+  reach: 6.5
+  maxSlope: 35
+  placeKey: 20
+  allowRightClickToPlace: 1
+  minDistanceFromPlayer: 1
 --- !u!1 &3189695152462586032
 GameObject:
   m_ObjectHideFlags: 0
@@ -5092,14 +5186,60 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 75bb8e2feb885ce49a802da475dc4483, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  cellSize: {x: 64, y: 64}
-  spacing: {x: 6, y: 6}
+  cellSize: {x: 90, y: 90}
+  spacing: {x: 10, y: 10}
   provider: {fileID: 749211005858379146}
   slotTemplate: {fileID: 701672832735630996}
-  columns: 6
-  iconSize: 64
+  columns: 5
+  iconSize: 90
+  minIconSize: 74
   fitToPanel: 1
   showStack: 1
+  commonBorderColor: {r: 0.86, g: 0.9, b: 0.96, a: 1}
+  commonBgColor: {r: 0.14, g: 0.16, b: 0.21, a: 0.98}
+  rareBorderColor: {r: 0.22, g: 0.68, b: 1, a: 1}
+  rareBgColor: {r: 0.08, g: 0.17, b: 0.3, a: 0.98}
+  legendaryBorderColor: {r: 1, g: 0.8, b: 0.18, a: 1}
+  legendaryBgColor: {r: 0.26, g: 0.18, b: 0.05, a: 0.98}
+  activeBuffBadgeColor: {r: 0.26, g: 1, b: 0.56, a: 1}
+  stackPillBgColor: {r: 0.04, g: 0.05, b: 0.08, a: 0.94}
+  stackTextColor: {r: 1, g: 0.94, b: 0.62, a: 1}
+--- !u!114 &7200000000000040002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4442805373274593073}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50003, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  gridHud: {fileID: 3638401539808762561}
+  drawerPanel: {fileID: 0}
+  drawerCanvasGroup: {fileID: 0}
+  toggleButton: {fileID: 0}
+  buttonIconSprite: {fileID: 21300000, guid: a01a1c986a53b764491eb07225daa0fb, type: 3}
+  buttonIconImage: {fileID: 0}
+  hotkeyLabel: {fileID: 0}
+  countBadgeLabel: {fileID: 0}
+  startOpen: 0
+  slideDuration: 0.24
+  panelSize: {x: 560, y: 410}
+  buttonSize: {x: 70, y: 82}
+  topRightMargin: {x: 20, y: 20}
+  slideGap: 8
+  allowHotkeyToggle: 1
+  toggleHotkey: 30
+  panelBackgroundColor: {r: 0.08, g: 0.09, b: 0.13, a: 0.86}
+  panelBorderColor: {r: 0.48, g: 0.72, b: 1, a: 0.85}
+  buttonColor: {r: 0.14, g: 0.16, b: 0.22, a: 0.92}
+  buttonHoverColor: {r: 0.18, g: 0.24, b: 0.36, a: 0.98}
+  buttonPressedColor: {r: 0.06, g: 0.08, b: 0.12, a: 1}
+  buttonActiveColor: {r: 0.24, g: 0.34, b: 0.56, a: 0.96}
+  activeBorderColor: {r: 0.38, g: 0.84, b: 1, a: 1}
+  idleBorderColor: {r: 0.45, g: 0.52, b: 0.66, a: 0.85}
 --- !u!1 &4488121844148093960
 GameObject:
   m_ObjectHideFlags: 0
@@ -5535,6 +5675,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemIcon: {fileID: 3650633610179422474}
   amountText: {fileID: 1876720037456785081}
+  durabilityHighColor: {r: 0.24, g: 0.88, b: 0.34, a: 1}
+  durabilityMidColor: {r: 0.96, g: 0.78, b: 0.2, a: 1}
+  durabilityLowColor: {r: 0.94, g: 0.24, b: 0.2, a: 1}
+  durabilityBgColor: {r: 0.06, g: 0.07, b: 0.09, a: 0.9}
+  durabilityBarHeight: 6
 --- !u!225 &9019716950632621480
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -9335,6 +9480,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemIcon: {fileID: 1463140445061664899}
   amountText: {fileID: 5413659834369069448}
+  durabilityHighColor: {r: 0.24, g: 0.88, b: 0.34, a: 1}
+  durabilityMidColor: {r: 0.96, g: 0.78, b: 0.2, a: 1}
+  durabilityLowColor: {r: 0.94, g: 0.24, b: 0.2, a: 1}
+  durabilityBgColor: {r: 0.06, g: 0.07, b: 0.09, a: 0.9}
+  durabilityBarHeight: 6
 --- !u!225 &4598636131442692099
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -11124,6 +11274,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemIcon: {fileID: 8975480129933345646}
   amountText: {fileID: 1639332585307868786}
+  durabilityHighColor: {r: 0.24, g: 0.88, b: 0.34, a: 1}
+  durabilityMidColor: {r: 0.96, g: 0.78, b: 0.2, a: 1}
+  durabilityLowColor: {r: 0.94, g: 0.24, b: 0.2, a: 1}
+  durabilityBgColor: {r: 0.06, g: 0.07, b: 0.09, a: 0.9}
+  durabilityBarHeight: 6
 --- !u!225 &8668986150274030317
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -11307,11 +11462,130 @@ MonoBehaviour:
   autoSwingWhileHeld: 1
   syncWithAcceptedAttack: 1
   combatController: {fileID: 6636937738161070330}
+  heldController: {fileID: 160114792053717203}
+  windUpDuration: 0.165
+  attackDuration: 0.135
+  impactPause: 0.065
+  recoveryDuration: 0.235
+  attackArc: 1.22
+  followThroughStrength: 1.05
+  impactRecoilPos: {x: 0, y: -0.026, z: -0.055}
+  impactRecoilEuler: {x: -11, y: 0, z: 0}
+  windUpCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 1.6
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.75
+      value: 0.9
+      inSlope: 0.6
+      outSlope: 0.6
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  attackSlashCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0.05
+      outSlope: 0.05
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.45
+      value: 0.48
+      inSlope: 2.1
+      outSlope: 2.1
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.85
+      value: 0.96
+      inSlope: 1.2
+      outSlope: 1.2
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0.1
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  recoveryCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0.4
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  attack1WindUpPos: {x: 0.18, y: 0.24, z: -0.04}
+  attack1WindUpEuler: {x: -34, y: 24, z: -32}
+  attack1ImpactPos: {x: -0.36, y: -0.15, z: 0.16}
+  attack1ImpactEuler: {x: 46, y: -64, z: 48}
+  attack1FollowPos: {x: -0.42, y: -0.2, z: 0.12}
+  attack1FollowEuler: {x: 54, y: -72, z: 54}
+  attack2WindUpPos: {x: -0.42, y: 0.22, z: -0.02}
+  attack2WindUpEuler: {x: -30, y: -48, z: 42}
+  attack2ImpactPos: {x: 0.2, y: -0.15, z: 0.16}
+  attack2ImpactEuler: {x: 44, y: 56, z: -44}
+  attack2FollowPos: {x: 0.26, y: -0.2, z: 0.12}
+  attack2FollowEuler: {x: 52, y: 64, z: -50}
   swingDuration: 0.44
   swingEuler: {x: 55, y: -15, z: 25}
   swingPosition: {x: -0.1, y: -0.1, z: 0.06}
   allowLegacyMouseFallback: 0
-  heldController: {fileID: 160114792053717203}
   cosmeticSwingForOtherItems: 1
   unifySwingRotation: 1
 --- !u!1 &8879497051225367983
@@ -11706,63 +11980,3 @@ Transform:
   - {fileID: 655277114307888932}
   m_Father: {fileID: 1196496736613143105}
   m_LocalEulerAnglesHint: {x: 90.00001, y: -0, z: 0}
---- !u!114 &7200000000000040001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3110114742508631718}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50004, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  playerController: {fileID: 6636937738161070330}
-  playerStats: {fileID: 0}
-  statProvider: {fileID: 749211005858379146}
-  heldItemSwing: {fileID: 0}
-  animator: {fileID: 7915510997157584487}
-  eatParticles: {fileID: 0}
-  eatAudioSource: {fileID: 0}
-  consumeDuration: 1.5
-  requireReleaseForNextConsume: 1
-  poseBlendDuration: 0.14
-  lowerCenterPosOffset: {x: -0.32, y: -0.06, z: -0.18}
-  lowerCenterEulerOffset: {x: 12, y: -38, z: 18}
-  bobAmplitudeY: 0.045
-  bobAmplitudeZ: 0.025
-  bobFrequency: 5.5
-  bobPitchDegrees: 10
-  bobRollDegrees: 6
---- !u!114 &7200000000000040002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4442805373274593073}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50003, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  gridHud: {fileID: 3638401539808762561}
-  drawerPanel: {fileID: 0}
-  drawerCanvasGroup: {fileID: 0}
-  toggleButton: {fileID: 0}
-  buttonIconSprite: {fileID: 21300000, guid: a01a1c986a53b764491eb07225daa0fb, type: 3}
-  buttonIconImage: {fileID: 0}
-  hotkeyLabel: {fileID: 0}
-  countBadgeLabel: {fileID: 0}
-  startOpen: 0
-  slideDuration: 0.24
-  panelSize: {x: 440, y: 230}
-  buttonSize: {x: 62, y: 74}
-  topRightMargin: {x: 20, y: 20}
-  slideGap: 8
-  allowHotkeyToggle: 1
-  toggleHotkey: 30
-  panelBackgroundColor: {r: 0.08, g: 0.09, b: 0.13, a: 0.86}
-  buttonColor: {r: 0.14, g: 0.16, b: 0.22, a: 0.92}
-  buttonActiveColor: {r: 0.24, g: 0.34, b: 0.56, a: 0.96}

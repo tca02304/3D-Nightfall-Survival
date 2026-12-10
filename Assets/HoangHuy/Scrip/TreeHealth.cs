@@ -69,6 +69,8 @@ public class TreeHealths : MonoBehaviour
     {
         wasChunky = false;
         if (player == null || dead) return GatherHitOutcome.Ignored;
+        // Strict Pickup vs Harvest separation: never allow attacking a Pickup-only resource.
+        if (GetComponentInParent<CollectableRock>() != null) return GatherHitOutcome.Ignored;
         string code = ResolveResourceCode();
         if (string.IsNullOrEmpty(code))
         {

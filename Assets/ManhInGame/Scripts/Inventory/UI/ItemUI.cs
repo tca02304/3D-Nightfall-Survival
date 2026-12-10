@@ -19,6 +19,13 @@ public class ItemUI : MonoBehaviour
     private GameObject durabilityBarRoot;
     private RectTransform durabilityFillRect;
     private Image durabilityFillImage;
+    private bool isDragHidden;
+    private bool hasActiveDurability;
+
+    public static readonly Color DefaultDurabilityHighColor = new Color(0.24f, 0.88f, 0.34f, 1f);
+    public static readonly Color DefaultDurabilityMidColor = new Color(0.96f, 0.78f, 0.20f, 1f);
+    public static readonly Color DefaultDurabilityLowColor = new Color(0.94f, 0.24f, 0.20f, 1f);
+    public static readonly Color DefaultDurabilityBgColor = new Color(0.06f, 0.07f, 0.09f, 0.90f);
 
     private void Awake()
     {
@@ -95,20 +102,96 @@ public class ItemUI : MonoBehaviour
         SetDurability(resolvedCur, resolvedMax);
     }
 
+    public void SetDragHidden(bool hidden)
+    {
+        isDragHidden = hidden;
+        if (durabilityBarRoot != null)
+            durabilityBarRoot.SetActive(!hidden && hasActiveDurability);
+    }
+
+    public static void CreateOrUpdateDurabilityBar(RectTransform parent, int current, int max, float barHeight = 6f)
+    {
+        if (parent == null) return;
+        Transform existing = parent.Find("DurabilityBar");
+        if (max <= 0)
+        {
+            if (existing != null && existing.gameObject.activeSelf)
+                existing.gameObject.SetActive(false);
+            return;
+        }
+
+        GameObject barGo;
+        RectTransform fillRt;
+        Image fillImg;
+        if (existing != null)
+        {
+            barGo = existing.gameObject;
+            Transform fill = existing.Find("Fill");
+            fillRt = fill as RectTransform;
+            fillImg = fill != null ? fill.GetComponent<Image>() : null;
+        }
+        else
+        {
+            barGo = new GameObject("DurabilityBar", typeof(RectTransform), typeof(Image));
+            barGo.layer = parent.gameObject.layer;
+            barGo.transform.SetParent(parent, false);
+            var bgRt = (RectTransform)barGo.transform;
+            bgRt.anchorMin = new Vector2(0.08f, 0.05f);
+            bgRt.anchorMax = new Vector2(0.92f, 0.05f);
+            bgRt.pivot = new Vector2(0.5f, 0f);
+            bgRt.anchoredPosition = Vector2.zero;
+            bgRt.sizeDelta = new Vector2(0f, Mathf.Max(4f, barHeight));
+            var bgImg = barGo.GetComponent<Image>();
+            bgImg.color = DefaultDurabilityBgColor;
+            bgImg.raycastTarget = false;
+
+            var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+            fillGo.layer = parent.gameObject.layer;
+            fillGo.transform.SetParent(barGo.transform, false);
+            fillRt = (RectTransform)fillGo.transform;
+            fillRt.anchorMin = Vector2.zero;
+            fillRt.anchorMax = Vector2.one;
+            fillRt.offsetMin = new Vector2(1f, 1f);
+            fillRt.offsetMax = new Vector2(-1f, -1f);
+            fillImg = fillGo.GetComponent<Image>();
+            fillImg.raycastTarget = false;
+        }
+
+        float ratio = Mathf.Clamp01((float)current / max);
+        if (!barGo.activeSelf) barGo.SetActive(true);
+        barGo.transform.SetAsLastSibling();
+        if (fillRt != null)
+        {
+            fillRt.anchorMin = Vector2.zero;
+            fillRt.anchorMax = new Vector2(ratio, 1f);
+            fillRt.offsetMin = Vector2.zero;
+            fillRt.offsetMax = Vector2.zero;
+        }
+        if (fillImg != null)
+        {
+            fillImg.color = ratio > 0.55f
+                ? DefaultDurabilityHighColor
+                : (ratio > 0.25f ? DefaultDurabilityMidColor : DefaultDurabilityLowColor);
+        }
+    }
+
     public void SetDurability(int current, int max)
     {
         if (max <= 0)
         {
+            hasActiveDurability = false;
             if (durabilityBarRoot != null && durabilityBarRoot.activeSelf)
                 durabilityBarRoot.SetActive(false);
             return;
         }
 
+        hasActiveDurability = true;
         EnsureDurabilityBar();
         if (durabilityBarRoot == null) return;
 
         float ratio = Mathf.Clamp01((float)current / max);
-        if (!durabilityBarRoot.activeSelf) durabilityBarRoot.SetActive(true);
+        bool show = !isDragHidden;
+        if (durabilityBarRoot.activeSelf != show) durabilityBarRoot.SetActive(show);
 
         if (durabilityFillRect != null)
         {
@@ -186,6 +269,7 @@ public class ItemUI : MonoBehaviour
 
     public void ClearItem()
     {
+        hasActiveDurability = false;
         if (itemIcon != null)
         {
             itemIcon.sprite = null;

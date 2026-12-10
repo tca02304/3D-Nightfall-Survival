@@ -27,6 +27,12 @@ public class InventoryUI : MonoBehaviour
             cg.blocksRaycasts = false;
             cg.interactable = false;
 
+            // Ensure CursorItem always renders above Inventory, Furnace, Crafting, and Help Drawer
+            Canvas cursorCanvas = cursorObj.GetComponent<Canvas>();
+            if (cursorCanvas == null) cursorCanvas = cursorObj.AddComponent<Canvas>();
+            cursorCanvas.overrideSorting = true;
+            cursorCanvas.sortingOrder = 500;
+
             // 2. Dùng code quét tất cả Text/Image bên trong con trỏ và TẮT CHẶN CLICK
             UnityEngine.UI.Graphic[] graphics = cursorObj.GetComponentsInChildren<UnityEngine.UI.Graphic>(true);
             foreach (var g in graphics)
@@ -56,6 +62,8 @@ public class InventoryUI : MonoBehaviour
     private void OnDisable()
     {
         UnsubscribeInventoryEvent();
+        if (cursorObj != null && cursorObj.activeSelf)
+            cursorObj.SetActive(false);
     }
 
     private void CacheInventorySlots()
@@ -106,20 +114,23 @@ public class InventoryUI : MonoBehaviour
         if (cursorObj == null || !cursorObj.activeInHierarchy)
             return;
 
+        UpdateCursorPosition();
+    }
+
+    private void UpdateCursorPosition()
+    {
         if (cursorRect == null)
             return;
 
-        RectTransform parentRect =
-            cursorRect.parent as RectTransform;
-
+        RectTransform parentRect = cursorRect.parent as RectTransform;
         if (parentRect == null)
             return;
 
-        Canvas rootCanvas = cursorObj.GetComponentInParent<Canvas>();
-
-        if (rootCanvas == null)
+        Canvas parentCanvas = parentRect.GetComponentInParent<Canvas>();
+        if (parentCanvas == null)
             return;
 
+        Canvas rootCanvas = parentCanvas.rootCanvas;
         Camera uiCamera = rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay
             ? null
             : rootCanvas.worldCamera;
@@ -214,11 +225,18 @@ public class InventoryUI : MonoBehaviour
                 if (itemData != null)
                 {
                     cursorObj.SetActive(true);
+                    Canvas cursorCanvas = cursorObj.GetComponent<Canvas>();
+                    if (cursorCanvas != null)
+                    {
+                        cursorCanvas.overrideSorting = true;
+                        cursorCanvas.sortingOrder = 500;
+                    }
                     cursorUI.SetItem(
                         itemData,
                         cursorData.Amount,
                         cursorData.CurrentDurability,
                         cursorData.MaxDurability);
+                    UpdateCursorPosition();
                 }
                 else
                 {

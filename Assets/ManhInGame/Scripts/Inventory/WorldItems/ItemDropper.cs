@@ -115,7 +115,9 @@ public class ItemDropper : MonoBehaviour
             return false;
         }
 
-        WorldItem spawned = SpawnWorldItem(expectedId, 1);
+        owner.GetDurability(slot, out int curDur, out int maxDur);
+        int durability = maxDur > 0 ? curDur : -1;
+        WorldItem spawned = SpawnWorldItem(expectedId, 1, durability);
 
         if (spawned == null)
             return false;

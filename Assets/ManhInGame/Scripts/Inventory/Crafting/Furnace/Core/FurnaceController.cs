@@ -160,14 +160,47 @@ namespace Nightfall.Crafting
         }
 
         // Insert validated ore from an actual inventory slot, retaining the original stable item ID.
-        public bool TryInsertOreFromSlot(int slotIndex, int amount = 1) => TryInsert(slotIndex, amount, true);
+        public bool TryInsertOreFromSlot(int slotIndex, int amount = 1) => TryInsert(slotIndex, amount, true, out _);
+        public bool TryInsertOreFromSlot(int slotIndex, int amount, out int inserted) => TryInsert(slotIndex, amount, true, out inserted);
 
         // Insert validated fuel from an actual inventory slot, rejecting non-fuel materials.
-        public bool TryInsertFuelFromSlot(int slotIndex, int amount = 1) => TryInsert(slotIndex, amount, false);
+        public bool TryInsertFuelFromSlot(int slotIndex, int amount = 1) => TryInsert(slotIndex, amount, false, out _);
+        public bool TryInsertFuelFromSlot(int slotIndex, int amount, out int inserted) => TryInsert(slotIndex, amount, false, out inserted);
+
+        // Insert validated ore or fuel directly from InventoryManager.CursorSlot (supports partial stack splits).
+        public bool TryInsertOreFromCursor(int amount = int.MaxValue) => TryInsertFromCursor(amount, true);
+        public bool TryInsertFuelFromCursor(int amount = int.MaxValue) => TryInsertFromCursor(amount, false);
+
+        private bool TryInsertFromCursor(int amount, bool ore)
+        {
+            if (!Initialize() || busy || amount <= 0) return false;
+            var inv = InventoryManager.Instance;
+            if (inv == null || inv.CursorSlot == null || inv.CursorSlot.isEmpty()) return false;
+            var cursor = inv.CursorSlot;
+            int id = cursor.ItemId, current = ore ? state.oreId : state.fuelId, quantity = ore ? state.oreAmount : state.fuelAmount;
+            if ((ore ? !recipes.ContainsKey(id) : !fuels.ContainsKey(id)) || (quantity > 0 && current != id)) return false;
+            int room = Capacity(id) - quantity;
+            if (room <= 0) return false;
+            int toInsert = Mathf.Min(amount, cursor.Amount, room);
+            if (toInsert <= 0) return false;
+            busy = true;
+            try
+            {
+                cursor.Amount -= toInsert;
+                if (cursor.Amount <= 0) cursor.Clear();
+                if (ore) { if (state.oreId != id) state.progressSeconds = 0f; state.oreId = id; state.oreAmount += toInsert; }
+                else { state.fuelId = id; state.fuelAmount += toInsert; }
+            }
+            finally { busy = false; }
+            inv.NotifyChanged();
+            OnFurnaceChanged?.Invoke();
+            return true;
+        }
 
         // Transfer up to the remaining slot capacity once; partial insertion avoids rejecting full-stack drops.
-        private bool TryInsert(int slotIndex, int amount, bool ore)
+        private bool TryInsert(int slotIndex, int amount, bool ore, out int inserted)
         {
+            inserted = 0;
             if (!Initialize() || busy || amount <= 0) return false;
             var inv = InventoryManager.Instance;
             if (inv == null || slotIndex < 0 || slotIndex >= inv.Slots.Count) return false;
@@ -184,6 +217,7 @@ namespace Nightfall.Crafting
                 if (!inv.RemoveItemAt(slotIndex, toInsert)) return false;
                 if (ore) { if (state.oreId != id) state.progressSeconds = 0f; state.oreId = id; state.oreAmount += toInsert; }
                 else { state.fuelId = id; state.fuelAmount += toInsert; }
+                inserted = toInsert;
             }
             finally { busy = false; }
             OnFurnaceChanged?.Invoke(); return true;

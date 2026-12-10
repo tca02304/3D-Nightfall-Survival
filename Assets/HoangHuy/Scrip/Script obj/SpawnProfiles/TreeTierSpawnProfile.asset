@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7edf9e90e0920a041a8cfac05aca9eae, type: 3}
+  m_Name: TreeTierSpawnProfile
+  m_EditorClassIdentifier: 
+  entries:
+  - resourceName: Poplar (Tier 1 Wood)
+    prefab: {fileID: 9049249026398150631, guid: 9efd7882624f44f49a7465792a81c83e, type: 3}
+    resourceTier: 1
+    spawnWeight: 32
+    minSameTypeDistance: 7
+    minGuaranteedCount: 0
+    maxCountCap: 0
+    minScale: 1
+    maxScale: 1
+  - resourceName: Bush (Tier 1 Wood)
+    prefab: {fileID: 5452570388539148895, guid: 9de01b87804adf04fb9701e36d8cef18, type: 3}
+    resourceTier: 1
+    spawnWeight: 18
+    minSameTypeDistance: 7
+    minGuaranteedCount: 0
+    maxCountCap: 0
+    minScale: 1
+    maxScale: 1
+  - resourceName: Birch (Tier 2 Wood)
+    prefab: {fileID: 5172779862636978998, guid: 66abe782235e73948a344f1742a3facb, type: 3}
+    resourceTier: 2
+    spawnWeight: 28
+    minSameTypeDistance: 10
+    minGuaranteedCount: 0
+    maxCountCap: 0
+    minScale: 1
+    maxScale: 1
+  - resourceName: Spruce / Fir (Tier 3 Wood)
+    prefab: {fileID: 7459371780701216422, guid: dacb1be7214e18b4982f5398b8eaca29, type: 3}
+    resourceTier: 3
+    spawnWeight: 15
+    minSameTypeDistance: 18
+    minGuaranteedCount: 4
+    maxCountCap: 0
+    minScale: 1
+    maxScale: 1
+  - resourceName: Oak (Tier 4 Wood)
+    prefab: {fileID: 6505055122990299065, guid: c631077cd73e1de4c9fa20f36a7154be, type: 3}
+    resourceTier: 4
+    spawnWeight: 7
+    minSameTypeDistance: 32
+    minGuaranteedCount: 2
+    maxCountCap: 0
+    minScale: 1
+    maxScale: 1

@@ -36,6 +36,7 @@ public sealed class CraftingHelpPanelUI : MonoBehaviour
     [SerializeField, Min(12f)] private float screenEdgePadding = 16f;
     [SerializeField, Min(0.05f)] private float slideDuration = 0.22f;
     [SerializeField, Min(1f)] private float scrollSensitivity = 44f;
+    [SerializeField] private int drawerSortingOrder = 220;
 
     [Header("Theme")]
     [SerializeField] private Color panelBackgroundColor = new Color(0.09f, 0.09f, 0.12f, 0.97f);
@@ -48,6 +49,7 @@ public sealed class CraftingHelpPanelUI : MonoBehaviour
     [SerializeField] private Color tabSelectedColor = new Color(0.86f, 0.52f, 0.18f, 1f);
 
     private RectTransform drawerRect;
+    private Canvas drawerCanvas;
     private CanvasGroup drawerCanvasGroup;
     private RectTransform tabBarContainer;
     private RectTransform contentContainer;
@@ -66,6 +68,8 @@ public sealed class CraftingHelpPanelUI : MonoBehaviour
     private readonly Dictionary<HelpCategory, Image> tabBackgrounds = new Dictionary<HelpCategory, Image>();
 
     public bool IsOpen => isOpen;
+    public int DrawerSortingOrder => drawerSortingOrder;
+    public Canvas DrawerCanvas => drawerCanvas;
 
     public void Bind(GridCraftingController craftingController, Button triggerButton = null)
     {
@@ -149,6 +153,21 @@ public sealed class CraftingHelpPanelUI : MonoBehaviour
         isOpen = true;
         if (drawerRect != null && !drawerRect.gameObject.activeSelf)
             drawerRect.gameObject.SetActive(true);
+        EnsureDrawerSorting();
+    }
+
+    private void EnsureDrawerSorting()
+    {
+        if (drawerRect == null) return;
+        if (drawerCanvas == null)
+        {
+            drawerCanvas = drawerRect.GetComponent<Canvas>();
+            if (drawerCanvas == null) drawerCanvas = drawerRect.gameObject.AddComponent<Canvas>();
+        }
+        if (drawerRect.GetComponent<GraphicRaycaster>() == null)
+            drawerRect.gameObject.AddComponent<GraphicRaycaster>();
+        drawerCanvas.overrideSorting = true;
+        drawerCanvas.sortingOrder = drawerSortingOrder;
     }
 
     public void Close()
@@ -271,10 +290,14 @@ public sealed class CraftingHelpPanelUI : MonoBehaviour
         if (existing != null)
             Destroy(existing.gameObject);
 
-        var drawerGo = new GameObject("CraftingHelpDrawer", typeof(RectTransform), typeof(CanvasGroup), typeof(Image));
+        var drawerGo = new GameObject("CraftingHelpDrawer", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster), typeof(CanvasGroup), typeof(Image));
         drawerGo.layer = gameObject.layer;
         drawerGo.transform.SetParent(transform, false);
         drawerGo.transform.SetAsLastSibling();
+
+        drawerCanvas = drawerGo.GetComponent<Canvas>();
+        drawerCanvas.overrideSorting = true;
+        drawerCanvas.sortingOrder = drawerSortingOrder;
 
         drawerRect = (RectTransform)drawerGo.transform;
         drawerRect.anchorMin = new Vector2(1f, 0.5f);

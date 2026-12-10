@@ -715,23 +715,19 @@ namespace DucThanh
                 if (col == null || col.transform.IsChildOf(transform))
                     continue;
 
-                var collectable = col.GetComponentInParent<CollectableRock>();
-                if (collectable != null && !collectable.CanHarvest)
-                    collectable = null;
-
-                // Allow trigger colliders ONLY for 1-hit harvestables (e.g. Wheat trigger collider).
-                if (collectable == null && col.isTrigger)
+                // Pickup-only resources (Small Stone, Wheat, Small Coal) are NEVER hit/harvested by left-click attacks.
+                if (col.isTrigger || col.GetComponentInParent<CollectableRock>() != null)
                     continue;
 
-                var resource = collectable == null ? col.GetComponentInParent<TreeHealths>() : null;
+                var resource = col.GetComponentInParent<TreeHealths>();
                 if (resource != null && !resource.isActiveAndEnabled)
                     resource = null;
-                var legacyResource = (collectable == null && resource == null) ? col.GetComponentInParent<TreeHealthController>() : null;
-                var enemy = (collectable == null && resource == null && legacyResource == null) ? col.GetComponentInParent<EnemyStats>() : null;
-                var fallbackEnemy = (collectable == null && resource == null && legacyResource == null && enemy == null) ? col.GetComponentInParent<EnemyTest>() : null;
+                var legacyResource = resource == null ? col.GetComponentInParent<TreeHealthController>() : null;
+                var enemy = (resource == null && legacyResource == null) ? col.GetComponentInParent<EnemyStats>() : null;
+                var fallbackEnemy = (resource == null && legacyResource == null && enemy == null) ? col.GetComponentInParent<EnemyTest>() : null;
 
-                // Only evaluate valid combat or gatherable targets.
-                if (collectable == null && resource == null && legacyResource == null && enemy == null && fallbackEnemy == null)
+                // Only evaluate valid combat or multi-hit gatherable targets.
+                if (resource == null && legacyResource == null && enemy == null && fallbackEnemy == null)
                     continue;
 
                 Vector3 hitPoint = SafeClosestPoint(col, origin);
@@ -754,8 +750,7 @@ namespace DucThanh
                     // Block hits through walls / terrain / village obstacles when configured.
                     if (blockAttackThroughObstacles && dist > 0.25f)
                     {
-                        Transform targetRoot = collectable != null ? collectable.transform :
-                            resource != null ? resource.transform :
+                        Transform targetRoot = resource != null ? resource.transform :
                             legacyResource != null ? legacyResource.transform :
                             enemy != null ? enemy.transform : fallbackEnemy.transform;
 
@@ -770,17 +765,6 @@ namespace DucThanh
                     }
                 }
 
-                if (collectable != null)
-                {
-                    if (holdingBow && dist > gatherReachDistance)
-                        continue;
-                    if (hitThisSwing.Add(collectable.gameObject) && collectable.TryHarvestOneHit())
-                    {
-                        if (collectable.IsRockHarvestable) hitRock = true;
-                        else hitWood = true;
-                    }
-                    continue;
-                }
                 if (resource != null && statProvider != null)
                 {
                     if (holdingBow && dist > gatherReachDistance)

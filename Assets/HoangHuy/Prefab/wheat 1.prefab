@@ -122,8 +122,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9429d56b6d9562144b4995dd76392234, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  interactDistance: 3
+  interactDistance: 3.5
   itemGivenName: Wheat
   quantity: 1
   itemCode: wheat
+  autoPickupOnApproach: 0
+  autoPickupRadius: 0.85
+  allowInteractKeyPickup: 1
+  retryInterval: 0.25
   allowLegacyKeyPickup: 0

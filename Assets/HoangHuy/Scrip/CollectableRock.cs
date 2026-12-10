@@ -1,89 +1,229 @@
-﻿using UnityEngine;
+﻿using Nightfall.Stats;
+using UnityEngine;
 
-// 1-hit direct-to-inventory harvestable resource (Wheat & surface Rocks).
-// Struck once by PlayerController attack -> adds item directly into InventoryManager and depletes/destroys cleanly.
+/// <summary>
+/// Pickup-ONLY world resource (Small Stone, Wheat, Small Coal chunk).
+/// Players look at the item in range and press [E] via PlayerWorldInteraction to pick it up.
+/// Never auto-picked up on walk-up, never harvested by left-click attacks/mining, and never consumes tool durability.
+/// </summary>
+[DisallowMultipleComponent]
 public class CollectableRock : MonoBehaviour
 {
-    [Header("Cấu hình tương tác")]
-    public float interactDistance = 3f;
+    [Header("Pickup Configuration")]
+    public float interactDistance = 3.5f;
     public string itemGivenName = "Stone";
     [Min(1)] public int quantity = 1;
 
     [Header("Nightfall Inventory Mapping")]
-    [Tooltip("Exact ItemCode in ItemCatalog (e.g. 'wheat' or 'stone'). Leave empty to infer from itemGivenName.")]
+    [Tooltip("Exact ItemCode in ItemCatalog (e.g. 'wheat', 'stone', 'coal'). Leave empty to infer from itemGivenName.")]
     [SerializeField] private string itemCode;
-    [Tooltip("Optional legacy E-key pickup. Keep false so 1-hit left-click harvest is the primary interaction.")]
+
+    [Header("Interact Pickup ([E] Key Only)")]
+    [Tooltip("Disabled by default: players must press [E] to pick up rather than auto-collecting on walk-up.")]
+    [SerializeField] private bool autoPickupOnApproach = false;
+    [Tooltip("World-space radius for raycast/interact trigger collider around small ground items.")]
+    [SerializeField, Min(0.25f)] private float autoPickupRadius = 0.75f;
+    [Tooltip("Allow picking up via PlayerWorldInteraction [E] prompt when looking at this item.")]
+    [SerializeField] private bool allowInteractKeyPickup = true;
+    [SerializeField, Min(0.05f)] private float retryInterval = 0.25f;
+
+    // Preserved serialized field for backward compatibility with older prefab YAML.
+#pragma warning disable 0414
+    [HideInInspector]
     [SerializeField] private bool allowLegacyKeyPickup = false;
+#pragma warning restore 0414
 
-    private bool harvested;
+    private const string PickupTriggerChildName = "PickupTrigger";
+    private static float lastFullBagToastTime = -10f;
 
-    public bool CanHarvest => !harvested && isActiveAndEnabled;
-    public bool IsRockHarvestable => string.Equals(ResolveItemCode(), "stone", System.StringComparison.OrdinalIgnoreCase);
+    private bool collected;
+    private int remainingQuantity;
+    private float nextAttemptTime;
+    private SphereCollider pickupTrigger;
+
+    public bool CanPickup => !collected && isActiveAndEnabled && remainingQuantity > 0;
+    public bool AutoPickupOnApproach => autoPickupOnApproach;
+    public bool AllowInteractKeyPickup => allowInteractKeyPickup;
+    public string ResolvedItemCode => ResolveItemCode();
+
+    public string PickupDisplayName
+    {
+        get
+        {
+            string code = ResolveItemCode();
+            if (!string.IsNullOrEmpty(code))
+            {
+                string display = ItemGameplayRules.GetResourceDisplayName(code);
+                if (!string.IsNullOrWhiteSpace(display))
+                    return display;
+            }
+            return string.IsNullOrWhiteSpace(itemGivenName) ? name : itemGivenName;
+        }
+    }
+
+    private void Awake()
+    {
+        // Enforce strict separation: a Pickup-only resource must never also have an active Harvest/Mining TreeHealths.
+        TreeHealths[] legacyHealths = GetComponentsInChildren<TreeHealths>(true);
+        for (int i = 0; i < legacyHealths.Length; i++)
+        {
+            if (legacyHealths[i] != null && legacyHealths[i].enabled)
+            {
+                legacyHealths[i].enabled = false;
+                Debug.LogWarning($"[WorldPickup] Disabled conflicting TreeHealths on pickup resource '{name}'.", this);
+            }
+        }
+
+        EnsurePickupPhysics();
+    }
 
     private void OnEnable()
     {
-        harvested = false;
+        collected = false;
+        remainingQuantity = Mathf.Max(1, quantity);
+        nextAttemptTime = 0f;
+        UpdatePickupTriggerRadius();
     }
 
-    private void Update()
+    private void EnsurePickupPhysics()
     {
-        if (!allowLegacyKeyPickup || harvested) return;
-        if (Input.GetKeyDown(KeyCode.E))
+        // Player uses CharacterController without a Rigidbody; a kinematic Rigidbody on the pickup root
+        // ensures Unity PhysX reliably dispatches OnTriggerEnter/OnTriggerStay to this component.
+        Rigidbody rb = GetComponent<Rigidbody>();
+        if (rb == null)
         {
-            GameObject player = GameObject.FindGameObjectWithTag("Player");
-            if (player != null && Vector3.Distance(transform.position, player.transform.position) <= interactDistance)
-            {
-                TryHarvestOneHit();
-            }
+            rb = gameObject.AddComponent<Rigidbody>();
         }
+        rb.isKinematic = true;
+        rb.useGravity = false;
+
+        Transform child = transform.Find(PickupTriggerChildName);
+        if (child == null)
+        {
+            var triggerGo = new GameObject(PickupTriggerChildName);
+            triggerGo.layer = gameObject.layer;
+            triggerGo.transform.SetParent(transform, false);
+            child = triggerGo.transform;
+        }
+
+        pickupTrigger = child.GetComponent<SphereCollider>();
+        if (pickupTrigger == null)
+        {
+            pickupTrigger = child.gameObject.AddComponent<SphereCollider>();
+        }
+        pickupTrigger.isTrigger = true;
+        pickupTrigger.enabled = true;
+        child.gameObject.SetActive(true);
+        UpdatePickupTriggerRadius();
     }
 
-    // Triggered once per swing by PlayerController.CheckHitAndDamageEnemies().
-    public bool TryHarvestOneHit()
+    private void UpdatePickupTriggerRadius()
     {
-        if (harvested || !isActiveAndEnabled) return false;
-        harvested = true;
+        if (pickupTrigger == null) return;
+        Vector3 lossy = pickupTrigger.transform.lossyScale;
+        float maxAxis = Mathf.Max(0.001f, Mathf.Max(Mathf.Abs(lossy.x), Mathf.Max(Mathf.Abs(lossy.y), Mathf.Abs(lossy.z))));
+        pickupTrigger.radius = autoPickupRadius / maxAxis;
+    }
 
-        int amount = Mathf.Max(1, quantity);
+    private static bool IsPlayer(Collider other)
+    {
+        if (other == null) return false;
+        return other.CompareTag("Player") ||
+               other.transform.root.CompareTag("Player") ||
+               other.GetComponentInParent<PlayerEquipment>() != null;
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        HandleApproach(other);
+    }
+
+    private void OnTriggerStay(Collider other)
+    {
+        HandleApproach(other);
+    }
+
+    private void HandleApproach(Collider other)
+    {
+        if (!autoPickupOnApproach || collected || !isActiveAndEnabled) return;
+        if (!IsPlayer(other)) return;
+        if (Time.time < nextAttemptTime) return;
+        TryPickup();
+    }
+
+    /// <summary>
+    /// Transfers this ground pickup resource directly into InventoryManager.
+    /// Preserves ItemId and ItemCode, handles partial/full inventory safely, and depletes its pooled spawner spot.
+    /// </summary>
+    public bool TryPickup() => TryPickup(out _);
+
+    public bool TryPickup(out bool inventoryFull)
+    {
+        inventoryFull = false;
+        if (collected || !isActiveAndEnabled) return false;
+        if (remainingQuantity <= 0) remainingQuantity = Mathf.Max(1, quantity);
+
         string resolvedCode = ResolveItemCode();
+        ItemDatabase database = ItemDatabase.Instance;
+        InventoryManager inventory = InventoryManager.Instance;
 
         ItemDefinitionSO def = null;
-        if (ItemDatabase.Instance != null && ItemDatabase.Instance.Catalog != null && !string.IsNullOrEmpty(resolvedCode))
+        if (database != null && database.Catalog != null && !string.IsNullOrEmpty(resolvedCode))
         {
-            def = ItemDatabase.Instance.Catalog.GetByCode(resolvedCode);
+            def = database.Catalog.GetByCode(resolvedCode);
         }
 
-        var inventory = InventoryManager.Instance;
         ItemData itemData = null;
-        if (inventory != null)
+        if (def != null)
         {
-            if (def != null)
-                itemData = inventory.GetItemData(def.ItemId);
-            else if (!string.IsNullOrEmpty(resolvedCode))
-                itemData = FindItemDataByCode(inventory, resolvedCode);
+            if (inventory != null) itemData = inventory.GetItemData(def.ItemId);
+            if (itemData == null && database != null) itemData = database.GetItemById(def.ItemId);
         }
 
-        if (inventory != null && itemData != null)
+        if (inventory == null || itemData == null)
         {
-            int remaining = inventory.AddItem(itemData, amount);
-            if (remaining > 0 && def != null && def.WorldPrefab != null)
-            {
-                RewardWorldDrop.Spawn(def, remaining, transform.position + Vector3.up * 0.45f);
-            }
-            Debug.Log($"[Harvest1Hit] Collected {itemData.name} ({itemData.itemCode}) x{amount - remaining} into Inventory" +
-                      (remaining > 0 ? $" (dropped {remaining} due to full bag)." : "."), this);
+            nextAttemptTime = Time.time + retryInterval;
+            Debug.LogWarning($"[WorldPickup] Could not resolve Inventory/ItemData for ItemCode '{resolvedCode}' on '{name}'.", this);
+            return false;
         }
-        else if (def != null && def.WorldPrefab != null)
+
+        int before = remainingQuantity;
+        int remaining = inventory.AddItem(itemData, before);
+        if (remaining < 0 || remaining > before)
         {
-            RewardWorldDrop.Spawn(def, amount, transform.position + Vector3.up * 0.45f);
-            Debug.LogWarning($"[Harvest1Hit] InventoryManager unavailable; spawned world drop for '{resolvedCode}' x{amount}.", this);
+            nextAttemptTime = Time.time + retryInterval;
+            Debug.LogError($"[WorldPickup] Invalid AddItem remainder ({remaining}) for '{resolvedCode}'.", this);
+            return false;
+        }
+
+        int picked = before - remaining;
+        remainingQuantity = remaining;
+
+        if (picked <= 0)
+        {
+            inventoryFull = true;
+            nextAttemptTime = Time.time + retryInterval;
+            if (Application.isPlaying && Time.unscaledTime - lastFullBagToastTime >= 2f)
+            {
+                lastFullBagToastTime = Time.unscaledTime;
+                GameplayFeedbackToastUI.ShowWarning("Inventory full!");
+            }
+            return false;
+        }
+
+        Debug.Log($"[WorldPickup] Picked up {itemData.name} ({itemData.itemCode}, id={itemData.id}) x{picked}" +
+                  (remainingQuantity > 0 ? $" ({remainingQuantity} left on ground)." : "."), this);
+
+        if (remainingQuantity == 0)
+        {
+            collected = true;
+            DepleteOrDestroy();
         }
         else
         {
-            Debug.LogWarning($"[Harvest1Hit] Could not resolve ItemCode '{resolvedCode}' for '{name}'.", this);
+            nextAttemptTime = Time.time + retryInterval;
         }
 
-        DepleteOrDestroy();
         return true;
     }
 
@@ -95,21 +235,11 @@ public class CollectableRock : MonoBehaviour
         string hint = string.IsNullOrWhiteSpace(itemGivenName) ? name : itemGivenName;
         string lower = hint.Trim().ToLowerInvariant();
         if (lower.Contains("wheat")) return "wheat";
+        if (lower.Contains("coal")) return "coal";
         if (lower.Contains("stone") || lower.Contains("rock")) return "stone";
         if (lower.Contains("apple")) return "apple";
         if (lower.Contains("wood")) return "wood";
         return lower.Replace(" ", "_");
-    }
-
-    private static ItemData FindItemDataByCode(InventoryManager inventory, string code)
-    {
-        if (inventory == null || string.IsNullOrEmpty(code)) return null;
-        if (ItemDatabase.Instance != null && ItemDatabase.Instance.Catalog != null)
-        {
-            var def = ItemDatabase.Instance.Catalog.GetByCode(code);
-            if (def != null) return inventory.GetItemData(def.ItemId);
-        }
-        return null;
     }
 
     private void DepleteOrDestroy()

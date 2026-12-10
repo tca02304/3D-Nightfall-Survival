@@ -336,27 +336,34 @@ MonoBehaviour:
   obstacleLayers:
     serializedVersion: 2
     m_Bits: 256
-  checkOverlapRadius: 1.5
+  checkOverlapRadius: 2.2
   spawnOffsetY: 0
+  useTierProbabilitySpawn: 1
+  tierSpawnProfile: {fileID: 11400000, guid: 68865dbab4c53734499183887f7e6d00, type: 2}
+  totalOreSpawnCount: 220
+  minOreDistance: 6
+  maxSlopeAngle: 25
+  crossSpawnerClearance: 2.4
+  useCrossSpawnerRegistry: 1
   oreList:
   - oreName: Adamatite
     orePrefab: {fileID: 301687698143526247, guid: 7d7fe0c83e43fc94ab75184cb83822f8, type: 3}
-    spawnCount: 30
+    spawnCount: 15
   - oreName: Coal
     orePrefab: {fileID: 1475244732079135290, guid: 779d7510b161e364393ef249911d640a, type: 3}
-    spawnCount: 50
+    spawnCount: 70
   - oreName: Iron
     orePrefab: {fileID: 8683354719038116051, guid: 4e072fdc93118f944b54651571eafc7e, type: 3}
-    spawnCount: 50
+    spawnCount: 62
   - oreName: Gold
     orePrefab: {fileID: 5517968273533924186, guid: 66c256d75d245bd43b170e0745333842, type: 3}
     spawnCount: 40
   - oreName: Mithr
     orePrefab: {fileID: 8316252382602924976, guid: d102c11d7551c3a42be715be025d2d98, type: 3}
-    spawnCount: 35
+    spawnCount: 26
   - oreName: Obanium
     orePrefab: {fileID: 7665964216826654402, guid: 111a8f330f6c80f4e9b58421631d3858, type: 3}
-    spawnCount: 25
+    spawnCount: 7
   player: {fileID: 0}
   playerTag: Player
   visibleSpawnRadius: 120
@@ -407,6 +414,7 @@ Transform:
   - {fileID: 8695131309638260896}
   - {fileID: 2046407289819518152}
   - {fileID: 5707143332740362001}
+  - {fileID: 8083917412828054428}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2722527315897697253
@@ -694,12 +702,32 @@ MonoBehaviour:
   terrain: {fileID: 205167879297587557}
   treePrefabs:
   - {fileID: 4843524868254211946, guid: 0b7c39db641be5044ab85ba9f56a629a, type: 3}
+  tierSpawnProfile: {fileID: 0}
+  weightedPrefabs: []
+  applyGuaranteedCounts: 1
+  maxSlopeAngle: 30
+  crossSpawnerClearance: 1.2
+  useCrossSpawnerRegistry: 1
+  allowClusterSpawn: 0
+  clusterMinSize: 2
+  clusterMaxSize: 4
+  clusterSpreadRadius: 7.5
+  clusterMemberMinDistance: 2.6
+  alignSubtleSlopeTilt: 0
   centerPoint: {fileID: 8695131309638260896}
   spawnRadius: 493.8
-  numberOfTrees: 90
+  numberOfTrees: 220
+  minTreeCount: 0
+  maxTreeCount: 0
+  densityMultiplier: 1
+  minTreeDistance: 5.5
   groundLayers:
     serializedVersion: 2
     m_Bits: 8
+  obstacleLayers:
+    serializedVersion: 2
+    m_Bits: 256
+  obstacleCheckRadius: 3.5
   spawnOffsetY: 0
   player: {fileID: 0}
   playerTag: Player
@@ -1015,6 +1043,91 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4.69449, y: 2.944179, z: 3.5284386}
   m_Center: {x: 0.023992775, y: 1.0893152, z: -0.015094817}
+--- !u!1 &3796051487246568837
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8083917412828054428}
+  - component: {fileID: 4583283422379898222}
+  m_Layer: 0
+  m_Name: RockClusterSpawner
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8083917412828054428
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3796051487246568837}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 343, y: -27.323395, z: 184.20801}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 554731852638608558}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4583283422379898222
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3796051487246568837}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a671ade79d13e34cbec11d92aa509d6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  terrain: {fileID: 205167879297587557}
+  treePrefabs: []
+  tierSpawnProfile: {fileID: 11400000, guid: 28b58094e3e8c6547b06a4b47ae0f826, type: 2}
+  weightedPrefabs: []
+  applyGuaranteedCounts: 0
+  maxSlopeAngle: 28
+  crossSpawnerClearance: 1.6
+  useCrossSpawnerRegistry: 1
+  allowClusterSpawn: 1
+  clusterMinSize: 2
+  clusterMaxSize: 4
+  clusterSpreadRadius: 7.5
+  clusterMemberMinDistance: 2.8
+  alignSubtleSlopeTilt: 1
+  centerPoint: {fileID: 8695131309638260896}
+  spawnRadius: 485
+  numberOfTrees: 140
+  minTreeCount: 0
+  maxTreeCount: 0
+  densityMultiplier: 1
+  minTreeDistance: 11
+  groundLayers:
+    serializedVersion: 2
+    m_Bits: 8
+  obstacleLayers:
+    serializedVersion: 2
+    m_Bits: 256
+  obstacleCheckRadius: 4.5
+  spawnOffsetY: -0.06
+  player: {fileID: 0}
+  playerTag: Player
+  visibleSpawnRadius: 150
+  visibleDespawnRadius: 180
+  checkInterval: 0.25
+  prewarmPerPrefab: 12
+  enableLeftClickInteract: 0
+  interactDistance: 3.5
+  interactLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  rayFromScreenCenter: 0
 --- !u!1 &3798706827534583784
 GameObject:
   m_ObjectHideFlags: 0
@@ -1063,19 +1176,39 @@ MonoBehaviour:
   terrain: {fileID: 205167879297587557}
   treePrefabs:
   - {fileID: 7459371780701216422, guid: dacb1be7214e18b4982f5398b8eaca29, type: 3}
+  tierSpawnProfile: {fileID: 11400000, guid: 8ff36988902234c4ca12394de11aa642, type: 2}
+  weightedPrefabs: []
+  applyGuaranteedCounts: 1
+  maxSlopeAngle: 30
+  crossSpawnerClearance: 2.2
+  useCrossSpawnerRegistry: 1
+  allowClusterSpawn: 0
+  clusterMinSize: 2
+  clusterMaxSize: 4
+  clusterSpreadRadius: 7.5
+  clusterMemberMinDistance: 2.6
+  alignSubtleSlopeTilt: 0
   centerPoint: {fileID: 6687598614185441858}
   spawnRadius: 300
   numberOfTrees: 140
+  minTreeCount: 0
+  maxTreeCount: 0
+  densityMultiplier: 1
+  minTreeDistance: 6
   groundLayers:
     serializedVersion: 2
     m_Bits: 8
+  obstacleLayers:
+    serializedVersion: 2
+    m_Bits: 256
+  obstacleCheckRadius: 3.5
   spawnOffsetY: 0
   player: {fileID: 0}
   playerTag: Player
   visibleSpawnRadius: 190
   visibleDespawnRadius: 220
   checkInterval: 0.25
-  prewarmPerPrefab: 12
+  prewarmPerPrefab: 10
   enableLeftClickInteract: 0
   interactDistance: 3.5
   interactLayers:
@@ -1247,19 +1380,39 @@ MonoBehaviour:
   terrain: {fileID: 205167879297587557}
   treePrefabs:
   - {fileID: 6505055122990299065, guid: c631077cd73e1de4c9fa20f36a7154be, type: 3}
+  tierSpawnProfile: {fileID: 11400000, guid: 8ff36988902234c4ca12394de11aa642, type: 2}
+  weightedPrefabs: []
+  applyGuaranteedCounts: 1
+  maxSlopeAngle: 30
+  crossSpawnerClearance: 2.2
+  useCrossSpawnerRegistry: 1
+  allowClusterSpawn: 0
+  clusterMinSize: 2
+  clusterMaxSize: 4
+  clusterSpreadRadius: 7.5
+  clusterMemberMinDistance: 2.6
+  alignSubtleSlopeTilt: 0
   centerPoint: {fileID: 5364627146494519181}
   spawnRadius: 300
   numberOfTrees: 140
+  minTreeCount: 0
+  maxTreeCount: 0
+  densityMultiplier: 1
+  minTreeDistance: 6
   groundLayers:
     serializedVersion: 2
     m_Bits: 8
+  obstacleLayers:
+    serializedVersion: 2
+    m_Bits: 256
+  obstacleCheckRadius: 3.5
   spawnOffsetY: 0
   player: {fileID: 0}
   playerTag: Player
   visibleSpawnRadius: 190
   visibleDespawnRadius: 220
   checkInterval: 0.25
-  prewarmPerPrefab: 12
+  prewarmPerPrefab: 10
   enableLeftClickInteract: 0
   interactDistance: 3.5
   interactLayers:
@@ -1894,17 +2047,37 @@ MonoBehaviour:
   terrain: {fileID: 205167879297587557}
   treePrefabs:
   - {fileID: 5452570388539148895, guid: 9de01b87804adf04fb9701e36d8cef18, type: 3}
+  tierSpawnProfile: {fileID: 11400000, guid: 8ff36988902234c4ca12394de11aa642, type: 2}
+  weightedPrefabs: []
+  applyGuaranteedCounts: 1
+  maxSlopeAngle: 30
+  crossSpawnerClearance: 2.2
+  useCrossSpawnerRegistry: 1
+  allowClusterSpawn: 0
+  clusterMinSize: 2
+  clusterMaxSize: 4
+  clusterSpreadRadius: 7.5
+  clusterMemberMinDistance: 2.6
+  alignSubtleSlopeTilt: 0
   centerPoint: {fileID: 2438609159529722563}
   spawnRadius: 300
-  numberOfTrees: 100
+  numberOfTrees: 140
+  minTreeCount: 0
+  maxTreeCount: 0
+  densityMultiplier: 1
+  minTreeDistance: 6
   groundLayers:
     serializedVersion: 2
     m_Bits: 8
+  obstacleLayers:
+    serializedVersion: 2
+    m_Bits: 256
+  obstacleCheckRadius: 3.5
   spawnOffsetY: 0
   player: {fileID: 0}
   playerTag: Player
-  visibleSpawnRadius: 150
-  visibleDespawnRadius: 175
+  visibleSpawnRadius: 190
+  visibleDespawnRadius: 220
   checkInterval: 0.25
   prewarmPerPrefab: 10
   enableLeftClickInteract: 0
@@ -2187,12 +2360,32 @@ MonoBehaviour:
   terrain: {fileID: 205167879297587557}
   treePrefabs:
   - {fileID: 3557289926290716966, guid: a8a6216d7597b0240a5a0473127219d8, type: 3}
+  tierSpawnProfile: {fileID: 0}
+  weightedPrefabs: []
+  applyGuaranteedCounts: 1
+  maxSlopeAngle: 30
+  crossSpawnerClearance: 0.8
+  useCrossSpawnerRegistry: 1
+  allowClusterSpawn: 0
+  clusterMinSize: 2
+  clusterMaxSize: 4
+  clusterSpreadRadius: 7.5
+  clusterMemberMinDistance: 2.6
+  alignSubtleSlopeTilt: 0
   centerPoint: {fileID: 2046407289819518152}
   spawnRadius: 500
   numberOfTrees: 120
+  minTreeCount: 0
+  maxTreeCount: 0
+  densityMultiplier: 1
+  minTreeDistance: 5
   groundLayers:
     serializedVersion: 2
     m_Bits: 8
+  obstacleLayers:
+    serializedVersion: 2
+    m_Bits: 256
+  obstacleCheckRadius: 3
   spawnOffsetY: 0
   player: {fileID: 0}
   playerTag: Player
@@ -3280,19 +3473,39 @@ MonoBehaviour:
   terrain: {fileID: 205167879297587557}
   treePrefabs:
   - {fileID: 5172779862636978998, guid: 66abe782235e73948a344f1742a3facb, type: 3}
+  tierSpawnProfile: {fileID: 11400000, guid: 8ff36988902234c4ca12394de11aa642, type: 2}
+  weightedPrefabs: []
+  applyGuaranteedCounts: 1
+  maxSlopeAngle: 30
+  crossSpawnerClearance: 2.2
+  useCrossSpawnerRegistry: 1
+  allowClusterSpawn: 0
+  clusterMinSize: 2
+  clusterMaxSize: 4
+  clusterSpreadRadius: 7.5
+  clusterMemberMinDistance: 2.6
+  alignSubtleSlopeTilt: 0
   centerPoint: {fileID: 4682718478050377096}
   spawnRadius: 300
-  numberOfTrees: 180
+  numberOfTrees: 140
+  minTreeCount: 0
+  maxTreeCount: 0
+  densityMultiplier: 1
+  minTreeDistance: 6
   groundLayers:
     serializedVersion: 2
     m_Bits: 8
+  obstacleLayers:
+    serializedVersion: 2
+    m_Bits: 256
+  obstacleCheckRadius: 3.5
   spawnOffsetY: 0
   player: {fileID: 0}
   playerTag: Player
   visibleSpawnRadius: 190
   visibleDespawnRadius: 220
   checkInterval: 0.25
-  prewarmPerPrefab: 12
+  prewarmPerPrefab: 10
   enableLeftClickInteract: 0
   interactDistance: 3.5
   interactLayers:

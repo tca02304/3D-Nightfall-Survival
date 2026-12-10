@@ -1,75 +1,124 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Nightfall.Crafting
 {
-    public sealed class FurnacePanelUI : MonoBehaviour
+    public sealed class FurnacePanelUI : MonoBehaviour, IDropHandler
     {
+        [Header("Core References")]
         [SerializeField] private FurnaceController furnace;
         [SerializeField] private Image oreIcon, fuelIcon, outputIcon;
         [SerializeField] private TMP_Text oreCount, fuelCount, outputCount, remainingFuelLabel;
         [SerializeField] private Slider progress;
         [SerializeField] private TMP_Text statusLabel;
+
+        [Header("Visual Feedback & Sorting (Inspector Configurable)")]
+        [SerializeField] private int panelSortingOrder = 115;
+        [SerializeField] private Image flameIndicator;
+        [SerializeField] private TMP_Text progressPercentLabel;
+        [SerializeField] private TMP_Text collectHintLabel;
+        [SerializeField] private Color flameActiveColor = new Color(1.0f, 0.56f, 0.14f, 1f);
+        [SerializeField] private Color flameIdleColor = new Color(0.28f, 0.30f, 0.36f, 0.72f);
+        [SerializeField] private Color statusSmeltingColor = new Color(0.98f, 0.78f, 0.30f, 1f);
+        [SerializeField] private Color statusIdleColor = new Color(0.76f, 0.82f, 0.90f, 1f);
+        [SerializeField] private Color statusWarningColor = new Color(0.98f, 0.45f, 0.34f, 1f);
+
         private FurnaceController subscribed;
+        private Canvas panelCanvas;
+        private Vector2 lastParentSize;
+
+        public int PanelSortingOrder => panelSortingOrder;
+        public Canvas PanelCanvas => panelCanvas;
 
         // Subscribe the panel to the selected furnace only when the panel is active.
         private void OnEnable()
         {
-            EnsureStatusLabel();
-            EnsureNonOverlappingPosition();
+            EnsureCanvasSorting();
+            EnsureVisualSubElements();
+            EnsureNonOverlappingPosition(true);
             Subscribe();
             Refresh();
         }
 
-        private void EnsureNonOverlappingPosition()
+        private void LateUpdate()
+        {
+            EnsureNonOverlappingPosition(false);
+        }
+
+        private void EnsureCanvasSorting()
+        {
+            if (panelCanvas == null)
+            {
+                panelCanvas = GetComponent<Canvas>();
+                if (panelCanvas == null) panelCanvas = gameObject.AddComponent<Canvas>();
+            }
+            if (GetComponent<GraphicRaycaster>() == null)
+                gameObject.AddComponent<GraphicRaycaster>();
+            panelCanvas.overrideSorting = true;
+            panelCanvas.sortingOrder = panelSortingOrder;
+        }
+
+        private void EnsureNonOverlappingPosition(bool force)
         {
             var rt = transform as RectTransform;
             var parentRt = transform.parent as RectTransform;
             if (rt == null || parentRt == null) return;
-            float parentH = parentRt.rect.height;
-            float parentW = parentRt.rect.width;
-            if (parentH <= 1f || parentW <= 1f) return;
+            Vector2 parentSize = parentRt.rect.size;
+            if (parentSize.x <= 1f || parentSize.y <= 1f) return;
+            if (!force && (parentSize - lastParentSize).sqrMagnitude < 1f) return;
+            lastParentSize = parentSize;
 
-            // Keep FurnacePanel docked cleanly in the upper band above Inventory slots and inside viewport bounds.
-            float scale = Mathf.Min(1f, (parentW - 40f) / Mathf.Max(1f, rt.rect.width), (parentH * 0.44f) / Mathf.Max(1f, rt.rect.height));
-            scale = Mathf.Clamp(scale, 0.55f, 1f);
+            // Keep FurnacePanel docked cleanly in the upper band above InventoryGrid and inside viewport bounds.
+            float scale = Mathf.Min(
+                1f,
+                (parentSize.x - 40f) / Mathf.Max(1f, rt.rect.width),
+                (parentSize.y * 0.40f) / Mathf.Max(1f, rt.rect.height));
+            scale = Mathf.Clamp(scale, 0.50f, 1f);
             rt.localScale = new Vector3(scale, scale, 1f);
             float halfPanelH = rt.rect.height * 0.5f * scale;
-            float topY = (parentH * 0.5f) - halfPanelH - 18f;
-            rt.anchoredPosition = new Vector2(0f, Mathf.Max(80f, topY));
+            float topY = (parentSize.y * 0.5f) - halfPanelH - 16f;
+            rt.anchoredPosition = new Vector2(0f, Mathf.Max(68f, topY));
         }
 
         // Closing the UI unsubscribes presentation without stopping furnace processing.
-        private void OnDisable() { if (subscribed != null) subscribed.OnFurnaceChanged -= Refresh; subscribed = null; }
+        private void OnDisable()
+        {
+            if (subscribed != null) subscribed.OnFurnaceChanged -= Refresh;
+            subscribed = null;
+        }
 
         // Bind a dynamically placed furnace when the existing interact system opens the panel.
-        public void Bind(FurnaceController target) { furnace = target; if (isActiveAndEnabled) Subscribe(); Refresh(); }
-
-        private void EnsureStatusLabel()
+        public void Bind(FurnaceController target)
         {
-            if (statusLabel != null) return;
-            var existing = transform.Find("StatusLabel");
-            if (existing != null)
+            furnace = target;
+            if (isActiveAndEnabled) Subscribe();
+            Refresh();
+        }
+
+        private void EnsureVisualSubElements()
+        {
+            if (statusLabel == null)
             {
-                statusLabel = existing.GetComponent<TMP_Text>();
-                if (statusLabel != null) return;
+                var existing = transform.Find("StatusLabel");
+                if (existing != null) statusLabel = existing.GetComponent<TMP_Text>();
             }
-            var go = new GameObject("StatusLabel", typeof(RectTransform));
-            go.transform.SetParent(transform, false);
-            var rt = (RectTransform)go.transform;
-            rt.anchorMin = new Vector2(0.5f, 0.5f);
-            rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = new Vector2(120f, -143f);
-            rt.sizeDelta = new Vector2(280f, 28f);
-            var tmp = go.AddComponent<TextMeshProUGUI>();
-            if (remainingFuelLabel != null && remainingFuelLabel.font != null) tmp.font = remainingFuelLabel.font;
-            tmp.fontSize = 14f;
-            tmp.alignment = TextAlignmentOptions.Right;
-            tmp.color = new Color(0.95f, 0.85f, 0.55f, 1f);
-            tmp.raycastTarget = false;
-            statusLabel = tmp;
+            if (flameIndicator == null)
+            {
+                var existing = transform.Find("FlameBadge");
+                if (existing != null) flameIndicator = existing.GetComponent<Image>();
+            }
+            if (progressPercentLabel == null)
+            {
+                var existing = transform.Find("ProgressPercent");
+                if (existing != null) progressPercentLabel = existing.GetComponent<TMP_Text>();
+            }
+            if (collectHintLabel == null)
+            {
+                var existing = transform.Find("CollectHint");
+                if (existing != null) collectHintLabel = existing.GetComponent<TMP_Text>();
+            }
         }
 
         // Keep only one subscription even when the same furnace is opened repeatedly.
@@ -81,23 +130,78 @@ namespace Nightfall.Crafting
             if (subscribed != null) subscribed.OnFurnaceChanged += Refresh;
         }
 
-        // Refresh material icons, exact amounts, burn credits, and progress using existing item data.
+        // Refresh material icons, exact amounts, burn credits, flame state, and progress using existing item data.
         public void Refresh()
         {
             RenderSlot(oreIcon, oreCount, furnace != null ? furnace.OreId : 0, furnace != null ? furnace.OreAmount : 0);
             RenderSlot(fuelIcon, fuelCount, furnace != null ? furnace.FuelId : 0, furnace != null ? furnace.FuelAmount : 0);
             RenderSlot(outputIcon, outputCount, furnace != null ? furnace.OutputId : 0, furnace != null ? furnace.OutputAmount : 0);
-            if (statusLabel != null) statusLabel.text = furnace != null ? furnace.Status : "No furnace";
-            if (progress != null) progress.normalizedValue = furnace != null ? furnace.Progress01 : 0f;
-            if (remainingFuelLabel != null) remainingFuelLabel.text = "Fuel credits: " + (furnace != null ? furnace.RemainingFuelUses : 0);
+
+            string status = furnace != null ? furnace.Status : "No furnace";
+            float pct = furnace != null ? furnace.Progress01 : 0f;
+            int fuelUses = furnace != null ? furnace.RemainingFuelUses : 0;
+            bool isSmelting = string.Equals(status, "Smelting", System.StringComparison.OrdinalIgnoreCase);
+
+            if (statusLabel != null)
+            {
+                statusLabel.text = status;
+                if (isSmelting) statusLabel.color = statusSmeltingColor;
+                else if (status.Contains("full") || status.Contains("Invalid") || status.Contains("Collect")) statusLabel.color = statusWarningColor;
+                else statusLabel.color = statusIdleColor;
+            }
+
+            if (progress != null)
+                progress.normalizedValue = pct;
+
+            if (progressPercentLabel != null)
+                progressPercentLabel.text = isSmelting ? $"{Mathf.RoundToInt(pct * 100f)}%" : (pct > 0.001f ? $"{Mathf.RoundToInt(pct * 100f)}% (Paused)" : "IDLE");
+
+            if (remainingFuelLabel != null)
+                remainingFuelLabel.text = $"Fuel credits: {fuelUses}";
+
+            if (flameIndicator != null)
+                flameIndicator.color = (isSmelting || fuelUses > 0) ? flameActiveColor : flameIdleColor;
+
+            if (collectHintLabel != null)
+            {
+                bool hasOutput = furnace != null && furnace.OutputAmount > 0;
+                collectHintLabel.gameObject.SetActive(hasOutput);
+            }
         }
 
         // Render only the item image, never disable the entire furnace slot object.
         private static void RenderSlot(Image icon, TMP_Text text, int id, int amount)
         {
             var d = ItemDatabase.Instance != null ? ItemDatabase.Instance.GetDefinitionById(id) : null;
-            if (icon != null) { icon.sprite = d != null ? d.Icon : null; icon.enabled = amount > 0 && icon.sprite != null; icon.preserveAspect = true; }
-            if (text != null) text.text = amount > 0 ? amount.ToString() : string.Empty;
+            if (icon != null)
+            {
+                icon.sprite = d != null ? d.Icon : null;
+                icon.color = Color.white;
+                icon.enabled = amount > 0 && icon.sprite != null;
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+            }
+            if (text != null)
+            {
+                text.text = amount > 0 ? amount.ToString() : string.Empty;
+                text.raycastTarget = false;
+            }
+        }
+
+        // Catch drops released anywhere on the Furnace panel background so items safely return instead of dropping into the world.
+        public void OnDrop(PointerEventData eventData)
+        {
+            if (EquipmentSlotUI.ActiveEquipmentDrag != null)
+            {
+                EquipmentSlotUI.ActiveEquipmentDrag.CancelExternalDrop();
+                return;
+            }
+            if (eventData != null && eventData.pointerDrag != null)
+            {
+                var drag = eventData.pointerDrag.GetComponent<DraggableItem>();
+                if (drag != null && DraggableItem.ActiveDrag == drag)
+                    drag.CompleteExternalDrop();
+            }
         }
 
         // Support inventory drag-drop handlers without introducing a second inventory manager.
@@ -105,6 +209,10 @@ namespace Nightfall.Crafting
 
         // Support inventory drag-drop handlers for the fuel slot.
         public bool InsertFuelFromSlot(int slotIndex, int amount) => furnace != null && furnace.TryInsertFuelFromSlot(slotIndex, amount);
+
+        // Support CursorSlot click deposits (full stack or single item) for partial stacks.
+        public bool InsertOreFromCursor(int amount) => furnace != null && furnace.TryInsertOreFromCursor(amount);
+        public bool InsertFuelFromCursor(int amount) => furnace != null && furnace.TryInsertFuelFromCursor(amount);
 
         // Collect finished products with one click on the output slot; no Start or Refund buttons.
         public void TakeAllOutput() { if (furnace != null) furnace.TakeOutput(); }

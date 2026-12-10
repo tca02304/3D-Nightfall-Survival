@@ -13,7 +13,8 @@ GameObject:
   - component: {fileID: 23703437598541787}
   - component: {fileID: 65884547391421755}
   - component: {fileID: 208243736805655561}
-  m_Layer: 10
+  - component: {fileID: 4559316456456677099}
+  m_Layer: 0
   m_Name: workbench
   m_TagString: Build
   m_Icon: {fileID: 0}
@@ -29,8 +30,8 @@ Transform:
   m_GameObject: {fileID: 1709254077376921}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -26.232159, y: 26.720528, z: 7.940262}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.48, y: 0.48, z: 0.48}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4587765826080250}
@@ -126,6 +127,19 @@ NavMeshObstacle:
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: -0.69100004, z: 0}
   m_TimeToStationary: 0.5
+--- !u!114 &4559316456456677099
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1709254077376921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43eb088156e76e34aa77267912873631, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  displayName: Crafting Table
 --- !u!1 &1730242686860875
 GameObject:
   m_ObjectHideFlags: 0
@@ -136,7 +150,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4587765826080250}
   - component: {fileID: 65044625135789424}
-  m_Layer: 15
+  m_Layer: 0
   m_Name: Interactable
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -175,7 +189,7 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 1
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Size: {x: 2.577521, y: 1.799757, z: 0.88774645}
   m_Center: {x: 0, y: -0.7032995, z: 0}

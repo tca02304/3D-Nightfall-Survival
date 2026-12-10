@@ -24,8 +24,13 @@ namespace Nightfall.Stats
         private float feedbackUntil;
         private string feedbackMessage;
         private FurnaceController nearestFurnace;
+        private CraftingTableStation nearestCraftingTable;
         private ChestPowerupReward nearestChest;
         private PowerupPickup nearestPowerup;
+        private CollectableRock nearestWorldPickup;
+        private readonly Collider[] pickupScanBuffer = new Collider[48];
+
+        public string CurrentPromptText => interactionPrompt != null && interactionPrompt.gameObject.activeSelf ? interactionPrompt.text : string.Empty;
 
         // Resolve local player and clear the prompt before game input starts.
         private void Awake()
@@ -63,8 +68,10 @@ namespace Nightfall.Stats
             if (IsInputBlocked())
             {
                 nearestFurnace = null;
+                nearestCraftingTable = null;
                 nearestChest = null;
                 nearestPowerup = null;
+                nearestWorldPickup = null;
                 SetPrompt(null);
                 return;
             }
@@ -143,8 +150,10 @@ namespace Nightfall.Stats
             float maxDistSqr = effectiveReach * effectiveReach;
 
             nearestFurnace = null;
+            nearestCraftingTable = null;
             nearestChest = null;
             nearestPowerup = null;
+            nearestWorldPickup = null;
 
             // 1. Prioritize direct camera crosshair raycast hits within reach.
             if (cam != null)
@@ -168,18 +177,35 @@ namespace Nightfall.Stats
                         }
                         else
                         {
-                            var chest = hit.collider.GetComponentInParent<ChestPowerupReward>();
-                            if (chest != null && chest.isActiveAndEnabled && !chest.IsOpened && hit.distance <= effectiveReach)
+                            var craftingTable = hit.collider.GetComponentInParent<CraftingTableStation>();
+                            if (craftingTable != null && craftingTable.isActiveAndEnabled && hit.distance <= effectiveReach)
                             {
-                                nearestChest = chest;
+                                nearestCraftingTable = craftingTable;
+                            }
+                            else
+                            {
+                                var chest = hit.collider.GetComponentInParent<ChestPowerupReward>();
+                                if (chest != null && chest.isActiveAndEnabled && !chest.IsOpened && hit.distance <= effectiveReach)
+                                {
+                                    nearestChest = chest;
+                                }
+                                else
+                                {
+                                    var worldPickup = hit.collider.GetComponentInParent<CollectableRock>();
+                                    if (worldPickup != null && worldPickup.CanPickup && worldPickup.AllowInteractKeyPickup &&
+                                        hit.distance <= Mathf.Min(effectiveReach, Mathf.Max(2.0f, worldPickup.interactDistance)))
+                                    {
+                                        nearestWorldPickup = worldPickup;
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
 
-            // 2. Fallback to nearest interactable by collider surface distance (respecting look angle for chests).
-            if (nearestPowerup == null && nearestFurnace == null && nearestChest == null)
+            // 2. Fallback to nearest interactable by collider surface distance (respecting look angle).
+            if (nearestPowerup == null && nearestFurnace == null && nearestCraftingTable == null && nearestChest == null && nearestWorldPickup == null)
             {
                 float best = maxDistSqr;
                 foreach (var candidate in FindObjectsByType<ChestPowerupReward>(FindObjectsSortMode.None))
@@ -191,6 +217,7 @@ namespace Nightfall.Stats
                     best = d;
                     nearestChest = candidate;
                     nearestFurnace = null;
+                    nearestCraftingTable = null;
                     nearestPowerup = null;
                 }
                 foreach (var candidate in FindObjectsByType<FurnaceController>(FindObjectsSortMode.None))
@@ -201,6 +228,19 @@ namespace Nightfall.Stats
                     if (cam != null && !IsWithinView(cam, center)) continue;
                     best = d;
                     nearestFurnace = candidate;
+                    nearestCraftingTable = null;
+                    nearestChest = null;
+                    nearestPowerup = null;
+                }
+                foreach (var candidate in FindObjectsByType<CraftingTableStation>(FindObjectsSortMode.None))
+                {
+                    if (!candidate.isActiveAndEnabled) continue;
+                    float d = GetSurfaceDistanceSqr(candidate, origin, out Vector3 center);
+                    if (d > best) continue;
+                    if (cam != null && !IsWithinView(cam, center)) continue;
+                    best = d;
+                    nearestCraftingTable = candidate;
+                    nearestFurnace = null;
                     nearestChest = null;
                     nearestPowerup = null;
                 }
@@ -213,7 +253,35 @@ namespace Nightfall.Stats
                     best = d;
                     nearestPowerup = candidate;
                     nearestFurnace = null;
+                    nearestCraftingTable = null;
                     nearestChest = null;
+                }
+
+                // Scan nearby ground pickups (Small Stone, Wheat, Coal) within look cone for [E] Pick up prompt.
+                if (nearestPowerup == null && nearestFurnace == null && nearestCraftingTable == null && nearestChest == null)
+                {
+                    int hitCount = Physics.OverlapSphereNonAlloc(origin, effectiveReach, pickupScanBuffer, BuildEffectiveRaycastMask(), QueryTriggerInteraction.Collide);
+                    float bestScore = float.PositiveInfinity;
+                    for (int i = 0; i < hitCount; i++)
+                    {
+                        Collider col = pickupScanBuffer[i];
+                        if (col == null) continue;
+                        var candidate = col.GetComponentInParent<CollectableRock>();
+                        if (candidate == null || !candidate.CanPickup || !candidate.AllowInteractKeyPickup) continue;
+                        float allowed = Mathf.Min(effectiveReach, Mathf.Max(2.0f, candidate.interactDistance));
+                        Vector3 toTarget = candidate.transform.position - origin;
+                        float distSqr = toTarget.sqrMagnitude;
+                        if (distSqr > allowed * allowed) continue;
+                        if (cam != null && !IsWithinView(cam, candidate.transform.position)) continue;
+                        // Prefer item closest to crosshair angle and distance.
+                        float angleWeight = cam != null ? Vector3.Angle(cam.transform.forward, toTarget) * 0.08f : 0f;
+                        float score = Mathf.Sqrt(distSqr) + angleWeight;
+                        if (score < bestScore)
+                        {
+                            bestScore = score;
+                            nearestWorldPickup = candidate;
+                        }
+                    }
                 }
             }
 
@@ -232,10 +300,24 @@ namespace Nightfall.Stats
             {
                 prompt = "[E] Open Furnace";
             }
+            else if (nearestCraftingTable != null)
+            {
+                prompt = "[E] Open " + nearestCraftingTable.DisplayName;
+            }
             else if (nearestChest != null)
             {
                 int cost = nearestChest.GoldCost;
                 prompt = cost > 0 ? $"[E] Open Chest ({cost}G)" : "[E] Open Chest";
+            }
+            else if (nearestWorldPickup != null)
+            {
+                prompt = "[E] Pick up " + nearestWorldPickup.PickupDisplayName;
+            }
+            else if (HotbarManager.Instance != null)
+            {
+                var held = HotbarManager.Instance.GetSelectedItem();
+                if (held != null && FurnacePlacement.IsPlaceableStationCode(held.itemCode))
+                    prompt = $"[F / Right-Click] Place {held.name}";
             }
             SetPrompt(prompt);
         }
@@ -256,6 +338,11 @@ namespace Nightfall.Stats
                     UIManager.Instance.OpenFurnace(nearestFurnace);
                 SetPrompt(null);
             }
+            else if (nearestCraftingTable != null)
+            {
+                nearestCraftingTable.OpenCrafting();
+                SetPrompt(null);
+            }
             else if (nearestChest != null)
             {
                 var result = nearestChest.TryOpen(player);
@@ -274,6 +361,18 @@ namespace Nightfall.Stats
                 {
                     Debug.LogWarning($"[Chest] Cannot open {nearestChest.name}: {result}; cost: {nearestChest.GoldCost}", nearestChest);
                 }
+            }
+            else if (nearestWorldPickup != null)
+            {
+                if (!nearestWorldPickup.TryPickup(out bool inventoryFull) && inventoryFull)
+                {
+                    feedbackMessage = "Inventory full!";
+                    feedbackUntil = Time.unscaledTime + feedbackMessageDuration;
+                    SetPrompt(feedbackMessage);
+                    return;
+                }
+                nearestWorldPickup = null;
+                FindNearest();
             }
         }
 

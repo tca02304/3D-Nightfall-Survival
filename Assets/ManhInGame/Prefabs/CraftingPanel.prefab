@@ -1707,6 +1707,7 @@ GameObject:
   - component: {fileID: 2840915818276222278}
   - component: {fileID: 7986503791429102587}
   - component: {fileID: 7200000000000070001}
+  - component: {fileID: 3885916463456149922}
   m_Layer: 5
   m_Name: CraftingPanel
   m_TagString: Untagged
@@ -1735,7 +1736,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -18, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 800, y: 1000}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6579492310422588829
@@ -1854,6 +1855,7 @@ MonoBehaviour:
   screenEdgePadding: 16
   slideDuration: 0.22
   scrollSensitivity: 44
+  drawerSortingOrder: 220
   panelBackgroundColor: {r: 0.09, g: 0.09, b: 0.12, a: 0.97}
   headerColor: {r: 0.16, g: 0.13, b: 0.11, a: 0.99}
   cardBackgroundColor: {r: 0.15, g: 0.15, b: 0.19, a: 0.98}
@@ -1862,6 +1864,22 @@ MonoBehaviour:
   accentColor: {r: 0.96, g: 0.68, b: 0.26, a: 1}
   tabNormalColor: {r: 0.19, g: 0.19, b: 0.24, a: 0.96}
   tabSelectedColor: {r: 0.86, g: 0.52, b: 0.18, a: 1}
+--- !u!114 &3885916463456149922
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8815073979117573412}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2639fc6ac208ebb4d92789febcd2a1f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  horizontalPadding: 24
+  verticalPadding: 20
+  minScale: 0.45
+  maxScale: 1
 --- !u!1 &8862169251604337209
 GameObject:
   m_ObjectHideFlags: 0

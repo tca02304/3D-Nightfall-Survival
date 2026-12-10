@@ -11,12 +11,13 @@ namespace Nightfall.Stats
     // LIVE active state indicators (for timed & conditional powerups), and hover/click info footer.
     public sealed class PowerupGridHUD : MonoBehaviour
     {
-        [SerializeField] private Vector2 cellSize = new Vector2(66, 66);
-        [SerializeField] private Vector2 spacing = new Vector2(7, 7);
+        [SerializeField] private Vector2 cellSize = new Vector2(90, 90);
+        [SerializeField] private Vector2 spacing = new Vector2(10, 10);
         [SerializeField] private PlayerStatProvider provider;
         [SerializeField] private PowerupSlotUI slotTemplate;
-        [SerializeField] private int columns = 6;
-        [SerializeField, Min(16)] private float iconSize = 66f;
+        [SerializeField] private int columns = 5;
+        [SerializeField, Min(16)] private float iconSize = 90f;
+        [SerializeField, Min(48)] private float minIconSize = 74f;
         [SerializeField] private bool fitToPanel = true;
         [SerializeField] private bool showStack = true;
 
@@ -53,6 +54,8 @@ namespace Nightfall.Stats
         public int DistinctPowerupCount { get; private set; }
         public int TotalPowerupStacks { get; private set; }
         public int ActiveTimedBuffCount { get; private set; }
+        public Vector2 CurrentCellSize { get; private set; }
+        public float ConfiguredIconSize => iconSize;
         public event Action OnGridRendered;
 
         private void Awake()
@@ -101,7 +104,7 @@ namespace Nightfall.Stats
             rt.anchorMax = new Vector2(1f, 0f);
             rt.pivot = new Vector2(0.5f, 0f);
             rt.anchoredPosition = Vector2.zero;
-            rt.sizeDelta = new Vector2(0f, 58f);
+            rt.sizeDelta = new Vector2(0f, 66f);
             footerGo.GetComponent<Image>().color = new Color(0.09f, 0.11f, 0.16f, 0.98f);
 
             var accentGo = new GameObject("Accent", typeof(RectTransform), typeof(Image));
@@ -126,7 +129,7 @@ namespace Nightfall.Stats
             tRt.offsetMin = new Vector2(12f, 0f);
             tRt.offsetMax = new Vector2(-10f, -2f);
             detailTitleLabel = titleGo.GetComponent<TextMeshProUGUI>();
-            detailTitleLabel.fontSize = 14f;
+            detailTitleLabel.fontSize = 15f;
             detailTitleLabel.fontStyle = FontStyles.Bold;
             detailTitleLabel.color = Color.white;
             detailTitleLabel.alignment = TextAlignmentOptions.MidlineLeft;
@@ -141,7 +144,7 @@ namespace Nightfall.Stats
             dRt.offsetMin = new Vector2(12f, 2f);
             dRt.offsetMax = new Vector2(-10f, 0f);
             detailDescLabel = descGo.GetComponent<TextMeshProUGUI>();
-            detailDescLabel.fontSize = 12f;
+            detailDescLabel.fontSize = 13f;
             detailDescLabel.color = new Color(0.84f, 0.89f, 0.96f, 1f);
             detailDescLabel.alignment = TextAlignmentOptions.TopLeft;
             detailDescLabel.textWrappingMode = TextWrappingModes.Normal;
@@ -261,8 +264,8 @@ namespace Nightfall.Stats
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = Mathf.Max(1, columns);
             grid.startAxis = GridLayoutGroup.Axis.Horizontal;
-            grid.childAlignment = TextAnchor.UpperLeft;
-            grid.padding = new RectOffset(4, 4, 4, 4);
+            grid.childAlignment = TextAnchor.UpperCenter;
+            grid.padding = new RectOffset(6, 6, 6, 6);
 
             var rt = (RectTransform)transform;
             int countAll = 0;
@@ -288,15 +291,19 @@ namespace Nightfall.Stats
 
             UpdateEmptyState(countAll == 0);
 
+            float minCell = Mathf.Clamp(minIconSize, 56f, iconSize);
             float width = rt.rect.width - grid.padding.left - grid.padding.right;
             if (fitToPanel && width > 0f)
-                grid.cellSize = Vector2.one * Mathf.Clamp((width - (grid.constraintCount - 1) * spacing.x) / grid.constraintCount, 42f, iconSize);
+                grid.cellSize = Vector2.one * Mathf.Clamp((width - (grid.constraintCount - 1) * spacing.x) / grid.constraintCount, minCell, iconSize);
 
+            bool insideScrollView = GetComponentInParent<ScrollRect>() != null;
             int rows = Mathf.CeilToInt((float)countAll / grid.constraintCount);
             float availHeight = rt.rect.height - grid.padding.top - grid.padding.bottom;
-            if (fitToPanel && rows > 0 && availHeight > 0f && availHeight < rows * grid.cellSize.y + (rows - 1) * spacing.y)
-                grid.cellSize = Vector2.one * Mathf.Max(38f, Mathf.Min(grid.cellSize.x, (availHeight - (rows - 1) * spacing.y) / rows));
+            if (!insideScrollView && fitToPanel && rows > 0 && availHeight > 0f && availHeight < rows * grid.cellSize.y + (rows - 1) * spacing.y)
+                grid.cellSize = Vector2.one * Mathf.Max(minCell, Mathf.Min(grid.cellSize.x, (availHeight - (rows - 1) * spacing.y) / rows));
 
+            CurrentCellSize = grid.cellSize;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
             ShowDefaultDetail();
             RefreshActiveBuffBadges();
             OnGridRendered?.Invoke();
@@ -352,14 +359,14 @@ namespace Nightfall.Stats
             innerImg.color = bgColor;
             innerImg.raycastTarget = false;
 
-            // Crisp icon
+            // Crisp icon filling card comfortably
             var iconGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
             iconGo.layer = gameObject.layer;
             iconGo.transform.SetParent(innerGo.transform, false);
             var iconRt = (RectTransform)iconGo.transform;
             iconRt.anchorMin = Vector2.zero;
             iconRt.anchorMax = Vector2.one;
-            iconRt.offsetMin = new Vector2(4f, 6f);
+            iconRt.offsetMin = new Vector2(4f, 4f);
             iconRt.offsetMax = new Vector2(-4f, -4f);
             var image = iconGo.GetComponent<Image>();
             image.sprite = def.Icon;
@@ -377,8 +384,8 @@ namespace Nightfall.Stats
                 pillRt.anchorMin = new Vector2(1f, 0f);
                 pillRt.anchorMax = new Vector2(1f, 0f);
                 pillRt.pivot = new Vector2(1f, 0f);
-                pillRt.anchoredPosition = new Vector2(-2f, 2f);
-                pillRt.sizeDelta = new Vector2(count >= 10 ? 34f : 26f, 19f);
+                pillRt.anchoredPosition = new Vector2(-3f, 3f);
+                pillRt.sizeDelta = new Vector2(count >= 10 ? 38f : 30f, 22f);
                 var pillImg = pillGo.GetComponent<Image>();
                 pillImg.color = stackPillBgColor;
                 pillImg.raycastTarget = false;
@@ -393,7 +400,7 @@ namespace Nightfall.Stats
                 r.offsetMax = Vector2.zero;
                 var text = labelGo.GetComponent<TextMeshProUGUI>();
                 text.raycastTarget = false;
-                text.fontSize = 13f;
+                text.fontSize = 14f;
                 text.fontStyle = FontStyles.Bold;
                 text.color = stackTextColor;
                 text.alignment = TextAlignmentOptions.Center;

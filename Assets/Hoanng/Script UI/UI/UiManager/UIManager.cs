@@ -225,12 +225,22 @@ public class UIManager : MonoBehaviour
     // Hide gameplay panels to prevent them surviving pause/settings/game-over.
     private void CloseGameplayPanels()
     {
+        FlushActiveDragAndCursor();
         SetPanel(uiInventory, false);
         SetPanel(uiCrafting, false);
         CloseFurnaceInternal();
         if (powerupDrawer != null && powerupDrawer.IsOpen)
             powerupDrawer.ForceCloseWithoutCursorRefresh();
         UpdateHotbarVisibility();
+    }
+
+    // Safely cancel any active drag ghost and return held CursorSlot items to Inventory before closing UIs.
+    private static void FlushActiveDragAndCursor()
+    {
+        DraggableItem.CancelActiveDrag();
+        EquipmentSlotUI.CancelActiveDrag();
+        if (InventoryManager.Instance != null)
+            InventoryManager.Instance.TryReturnCursorToInventory();
     }
 
     // Resolve the HUD nested under HUDCanvas, including dynamically spawned players.
@@ -387,6 +397,8 @@ public class UIManager : MonoBehaviour
         if (!CanOpenGameplayPanel() || IsPowerupDrawerOpen)
             return;
 
+        DraggableItem.CancelActiveDrag();
+        EquipmentSlotUI.CancelActiveDrag();
         SetPanel(uiInventory, false);
         SetPanel(uiCrafting, true);
         UpdateHotbarVisibility();
@@ -399,6 +411,8 @@ public class UIManager : MonoBehaviour
         if (!CanOpenGameplayPanel() || IsPowerupDrawerOpen)
             return;
 
+        DraggableItem.CancelActiveDrag();
+        EquipmentSlotUI.CancelActiveDrag();
         SetPanel(uiCrafting, false);
         SetPanel(uiInventory, true);
         UpdateHotbarVisibility();
@@ -536,6 +550,7 @@ public class UIManager : MonoBehaviour
     // Close the furnace without removing any materials or stopping world simulation.
     public void CloseFurnace()
     {
+        FlushActiveDragAndCursor();
         CloseFurnaceInternal();
         SetPanel(uiInventory, false);
         UpdateHotbarVisibility();

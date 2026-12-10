@@ -62,10 +62,22 @@ public sealed class InventoryWorldDropHandler : MonoBehaviour
             if (RectTransformUtility.RectangleContainsScreenPoint(customDropBoundary, point, GetAreaCamera(customDropBoundary, fallback))) return true;
             if (additionalDropBoundaries != null) foreach (var area in additionalDropBoundaries)
                 if (area != null && area.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(area, point, GetAreaCamera(area, fallback))) return true;
-            // Explicit interactive slots stay protected even if accidentally outside the custom rectangle.
+            // Explicit interactive slots and auxiliary windows (Furnace, Crafting, Help Drawer) stay protected
+            // even when customDropBoundary is active so invalid drops never accidentally throw items to the world.
             foreach (var area in FindObjectsByType<RectTransform>(FindObjectsSortMode.None))
             {
-                if (area.GetComponent<ItemSlot>() == null && area.GetComponent<EquipmentSlotUI>() == null && !area.name.Trim().StartsWith("EquipSlot", System.StringComparison.OrdinalIgnoreCase)) continue;
+                if (!area.gameObject.activeInHierarchy) continue;
+                bool isProtectedWidget =
+                    area.GetComponent<ItemSlot>() != null ||
+                    area.GetComponent<EquipmentSlotUI>() != null ||
+                    area.GetComponent<Nightfall.Crafting.FurnacePanelUI>() != null ||
+                    area.GetComponent<Nightfall.Crafting.FurnaceDropTarget>() != null ||
+                    area.GetComponent<Nightfall.Crafting.FurnaceOutputClick>() != null ||
+                    area.name.Trim().StartsWith("EquipSlot", System.StringComparison.OrdinalIgnoreCase) ||
+                    area.name.Equals("CraftingHelpDrawer", System.StringComparison.OrdinalIgnoreCase) ||
+                    area.name.Equals("FurnacePanel", System.StringComparison.OrdinalIgnoreCase) ||
+                    area.name.Equals("CraftingPanel", System.StringComparison.OrdinalIgnoreCase);
+                if (!isProtectedWidget) continue;
                 if (RectTransformUtility.RectangleContainsScreenPoint(area, point, GetAreaCamera(area, fallback))) return true;
             }
             return false;

@@ -13,8 +13,18 @@ public class ItemSlot : MonoBehaviour, IDropHandler, IPointerClickHandler, IPoin
 
     public void OnDrop(PointerEventData eventData)
     {
+        if (eventData == null)
+            return;
+
+        EquipmentSlotUI equipDrag = eventData.pointerDrag?.GetComponent<EquipmentSlotUI>();
+        if (equipDrag != null && EquipmentSlotUI.ActiveEquipmentDrag == equipDrag)
+        {
+            equipDrag.DropOnInventorySlot(SlotIndex);
+            return;
+        }
+
         GridCraftingDragSource craftingDrag =
-    eventData.pointerDrag?.GetComponent<GridCraftingDragSource>();
+            eventData.pointerDrag?.GetComponent<GridCraftingDragSource>();
 
         if (craftingDrag != null)
         {
@@ -31,7 +41,7 @@ public class ItemSlot : MonoBehaviour, IDropHandler, IPointerClickHandler, IPoin
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (InventoryManager.Instance == null)
+        if (InventoryManager.Instance == null || EquipmentSlotUI.ActiveEquipmentDrag != null)
             return;
 
         if (eventData.button == PointerEventData.InputButton.Right)

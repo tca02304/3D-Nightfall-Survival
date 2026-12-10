@@ -25,8 +25,8 @@ namespace Nightfall.Stats
         [Header("Slide-out Behavior (Inspector Configurable)")]
         [SerializeField] private bool startOpen = false;
         [SerializeField, Min(0.05f)] private float slideDuration = 0.24f;
-        [SerializeField] private Vector2 panelSize = new Vector2(468f, 300f);
-        [SerializeField] private Vector2 buttonSize = new Vector2(66f, 78f);
+        [SerializeField] private Vector2 panelSize = new Vector2(560f, 410f);
+        [SerializeField] private Vector2 buttonSize = new Vector2(70f, 82f);
         [SerializeField] private Vector2 topRightMargin = new Vector2(20f, 20f);
         [SerializeField] private float slideGap = 8f;
         [SerializeField] private bool allowHotkeyToggle = true;
@@ -58,6 +58,8 @@ namespace Nightfall.Stats
         private bool fallbackCursorApplied;
 
         public bool IsOpen => isOpen;
+        public Vector2 PanelSize => panelSize;
+        public RectTransform DrawerPanel => drawerPanel;
 
         private void Awake()
         {
@@ -288,7 +290,7 @@ namespace Nightfall.Stats
                 iconRt.anchorMax = new Vector2(0.5f, 1f);
                 iconRt.pivot = new Vector2(0.5f, 1f);
                 iconRt.anchoredPosition = new Vector2(0f, -7f);
-                iconRt.sizeDelta = new Vector2(42f, 42f);
+                iconRt.sizeDelta = new Vector2(46f, 46f);
                 buttonIconImage = iconGo.GetComponent<Image>();
                 buttonIconImage.preserveAspect = true;
                 buttonIconImage.raycastTarget = false;
@@ -352,7 +354,8 @@ namespace Nightfall.Stats
                 panelBg.color = panelBackgroundColor;
                 panelBg.raycastTarget = true;
 
-                var outline = panelGo.GetComponent<Outline>() ?? panelGo.AddComponent<Outline>();
+                var outline = panelGo.GetComponent<Outline>();
+                if (outline == null) outline = panelGo.AddComponent<Outline>();
                 outline.effectColor = panelBorderColor;
                 outline.effectDistance = new Vector2(2f, -2f);
 
@@ -363,18 +366,18 @@ namespace Nightfall.Stats
                 headerRt.anchorMax = new Vector2(1f, 1f);
                 headerRt.pivot = new Vector2(0.5f, 1f);
                 headerRt.anchoredPosition = Vector2.zero;
-                headerRt.sizeDelta = new Vector2(0f, 34f);
+                headerRt.sizeDelta = new Vector2(0f, 40f);
                 headerGo.GetComponent<Image>().color = new Color(0.10f, 0.13f, 0.20f, 0.98f);
 
                 var titleGo = GetOrCreateChild(headerGo.transform, "Title", typeof(RectTransform), typeof(TextMeshProUGUI));
                 var titleRt = (RectTransform)titleGo.transform;
                 titleRt.anchorMin = Vector2.zero;
                 titleRt.anchorMax = Vector2.one;
-                titleRt.offsetMin = new Vector2(10f, 0f);
-                titleRt.offsetMax = new Vector2(-10f, 0f);
+                titleRt.offsetMin = new Vector2(14f, 0f);
+                titleRt.offsetMax = new Vector2(-14f, 0f);
                 var titleTxt = titleGo.GetComponent<TextMeshProUGUI>();
-                titleTxt.text = "POWERUPS  <color=#D8E4F8><size=12>Common</size></color> · <color=#4CB2FF><size=12>Rare</size></color> · <color=#FFCC33><size=12>Legendary</size></color>";
-                titleTxt.fontSize = 15f;
+                titleTxt.text = "POWERUPS  <color=#D8E4F8><size=13>Common</size></color> · <color=#4CB2FF><size=13>Rare</size></color> · <color=#FFCC33><size=13>Legendary</size></color>";
+                titleTxt.fontSize = 16f;
                 titleTxt.fontStyle = FontStyles.Bold;
                 titleTxt.color = Color.white;
                 titleTxt.alignment = TextAlignmentOptions.MidlineLeft;
@@ -384,24 +387,72 @@ namespace Nightfall.Stats
             }
 
             if (drawerCanvasGroup == null)
-                drawerCanvasGroup = drawerPanel.GetComponent<CanvasGroup>() ?? drawerPanel.gameObject.AddComponent<CanvasGroup>();
-
-            if (transform.parent != drawerPanel)
             {
-                transform.SetParent(drawerPanel, false);
-                var gridRt = (RectTransform)transform;
-                gridRt.anchorMin = Vector2.zero;
-                gridRt.anchorMax = Vector2.one;
-                gridRt.pivot = new Vector2(0.5f, 0.5f);
-                gridRt.offsetMin = new Vector2(8f, 64f);
-                gridRt.offsetMax = new Vector2(-8f, -38f);
+                drawerCanvasGroup = drawerPanel.GetComponent<CanvasGroup>();
+                if (drawerCanvasGroup == null) drawerCanvasGroup = drawerPanel.gameObject.AddComponent<CanvasGroup>();
             }
+
+            // Responsive clamp so the larger drawer stays comfortably inside smaller viewports.
+            Vector2 effectiveSize = panelSize;
+            var parentRt = hudParent as RectTransform;
+            if (parentRt != null && parentRt.rect.width > 200f && parentRt.rect.height > 200f)
+            {
+                effectiveSize.x = Mathf.Min(panelSize.x, parentRt.rect.width - topRightMargin.x * 2f);
+                effectiveSize.y = Mathf.Min(panelSize.y, parentRt.rect.height - (topRightMargin.y + buttonSize.y + slideGap + 24f));
+                effectiveSize.x = Mathf.Max(360f, effectiveSize.x);
+                effectiveSize.y = Mathf.Max(260f, effectiveSize.y);
+            }
+            drawerPanel.sizeDelta = effectiveSize;
+            rootRt.sizeDelta = new Vector2(effectiveSize.x, buttonSize.y + slideGap + effectiveSize.y);
+
+            // Wrap PowerupGridHUD inside a vertical ScrollRect so large powerup icons never shrink tiny when collecting many types.
+            var scrollGo = GetOrCreateChild(drawerPanel, "PowerupScrollView", typeof(RectTransform), typeof(ScrollRect), typeof(Image));
+            var scrollRt = (RectTransform)scrollGo.transform;
+            scrollRt.anchorMin = Vector2.zero;
+            scrollRt.anchorMax = Vector2.one;
+            scrollRt.pivot = new Vector2(0.5f, 0.5f);
+            scrollRt.offsetMin = new Vector2(10f, 72f);
+            scrollRt.offsetMax = new Vector2(-10f, -44f);
+            var scrollBg = scrollGo.GetComponent<Image>();
+            scrollBg.color = new Color(0.04f, 0.05f, 0.08f, 0.45f);
+            scrollBg.raycastTarget = true;
+
+            var viewportGo = GetOrCreateChild(scrollGo.transform, "Viewport", typeof(RectTransform), typeof(RectMask2D));
+            var viewportRt = (RectTransform)viewportGo.transform;
+            viewportRt.anchorMin = Vector2.zero;
+            viewportRt.anchorMax = Vector2.one;
+            viewportRt.offsetMin = new Vector2(4f, 4f);
+            viewportRt.offsetMax = new Vector2(-4f, -4f);
+
+            if (transform.parent != viewportRt)
+            {
+                transform.SetParent(viewportRt, false);
+            }
+            var gridRt = (RectTransform)transform;
+            gridRt.anchorMin = new Vector2(0f, 1f);
+            gridRt.anchorMax = new Vector2(1f, 1f);
+            gridRt.pivot = new Vector2(0.5f, 1f);
+            gridRt.anchoredPosition = Vector2.zero;
+            gridRt.sizeDelta = new Vector2(0f, 0f);
+
+            var fitter = gameObject.GetComponent<ContentSizeFitter>();
+            if (fitter == null) fitter = gameObject.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var scroll = scrollGo.GetComponent<ScrollRect>();
+            scroll.viewport = viewportRt;
+            scroll.content = gridRt;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 36f;
 
             gridHud.AttachDetailFooter(drawerPanel);
 
             float panelY = -(buttonSize.y + slideGap);
             openAnchoredPos = new Vector2(0f, panelY);
-            closedAnchoredPos = new Vector2(panelSize.x + topRightMargin.x + 24f, panelY);
+            closedAnchoredPos = new Vector2(effectiveSize.x + topRightMargin.x + 24f, panelY);
 
             isOpen = startOpen;
             slideProgress = isOpen ? 1f : 0f;

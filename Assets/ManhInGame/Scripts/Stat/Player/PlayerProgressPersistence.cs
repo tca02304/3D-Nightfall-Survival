@@ -11,6 +11,7 @@ namespace Nightfall.Stats
         public int version = 1;
         public int gold;
         public PlayerStatSnapshot stats;
+        public EquipmentSnapshot equipment;
     }
 
     [DisallowMultipleComponent]
@@ -20,15 +21,17 @@ namespace Nightfall.Stats
         [SerializeField, Min(0.5f)] private float saveDelay = 2f;
         [SerializeField] private GoldWallet wallet;
         [SerializeField] private PlayerStatProvider stats;
+        [SerializeField] private PlayerEquipment equipment;
         private bool initialized, dirty, saving;
         private float nextSaveTime;
         private string SavePath => Path.Combine(Application.persistentDataPath, $"nightfall_player_{playerId}_progress_v1.json");
 
-        // Resolve the two authoritative player-data components without creating extra state.
+        // Resolve the authoritative player-data components without creating extra state.
         private void Awake()
         {
             if (wallet == null) wallet = GetComponent<GoldWallet>();
             if (stats == null) stats = GetComponent<PlayerStatProvider>();
+            if (equipment == null) equipment = GetComponent<PlayerEquipment>();
         }
 
         // Restore the Player's progress after all Awake methods have initialized their runtimes.
@@ -41,6 +44,7 @@ namespace Nightfall.Stats
             wallet.GoldChanged += OnGoldChanged;
             stats.Powerups.Changed += MarkDirty;
             stats.Buffs.Changed += MarkDirty;
+            if (equipment != null) equipment.Changed += MarkDirty;
             initialized = true;
         }
 
@@ -70,6 +74,8 @@ namespace Nightfall.Stats
                 var snapshot = JsonUtility.FromJson<PlayerProgressSnapshot>(File.ReadAllText(SavePath));
                 if (snapshot == null || snapshot.version != 1 || snapshot.gold < 0 || snapshot.stats == null) return false;
                 if (!stats.TryRestore(snapshot.stats)) return false;
+                if (equipment != null && snapshot.equipment != null && snapshot.equipment.armorIds != null && snapshot.equipment.armorIds.Length == 4)
+                    equipment.TryRestore(snapshot.equipment);
                 return wallet.TryRestore(snapshot.gold);
             }
             catch (Exception e) { Debug.LogError("[PlayerProgress] Load failed: " + e.Message, this); return false; }
@@ -83,7 +89,12 @@ namespace Nightfall.Stats
             saving = true;
             try
             {
-                var snapshot = new PlayerProgressSnapshot { gold = wallet.CurrentGold, stats = stats.Capture() };
+                var snapshot = new PlayerProgressSnapshot
+                {
+                    gold = wallet.CurrentGold,
+                    stats = stats.Capture(),
+                    equipment = equipment != null ? equipment.Capture() : null
+                };
                 Directory.CreateDirectory(Application.persistentDataPath);
                 File.WriteAllText(temp, JsonUtility.ToJson(snapshot, true));
                 if (File.Exists(SavePath))
@@ -110,6 +121,7 @@ namespace Nightfall.Stats
             if (wallet != null) wallet.GoldChanged -= OnGoldChanged;
             if (stats != null && stats.Powerups != null) stats.Powerups.Changed -= MarkDirty;
             if (stats != null) stats.Buffs.Changed -= MarkDirty;
+            if (equipment != null) equipment.Changed -= MarkDirty;
             if (dirty) Save();
             initialized = false;
         }

@@ -77,6 +77,58 @@ public sealed class InventoryManager : MonoBehaviour
     public void HandleRightClick(int slotIndex) => cursor.HandleRightClick(slotIndex);
     public void HandleLeftClick(int slotIndex) => cursor.HandleLeftClick(slotIndex);
 
+    /// <summary>Safely returns any item held on CursorSlot back into Inventory without losing Durability or items.</summary>
+    public bool TryReturnCursorToInventory()
+    {
+        if (CursorSlot == null || CursorSlot.isEmpty())
+            return true;
+
+        int itemId = CursorSlot.ItemId;
+        int maxStack = Mathf.Max(1, CursorSlot.MaxStack);
+        bool movedAny = false;
+
+        // 1. Merge into existing compatible stacks first when stackable.
+        if (maxStack > 1)
+        {
+            for (int i = 0; i < Slots.Count && CursorSlot.Amount > 0; i++)
+            {
+                InventorySlotData slot = Slots[i];
+                if (slot == null || slot.isEmpty() || slot.ItemId != itemId || slot.Amount >= slot.MaxStack)
+                    continue;
+                int add = Mathf.Min(CursorSlot.Amount, slot.MaxStack - slot.Amount);
+                slot.Amount += add;
+                CursorSlot.Amount -= add;
+                movedAny = true;
+            }
+        }
+
+        // 2. Place any remaining items into empty slots, preserving Durability exactly.
+        for (int i = 0; i < Slots.Count && CursorSlot.Amount > 0; i++)
+        {
+            InventorySlotData slot = Slots[i];
+            if (slot == null || !slot.isEmpty())
+                continue;
+            int place = Mathf.Min(CursorSlot.Amount, maxStack);
+            slot.ItemId = CursorSlot.ItemId;
+            slot.ItemCode = CursorSlot.ItemCode;
+            slot.ItemName = CursorSlot.ItemName;
+            slot.MaxStack = maxStack;
+            slot.Amount = place;
+            slot.CurrentDurability = CursorSlot.CurrentDurability;
+            slot.MaxDurability = CursorSlot.MaxDurability;
+            CursorSlot.Amount -= place;
+            movedAny = true;
+        }
+
+        if (CursorSlot.Amount <= 0)
+            CursorSlot.Clear();
+
+        if (movedAny)
+            NotifyChanged();
+
+        return CursorSlot.isEmpty();
+    }
+
     public bool CanExchangeItemsForItem(IReadOnlyDictionary<int, int> itemsToRemove, ItemData outputItem, int outputAmount)
         => exchange.CanExchangeItemsForItem(itemsToRemove, outputItem, outputAmount);
 

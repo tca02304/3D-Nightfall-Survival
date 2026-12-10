@@ -15,7 +15,8 @@ MonoBehaviour:
   itemId: 81
   itemCode: furnace
   displayName: Furnace
-  description: A stone furnace used to smelt ores, cook raw meat, and burn wood into coal. Press F while holding to place.
+  description: A stone furnace used to smelt ores, cook raw meat, and burn wood into
+    coal. Press F while holding to place.
   icon: {fileID: 21300000, guid: ce55a03997be2714a8071d5a0ae385f6, type: 2}
   maxStack: 16
   itemType: Material
@@ -41,5 +42,10 @@ MonoBehaviour:
     itemId: 0
     healHP: 0
     restoreStamina: 0
-  worldPrefab: {fileID: 0}
-  heldVisualPrefab: {fileID: 0}
+    restoreHunger: 0
+  worldPrefab: {fileID: 2574424404757290203, guid: 69e436e9d2b6131409c31a81f1d98bfc, type: 3}
+  heldVisualPrefab: {fileID: 4914684865128763851, guid: 69e436e9d2b6131409c31a81f1d98bfc, type: 3}
+  armor:
+    slot: 0
+    tier: 0
+    defense: 0

@@ -4,15 +4,36 @@ using UnityEngine.EventSystems;
 namespace Nightfall.Crafting
 {
     [DisallowMultipleComponent]
-    public sealed class FurnaceOutputClick : MonoBehaviour, IPointerClickHandler
+    public sealed class FurnaceOutputClick : MonoBehaviour, IPointerClickHandler, IDropHandler
     {
         [SerializeField] private FurnacePanelUI panel;
 
-        // Collect completed products on a left click; empty output or full inventory remains unchanged.
+        // Collect completed products on a left click; empty output, active drag, or full inventory remains unchanged.
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (eventData.button == PointerEventData.InputButton.Left && panel != null)
-                panel.TakeAllOutput();
+            if (eventData == null || eventData.button != PointerEventData.InputButton.Left || panel == null)
+                return;
+            if (DraggableItem.ActiveDrag != null || EquipmentSlotUI.ActiveEquipmentDrag != null)
+                return;
+            if (InventoryManager.Instance != null && !InventoryManager.Instance.CursorSlot.isEmpty())
+                return;
+            panel.TakeAllOutput();
+        }
+
+        // Safely absorb invalid drops on Output slot so items return to their source slot instead of dropping to world.
+        public void OnDrop(PointerEventData eventData)
+        {
+            if (EquipmentSlotUI.ActiveEquipmentDrag != null)
+            {
+                EquipmentSlotUI.ActiveEquipmentDrag.CancelExternalDrop();
+                return;
+            }
+            if (eventData != null && eventData.pointerDrag != null)
+            {
+                var drag = eventData.pointerDrag.GetComponent<DraggableItem>();
+                if (drag != null && DraggableItem.ActiveDrag == drag)
+                    drag.CompleteExternalDrop();
+            }
         }
     }
 }

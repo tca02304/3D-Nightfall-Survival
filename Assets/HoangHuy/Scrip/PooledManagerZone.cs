@@ -354,11 +354,17 @@ public class PooledManagerZone : MonoBehaviour
 
     public bool MarkDepleted(GameObject instance)
     {
-        if (instance != null && objToSpot.TryGetValue(instance, out Spot spot))
+        if (instance == null) return false;
+        Transform current = instance.transform;
+        while (current != null && current != transform)
         {
-            spot.depleted = true;
-            ReleaseSpot(spot);
-            return true;
+            if (objToSpot.TryGetValue(current.gameObject, out Spot spot))
+            {
+                spot.depleted = true;
+                ReleaseSpot(spot);
+                return true;
+            }
+            current = current.parent;
         }
         return false;
     }

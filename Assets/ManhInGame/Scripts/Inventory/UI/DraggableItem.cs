@@ -12,12 +12,16 @@ public class DraggableItem : MonoBehaviour,
     private Canvas canvas;
     private CanvasGroup canvasGroup;
     private ItemUI itemUI;
+    private GameObject dragOverlayRoot;
     private GameObject dragGhost;
     private RectTransform dragGhostRect;
     private InventoryWorldDropHandler worldDropHandler;
 
     public static DraggableItem ActiveDrag { get; private set; }
     public ItemSlot sourceSlot { get; private set; }
+    public int RemainingDragAmount => dragAmount;
+    public GameObject DragGhostObject => dragGhost;
+
     private int dragAmount;
 
     private void Awake()
@@ -26,6 +30,12 @@ public class DraggableItem : MonoBehaviour,
         canvasGroup = GetComponent<CanvasGroup>();
         itemUI = GetComponentInParent<ItemUI>();
         worldDropHandler = GetComponentInParent<InventoryWorldDropHandler>();
+    }
+
+    public static void CancelActiveDrag()
+    {
+        if (ActiveDrag != null)
+            ActiveDrag.CompleteExternalDrop();
     }
 
     // Start dragging immediately without Unity's default movement threshold
@@ -41,7 +51,7 @@ public class DraggableItem : MonoBehaviour,
             return;
 
         InventoryManager inventory = InventoryManager.Instance;
-        if (inventory == null || !inventory.CursorSlot.isEmpty() || ActiveDrag != null)
+        if (inventory == null || !inventory.CursorSlot.isEmpty() || ActiveDrag != null || EquipmentSlotUI.ActiveEquipmentDrag != null)
             return;
 
         ItemSlot candidate = GetComponentInParent<ItemSlot>();
@@ -49,14 +59,19 @@ public class DraggableItem : MonoBehaviour,
             return;
 
         InventorySlotData data = inventory.Slots[candidate.SlotIndex];
-        if (data == null || data.isEmpty() || data.Amount <= 0 || canvas == null)
+        if (data == null || data.isEmpty() || data.Amount <= 0)
             return;
+
+        if (canvas == null) canvas = GetComponentInParent<Canvas>();
+        if (itemUI == null) itemUI = GetComponentInParent<ItemUI>();
+        if (canvas == null) return;
 
         sourceSlot = candidate;
         dragAmount = data.Amount;
         worldDropHandler = GetComponentInParent<InventoryWorldDropHandler>();
+        if (worldDropHandler == null) worldDropHandler = FindFirstObjectByType<InventoryWorldDropHandler>();
 
-        CreateDragGhost();
+        CreateDragGhost(data);
         if (dragGhost == null)
         {
             sourceSlot = null;
@@ -67,6 +82,7 @@ public class DraggableItem : MonoBehaviour,
         ActiveDrag = this;
         canvasGroup.alpha = 0f;
         canvasGroup.blocksRaycasts = false;
+        itemUI?.SetDragHidden(true);
         UpdateGhostAmount();
         UpdateGhostPosition(eventData);
     }
@@ -80,7 +96,7 @@ public class DraggableItem : MonoBehaviour,
         }
     }
 
-    // Try a world drop only if no Slot or Crafting handler already completed the drag
+    // Try a world drop only if no Slot, Furnace, Equipment, or Crafting handler already completed the drag
     public void OnEndDrag(PointerEventData eventData)
     {
         // Try snapping a drop to a nearby slot inside a UI grid.
@@ -112,37 +128,54 @@ public class DraggableItem : MonoBehaviour,
         dragAmount = 0;
     }
 
-    // Move the ghost using screen coordinates converted into the Canvas coordinate system
+    // Move the ghost using screen coordinates converted into the top-level overlay Canvas
     private void UpdateGhostPosition(PointerEventData eventData)
     {
-        if (dragGhostRect == null || canvas == null)
+        if (dragGhostRect == null || dragOverlayRoot == null)
             return;
 
-        RectTransform canvasRect = canvas.transform as RectTransform;
-        Camera camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay
-            ? null
-            : canvas.worldCamera != null ? canvas.worldCamera : eventData.pressEventCamera;
-
-        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            canvasRect, eventData.position, camera, out Vector2 localPoint))
+        RectTransform overlayRect = dragOverlayRoot.transform as RectTransform;
+        if (overlayRect != null &&
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                overlayRect, eventData.position, null, out Vector2 localPoint))
         {
-            dragGhostRect.localPosition = localPoint;
+            dragGhostRect.anchoredPosition = localPoint;
         }
     }
 
-    // Clone only ItemIcon as a non-raycasting visual drag ghost
-    private void CreateDragGhost()
+    // Clone ItemIcon into a dedicated top-level ScreenSpaceOverlay Canvas with exact Durability bar
+    private void CreateDragGhost(InventorySlotData sourceData)
     {
-        dragGhost = Instantiate(gameObject, canvas.transform);
+        dragOverlayRoot = new GameObject("DragGhostOverlay", typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
+        var overlay = dragOverlayRoot.GetComponent<Canvas>();
+        overlay.renderMode = RenderMode.ScreenSpaceOverlay;
+        overlay.sortingOrder = 32767;
+        var overlayGroup = dragOverlayRoot.GetComponent<CanvasGroup>();
+        overlayGroup.blocksRaycasts = false;
+        overlayGroup.interactable = false;
+
+        dragGhost = Instantiate(gameObject, dragOverlayRoot.transform);
         dragGhost.name = "DragGhost";
         dragGhostRect = dragGhost.GetComponent<RectTransform>();
+        dragGhostRect.anchorMin = dragGhostRect.anchorMax = new Vector2(0.5f, 0.5f);
+        dragGhostRect.pivot = new Vector2(0.5f, 0.5f);
+
+        // Match visual screen-space size of the dragged icon regardless of parent panel scaling.
+        RectTransform selfRect = transform as RectTransform;
+        float scaleFactor = canvas != null && canvas.rootCanvas != null ? Mathf.Max(0.5f, canvas.rootCanvas.scaleFactor) : 1f;
+        Vector2 baseSize = selfRect != null && selfRect.rect.width > 10f
+            ? new Vector2(selfRect.rect.width * Mathf.Abs(selfRect.lossyScale.x), selfRect.rect.height * Mathf.Abs(selfRect.lossyScale.y))
+            : new Vector2(76f, 76f) * scaleFactor;
+        dragGhostRect.sizeDelta = new Vector2(Mathf.Clamp(baseSize.x, 48f, 128f), Mathf.Clamp(baseSize.y, 48f, 128f));
+        dragGhostRect.localScale = Vector3.one;
         dragGhost.transform.SetAsLastSibling();
 
         DraggableItem ghostDraggable = dragGhost.GetComponent<DraggableItem>();
         if (ghostDraggable != null)
         {
             ghostDraggable.enabled = false;
-            Destroy(ghostDraggable);
+            if (Application.isPlaying) Destroy(ghostDraggable);
+            else DestroyImmediate(ghostDraggable);
         }
 
         CanvasGroup ghostGroup = dragGhost.GetComponent<CanvasGroup>();
@@ -153,7 +186,23 @@ public class DraggableItem : MonoBehaviour,
             ghostGroup.blocksRaycasts = false;
         }
 
-        // The ghost contains ItemIcon/AmountText but no ItemUI component on its parent
+        // Render exact Durability bar on DragGhost when dragging durable tools/weapons/armor.
+        if (sourceData != null)
+        {
+            int maxDur = sourceData.MaxDurability;
+            int curDur = sourceData.CurrentDurability;
+            if (maxDur <= 0 && InventoryManager.Instance != null)
+            {
+                ItemData itemDef = InventoryManager.Instance.GetItemData(sourceData.ItemId);
+                maxDur = ItemGameplayRules.GetMaxDurability(itemDef);
+                curDur = maxDur;
+            }
+            if (maxDur > 0)
+            {
+                ItemUI.CreateOrUpdateDurabilityBar(dragGhostRect, curDur, maxDur, 6f);
+            }
+        }
+
         foreach (UnityEngine.UI.Graphic graphic in dragGhost.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
             graphic.raycastTarget = false;
     }
@@ -189,13 +238,27 @@ public class DraggableItem : MonoBehaviour,
             inventory.MoveItemAmount(sourceIndex, targetSlotIndex, amount);
     }
 
-    // Finish a successful external workstation transfer without triggering a world drop on mouse release.
+    // Finish a successful or safely absorbed external workstation transfer without triggering a world drop.
     public void CompleteExternalDrop()
     {
         if (ActiveDrag != this) return;
         CleanupDrag();
         sourceSlot = null;
         dragAmount = 0;
+    }
+
+    // Decrement remaining drag amount when an external panel (e.g. Furnace) consumes items via right-click mid-drag.
+    public void NotifyExternalItemConsumed(int consumed)
+    {
+        if (ActiveDrag != this || sourceSlot == null || consumed <= 0) return;
+        InventoryManager inventory = InventoryManager.Instance;
+        int remainingInSlot = (inventory != null && sourceSlot.SlotIndex >= 0 && sourceSlot.SlotIndex < inventory.Slots.Count)
+            ? inventory.Slots[sourceSlot.SlotIndex].Amount
+            : 0;
+        dragAmount = Mathf.Min(Mathf.Max(0, dragAmount - consumed), remainingInSlot);
+        UpdateGhostAmount();
+        if (dragAmount <= 0)
+            CompleteExternalDrop();
     }
 
     // Transfer exactly one Item into an empty Slot or a compatible stack
@@ -254,7 +317,7 @@ public class DraggableItem : MonoBehaviour,
         return true;
     }
 
-    // Restore the original Icon and remove its ghost without affecting Inventory data
+    // Restore the original Icon & Durability bar and remove its ghost without affecting Inventory data
     private void CleanupDrag()
     {
         if (canvasGroup != null)
@@ -263,12 +326,25 @@ public class DraggableItem : MonoBehaviour,
             canvasGroup.alpha = 1f;
         }
 
+        itemUI?.SetDragHidden(false);
+
         if (ActiveDrag == this)
             ActiveDrag = null;
 
-        if (dragGhost != null)
-            Destroy(dragGhost);
+        if (dragOverlayRoot != null)
+        {
+            dragOverlayRoot.SetActive(false);
+            if (Application.isPlaying) Destroy(dragOverlayRoot);
+            else DestroyImmediate(dragOverlayRoot);
+        }
+        else if (dragGhost != null)
+        {
+            dragGhost.SetActive(false);
+            if (Application.isPlaying) Destroy(dragGhost);
+            else DestroyImmediate(dragGhost);
+        }
 
+        dragOverlayRoot = null;
         dragGhost = null;
         dragGhostRect = null;
     }
@@ -276,5 +352,7 @@ public class DraggableItem : MonoBehaviour,
     private void OnDisable()
     {
         CleanupDrag();
+        sourceSlot = null;
+        dragAmount = 0;
     }
 }
