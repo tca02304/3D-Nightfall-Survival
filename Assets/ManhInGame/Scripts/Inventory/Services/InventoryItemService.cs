@@ -8,6 +8,16 @@ internal sealed class InventoryItemService : InventoryServiceBase
 
     public int AddItem(ItemData item, int amount = 1, int initialDurability = -1)
     {
+        return AddItemCore(item, amount, initialDurability, notifyItemAdded: true);
+    }
+
+    public int ReturnItem(ItemData item, int amount = 1, int initialDurability = -1)
+    {
+        return AddItemCore(item, amount, initialDurability, notifyItemAdded: false);
+    }
+
+    private int AddItemCore(ItemData item, int amount, int initialDurability, bool notifyItemAdded)
+    {
         if (amount <= 0)
             return 0;
 
@@ -19,7 +29,8 @@ internal sealed class InventoryItemService : InventoryServiceBase
 
         if (addedAmount > 0)
         {
-            Owner.NotifyAdded(item.id, addedAmount);
+            if (notifyItemAdded)
+                Owner.NotifyAdded(item.id, addedAmount);
             Owner.NotifyChanged();
         }
 
@@ -37,38 +48,57 @@ internal sealed class InventoryItemService : InventoryServiceBase
     internal int AddItemInternal(ItemData item, int amount, int initialDurability = -1)
     {
         int remainingAmount = amount;
-        int limit = Mathf.Min(inventorySize, Slots.Count);
+        int inventoryLimit = Mathf.Min(inventorySize, Slots.Count);
+        int totalLimit = Slots.Count;
 
-        for (int i = 0; i < limit; i++)
+        // 1. Merge into matching stacks in Inventory first, then 2. Hotbar (only for stackable non-durable items).
+        if (item.maxStack > 1 && initialDurability < 0 && ItemGameplayRules.GetMaxDurability(item) <= 0)
         {
-            InventorySlotData slot = Slots[i];
+            remainingAmount = MergeIntoRange(item, remainingAmount, 0, inventoryLimit);
+            if (remainingAmount <= 0)
+                return 0;
 
-            if (slot.isEmpty()
-                || slot.ItemId != item.id
-                || slot.Amount >= slot.MaxStack)
-            {
-                continue;
-            }
-
-            int availableSpace = slot.MaxStack - slot.Amount;
-            int amountToAdd = Mathf.Min(remainingAmount, availableSpace);
-
-            slot.Amount += amountToAdd;
-            remainingAmount -= amountToAdd;
-
+            remainingAmount = MergeIntoRange(item, remainingAmount, inventoryLimit, totalLimit);
             if (remainingAmount <= 0)
                 return 0;
         }
 
-        for (int i = 0; i < limit; i++)
+        // 3. Fill empty Inventory slots, then 4. empty Hotbar slots.
+        remainingAmount = FillEmptyRange(item, remainingAmount, initialDurability, 0, inventoryLimit);
+        if (remainingAmount <= 0)
+            return 0;
+
+        remainingAmount = FillEmptyRange(item, remainingAmount, initialDurability, inventoryLimit, totalLimit);
+        return remainingAmount;
+    }
+
+    private int MergeIntoRange(ItemData item, int remainingAmount, int start, int end)
+    {
+        for (int i = start; i < end && remainingAmount > 0; i++)
         {
             InventorySlotData slot = Slots[i];
+            if (slot == null || slot.isEmpty() || slot.ItemId != item.id ||
+                slot.MaxStack <= 1 || slot.MaxDurability > 0 || slot.Amount >= slot.MaxStack)
+                continue;
 
-            if (!slot.isEmpty())
+            int availableSpace = slot.MaxStack - slot.Amount;
+            int amountToAdd = Mathf.Min(remainingAmount, availableSpace);
+            slot.Amount += amountToAdd;
+            remainingAmount -= amountToAdd;
+        }
+
+        return remainingAmount;
+    }
+
+    private int FillEmptyRange(ItemData item, int remainingAmount, int initialDurability, int start, int end)
+    {
+        for (int i = start; i < end && remainingAmount > 0; i++)
+        {
+            InventorySlotData slot = Slots[i];
+            if (slot == null || !slot.isEmpty())
                 continue;
 
             int amountToAdd = Mathf.Min(remainingAmount, item.maxStack);
-
             slot.ItemId = item.id;
             slot.ItemCode = item.itemCode;
             slot.ItemName = item.name;
@@ -77,9 +107,6 @@ internal sealed class InventoryItemService : InventoryServiceBase
             slot.InitializeDurability(item, initialDurability);
 
             remainingAmount -= amountToAdd;
-
-            if (remainingAmount <= 0)
-                return 0;
         }
 
         return remainingAmount;

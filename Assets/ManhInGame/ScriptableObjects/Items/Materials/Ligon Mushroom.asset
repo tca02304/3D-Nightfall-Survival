@@ -15,7 +15,8 @@ MonoBehaviour:
   itemId: 26
   itemCode: ligon_mushroom
   displayName: Ligon Mushroom
-  description: A yellow mushroom that restores health and stamina.
+  description: '[Common] Wild orange forest mushroom. Restores a small amount of
+    HP, Stamina, and Hunger.'
   icon: {fileID: 21300000, guid: af19486ac5e0ae84b996d16b453274f0, type: 3}
   maxStack: 64
   itemType: Consumable
@@ -41,6 +42,7 @@ MonoBehaviour:
     itemId: 26
     healHP: 10
     restoreStamina: 5
+    restoreHunger: 12
   worldPrefab: {fileID: 438486945829809904, guid: 8a390eab8be6ac24d99a70985329e314, type: 3}
   heldVisualPrefab: {fileID: 4925005342521849885, guid: 8a390eab8be6ac24d99a70985329e314, type: 3}
   armor:

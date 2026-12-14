@@ -415,6 +415,7 @@ Transform:
   - {fileID: 2046407289819518152}
   - {fileID: 5707143332740362001}
   - {fileID: 8083917412828054428}
+  - {fileID: 1262484909757947540}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2722527315897697253
@@ -2673,6 +2674,91 @@ MonoBehaviour:
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 23800000, guid: 67bc58817df377741bc0ca07bb07912d, type: 2}
   m_BuildHeightMesh: 0
+--- !u!1 &6803709450675913618
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1262484909757947540}
+  - component: {fileID: 2849808356946679786}
+  m_Layer: 0
+  m_Name: MushroomSpawner
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1262484909757947540
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6803709450675913618}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 554731852638608558}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2849808356946679786
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6803709450675913618}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a671ade79d13e34cbec11d92aa509d6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  terrain: {fileID: 205167879297587557}
+  treePrefabs: []
+  tierSpawnProfile: {fileID: 11400000, guid: 835a1273078f71348b1c881405058122, type: 2}
+  weightedPrefabs: []
+  applyGuaranteedCounts: 1
+  maxSlopeAngle: 28
+  crossSpawnerClearance: 1.5
+  useCrossSpawnerRegistry: 1
+  allowClusterSpawn: 0
+  clusterMinSize: 2
+  clusterMaxSize: 4
+  clusterSpreadRadius: 7.5
+  clusterMemberMinDistance: 2.6
+  alignSubtleSlopeTilt: 1
+  centerPoint: {fileID: 0}
+  spawnRadius: 380
+  numberOfTrees: 140
+  minTreeCount: 0
+  maxTreeCount: 0
+  densityMultiplier: 1
+  minTreeDistance: 5
+  groundLayers:
+    serializedVersion: 2
+    m_Bits: 8
+  obstacleLayers:
+    serializedVersion: 2
+    m_Bits: 256
+  obstacleCheckRadius: 2
+  spawnOffsetY: -0.01
+  player: {fileID: 0}
+  playerTag: Player
+  visibleSpawnRadius: 75
+  visibleDespawnRadius: 100
+  checkInterval: 0.25
+  prewarmPerPrefab: 8
+  enableLeftClickInteract: 0
+  interactDistance: 3.5
+  interactLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  rayFromScreenCenter: 0
 --- !u!1 &6831637918493351320
 GameObject:
   m_ObjectHideFlags: 0

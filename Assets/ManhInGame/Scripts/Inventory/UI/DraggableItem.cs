@@ -12,15 +12,12 @@ public class DraggableItem : MonoBehaviour,
     private Canvas canvas;
     private CanvasGroup canvasGroup;
     private ItemUI itemUI;
-    private GameObject dragOverlayRoot;
-    private GameObject dragGhost;
-    private RectTransform dragGhostRect;
     private InventoryWorldDropHandler worldDropHandler;
 
     public static DraggableItem ActiveDrag { get; private set; }
     public ItemSlot sourceSlot { get; private set; }
     public int RemainingDragAmount => dragAmount;
-    public GameObject DragGhostObject => dragGhost;
+    public GameObject DragGhostObject => ActiveDrag == this ? UIDragGhost.GhostObject : null;
 
     private int dragAmount;
 
@@ -44,14 +41,23 @@ public class DraggableItem : MonoBehaviour,
         eventData.useDragThreshold = false;
     }
 
-    // Begin a left-button drag only when the source Slot contains an Item
+    // Begin a left-button (full stack) or right-button (single item) drag when the source Slot contains an Item
     public void OnBeginDrag(PointerEventData eventData)
     {
-        if (eventData.button != PointerEventData.InputButton.Left)
+        if (eventData == null)
+            return;
+
+        bool isLeft = eventData.button == PointerEventData.InputButton.Left;
+        bool isRight = eventData.button == PointerEventData.InputButton.Right;
+        if (!isLeft && !isRight)
             return;
 
         InventoryManager inventory = InventoryManager.Instance;
-        if (inventory == null || !inventory.CursorSlot.isEmpty() || ActiveDrag != null || EquipmentSlotUI.ActiveEquipmentDrag != null)
+        if (inventory == null || !inventory.CursorSlot.isEmpty() ||
+            ActiveDrag != null ||
+            EquipmentSlotUI.ActiveEquipmentDrag != null ||
+            Nightfall.Crafting.FurnaceSlotDragSource.ActiveDrag != null ||
+            GridCraftingDragSource.ActiveDrag != null)
             return;
 
         ItemSlot candidate = GetComponentInParent<ItemSlot>();
@@ -67,12 +73,12 @@ public class DraggableItem : MonoBehaviour,
         if (canvas == null) return;
 
         sourceSlot = candidate;
-        dragAmount = data.Amount;
+        dragAmount = isRight ? 1 : data.Amount;
         worldDropHandler = GetComponentInParent<InventoryWorldDropHandler>();
         if (worldDropHandler == null) worldDropHandler = FindFirstObjectByType<InventoryWorldDropHandler>();
 
-        CreateDragGhost(data);
-        if (dragGhost == null)
+        GameObject createdGhost = CreateDragGhost(data, eventData.position);
+        if (createdGhost == null)
         {
             sourceSlot = null;
             dragAmount = 0;
@@ -80,9 +86,11 @@ public class DraggableItem : MonoBehaviour,
         }
 
         ActiveDrag = this;
-        canvasGroup.alpha = 0f;
+        bool hideSource = dragAmount >= data.Amount;
+        canvasGroup.alpha = hideSource ? 0f : 1f;
         canvasGroup.blocksRaycasts = false;
-        itemUI?.SetDragHidden(true);
+        itemUI?.SetDragHidden(hideSource);
+        eventData.eligibleForClick = false;
         UpdateGhostAmount();
         UpdateGhostPosition(eventData);
     }
@@ -128,97 +136,48 @@ public class DraggableItem : MonoBehaviour,
         dragAmount = 0;
     }
 
-    // Move the ghost using screen coordinates converted into the top-level overlay Canvas
+    // Move the shared ghost using screen coordinates converted into the top-level overlay Canvas
     private void UpdateGhostPosition(PointerEventData eventData)
     {
-        if (dragGhostRect == null || dragOverlayRoot == null)
+        if (ActiveDrag != this || eventData == null)
             return;
 
-        RectTransform overlayRect = dragOverlayRoot.transform as RectTransform;
-        if (overlayRect != null &&
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                overlayRect, eventData.position, null, out Vector2 localPoint))
-        {
-            dragGhostRect.anchoredPosition = localPoint;
-        }
+        UIDragGhost.UpdatePosition(eventData.position);
     }
 
-    // Clone ItemIcon into a dedicated top-level ScreenSpaceOverlay Canvas with exact Durability bar
-    private void CreateDragGhost(InventorySlotData sourceData)
+    // Spawn the shared DragGhost using the unified UIDragGhost overlay with exact Durability bar
+    private GameObject CreateDragGhost(InventorySlotData sourceData, Vector2 screenPosition)
     {
-        dragOverlayRoot = new GameObject("DragGhostOverlay", typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
-        var overlay = dragOverlayRoot.GetComponent<Canvas>();
-        overlay.renderMode = RenderMode.ScreenSpaceOverlay;
-        overlay.sortingOrder = 32767;
-        var overlayGroup = dragOverlayRoot.GetComponent<CanvasGroup>();
-        overlayGroup.blocksRaycasts = false;
-        overlayGroup.interactable = false;
-
-        dragGhost = Instantiate(gameObject, dragOverlayRoot.transform);
-        dragGhost.name = "DragGhost";
-        dragGhostRect = dragGhost.GetComponent<RectTransform>();
-        dragGhostRect.anchorMin = dragGhostRect.anchorMax = new Vector2(0.5f, 0.5f);
-        dragGhostRect.pivot = new Vector2(0.5f, 0.5f);
-
-        // Match visual screen-space size of the dragged icon regardless of parent panel scaling.
         RectTransform selfRect = transform as RectTransform;
         float scaleFactor = canvas != null && canvas.rootCanvas != null ? Mathf.Max(0.5f, canvas.rootCanvas.scaleFactor) : 1f;
         Vector2 baseSize = selfRect != null && selfRect.rect.width > 10f
             ? new Vector2(selfRect.rect.width * Mathf.Abs(selfRect.lossyScale.x), selfRect.rect.height * Mathf.Abs(selfRect.lossyScale.y))
             : new Vector2(76f, 76f) * scaleFactor;
-        dragGhostRect.sizeDelta = new Vector2(Mathf.Clamp(baseSize.x, 48f, 128f), Mathf.Clamp(baseSize.y, 48f, 128f));
-        dragGhostRect.localScale = Vector3.one;
-        dragGhost.transform.SetAsLastSibling();
 
-        DraggableItem ghostDraggable = dragGhost.GetComponent<DraggableItem>();
-        if (ghostDraggable != null)
-        {
-            ghostDraggable.enabled = false;
-            if (Application.isPlaying) Destroy(ghostDraggable);
-            else DestroyImmediate(ghostDraggable);
-        }
-
-        CanvasGroup ghostGroup = dragGhost.GetComponent<CanvasGroup>();
-        if (ghostGroup != null)
-        {
-            ghostGroup.alpha = 1f;
-            ghostGroup.interactable = false;
-            ghostGroup.blocksRaycasts = false;
-        }
-
-        // Render exact Durability bar on DragGhost when dragging durable tools/weapons/armor.
+        int maxDur = 0;
+        int curDur = 0;
         if (sourceData != null)
         {
-            int maxDur = sourceData.MaxDurability;
-            int curDur = sourceData.CurrentDurability;
+            maxDur = sourceData.MaxDurability;
+            curDur = sourceData.CurrentDurability;
             if (maxDur <= 0 && InventoryManager.Instance != null)
             {
                 ItemData itemDef = InventoryManager.Instance.GetItemData(sourceData.ItemId);
                 maxDur = ItemGameplayRules.GetMaxDurability(itemDef);
                 curDur = maxDur;
             }
-            if (maxDur > 0)
-            {
-                ItemUI.CreateOrUpdateDurabilityBar(dragGhostRect, curDur, maxDur, 6f);
-            }
         }
 
-        foreach (UnityEngine.UI.Graphic graphic in dragGhost.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
-            graphic.raycastTarget = false;
+        return UIDragGhost.ShowFromIconObject(gameObject, dragAmount, screenPosition, baseSize, curDur, maxDur);
     }
 
-    // Refresh the AmountText that lives inside the cloned ItemIcon instead of searching for ItemUI
+    // Refresh the AmountText inside the shared DragGhost
     public void UpdateGhostAmount()
     {
-        if (dragGhost == null)
+        if (ActiveDrag != this)
             return;
 
-        TMP_Text amountLabel = dragGhost.GetComponentInChildren<TMP_Text>(true);
-        if (amountLabel != null)
-            amountLabel.text = dragAmount > 1 ? dragAmount.ToString() : string.Empty;
-
-        if (dragAmount <= 0)
-            dragGhost.SetActive(false);
+        UIDragGhost.UpdateAmount(dragAmount);
     }
 
     // Complete the existing full-stack Slot transfer without changing Inventory transfer rules
@@ -289,6 +248,8 @@ public class DraggableItem : MonoBehaviour,
 
         dragAmount = Mathf.Min(Mathf.Max(0, dragAmount - 1), inventory.Slots[sourceIndex].Amount);
         UpdateGhostAmount();
+        if (dragAmount <= 0)
+            CompleteExternalDrop();
         return true;
     }
 
@@ -314,6 +275,8 @@ public class DraggableItem : MonoBehaviour,
 
         dragAmount = Mathf.Min(Mathf.Max(0, dragAmount - 1), inventory.Slots[sourceIndex].Amount);
         UpdateGhostAmount();
+        if (dragAmount <= 0)
+            CompleteExternalDrop();
         return true;
     }
 
@@ -329,24 +292,10 @@ public class DraggableItem : MonoBehaviour,
         itemUI?.SetDragHidden(false);
 
         if (ActiveDrag == this)
+        {
             ActiveDrag = null;
-
-        if (dragOverlayRoot != null)
-        {
-            dragOverlayRoot.SetActive(false);
-            if (Application.isPlaying) Destroy(dragOverlayRoot);
-            else DestroyImmediate(dragOverlayRoot);
+            UIDragGhost.Hide();
         }
-        else if (dragGhost != null)
-        {
-            dragGhost.SetActive(false);
-            if (Application.isPlaying) Destroy(dragGhost);
-            else DestroyImmediate(dragGhost);
-        }
-
-        dragOverlayRoot = null;
-        dragGhost = null;
-        dragGhostRect = null;
     }
 
     private void OnDisable()

@@ -49,7 +49,7 @@ internal sealed class InventoryTransferService : InventoryServiceBase
 
         }
 
-        if (amount == source.Amount && target.ItemId != source.ItemId)
+        if (amount == source.Amount)
         {
             InventorySlotData temp = new InventorySlotData();
             CopySlotData(source, temp);
@@ -90,23 +90,22 @@ internal sealed class InventoryTransferService : InventoryServiceBase
 
         if (source.ItemId == target.ItemId)
         {
-            if (target.Amount >= target.MaxStack)
-                return false;
-
             int availableSpace = target.MaxStack - target.Amount;
-
-            int amountToMove = Mathf.Min(source.Amount, availableSpace);
-
-            target.Amount += amountToMove;
-            source.Amount -= amountToMove;
-
-            if (source.Amount <= 0)
+            if (availableSpace > 0)
             {
-                source.Clear();
-            }
+                int amountToMove = Mathf.Min(source.Amount, availableSpace);
 
-            Owner.NotifyChanged();
-            return true;
+                target.Amount += amountToMove;
+                source.Amount -= amountToMove;
+
+                if (source.Amount <= 0)
+                {
+                    source.Clear();
+                }
+
+                Owner.NotifyChanged();
+                return true;
+            }
         }
 
         Slots[fromIndex] = target;
@@ -136,11 +135,8 @@ internal sealed class InventoryTransferService : InventoryServiceBase
         {
             if (Slots[i].isEmpty())
             {
-                Slots[i].ItemId = sourceSlot.ItemId;
-                Slots[i].ItemCode = sourceSlot.ItemCode;
-                Slots[i].ItemName = sourceSlot.ItemName;
+                CopySlotData(sourceSlot, Slots[i]);
                 Slots[i].Amount = splitAmount;
-                Slots[i].MaxStack = sourceSlot.MaxStack;
 
                 sourceSlot.Amount -= splitAmount;
 

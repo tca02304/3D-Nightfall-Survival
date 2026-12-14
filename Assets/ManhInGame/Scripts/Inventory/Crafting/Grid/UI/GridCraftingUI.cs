@@ -31,6 +31,10 @@ public sealed class GridCraftingUI : MonoBehaviour
 
     private void OnDisable()
     {
+        GridCraftingDragSource.CancelActiveDrag();
+        if (Application.isPlaying && gameObject.scene.isLoaded && controller != null)
+            controller.ReturnGridIngredientsToInventoryOrWorld();
+
         if (subscribedGrid && controller != null)
             controller.OnGridChanged -= Refresh;
         subscribedGrid = false;

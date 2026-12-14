@@ -31,12 +31,12 @@ namespace Nightfall.Stats
         [SerializeField, Min(0.05f)] private float recoveryDuration = 0.235f;
 
         [Header("Arc & Impact Feel (Inspector Configurable)")]
-        [Tooltip("Scales the overall diagonal sweep width of both ViewModel swings.")]
-        [SerializeField, Range(0.5f, 2.0f)] private float attackArc = 1.22f;
+        [Tooltip("Scales the overall forward and diagonal sweep width of both ViewModel swings.")]
+        [SerializeField, Range(0.5f, 2.2f)] private float attackArc = 1.42f;
         [Tooltip("Controls overshoot follow-through and subtle impact recoil.")]
-        [SerializeField, Range(0f, 2.0f)] private float followThroughStrength = 1.05f;
-        [SerializeField] private Vector3 impactRecoilPos = new Vector3(0f, -0.026f, -0.055f);
-        [SerializeField] private Vector3 impactRecoilEuler = new Vector3(-11f, 0f, 0f);
+        [SerializeField, Range(0f, 2.0f)] private float followThroughStrength = 1.15f;
+        [SerializeField] private Vector3 impactRecoilPos = new Vector3(0f, -0.028f, -0.06f);
+        [SerializeField] private Vector3 impactRecoilEuler = new Vector3(-12f, 0f, 0f);
         [SerializeField] private AnimationCurve windUpCurve = new AnimationCurve(
             new Keyframe(0f, 0f, 0f, 1.6f), new Keyframe(0.75f, 0.90f, 0.6f, 0.6f), new Keyframe(1f, 1f, 0f, 0f));
         [SerializeField] private AnimationCurve attackSlashCurve = new AnimationCurve(
@@ -44,21 +44,21 @@ namespace Nightfall.Stats
         [SerializeField] private AnimationCurve recoveryCurve = new AnimationCurve(
             new Keyframe(0f, 0f, 0f, 0.4f), new Keyframe(1f, 1f, 0f, 0f));
 
-        [Header("Attack 1: Top-Right -> Center -> Bottom-Left (Camera-space ViewModel)")]
-        [SerializeField] private Vector3 attack1WindUpPos = new Vector3(0.18f, 0.24f, -0.04f);
-        [SerializeField] private Vector3 attack1WindUpEuler = new Vector3(-34f, 24f, -32f);
-        [SerializeField] private Vector3 attack1ImpactPos = new Vector3(-0.36f, -0.15f, 0.16f);
-        [SerializeField] private Vector3 attack1ImpactEuler = new Vector3(46f, -64f, 48f);
-        [SerializeField] private Vector3 attack1FollowPos = new Vector3(-0.42f, -0.20f, 0.12f);
-        [SerializeField] private Vector3 attack1FollowEuler = new Vector3(54f, -72f, 54f);
+        [Header("Attack 1: Forward Top-Right -> Center -> Bottom-Left (Camera-space ViewModel)")]
+        [SerializeField] private Vector3 attack1WindUpPos = new Vector3(0.22f, 0.28f, -0.06f);
+        [SerializeField] private Vector3 attack1WindUpEuler = new Vector3(-42f, 28f, -36f);
+        [SerializeField] private Vector3 attack1ImpactPos = new Vector3(-0.44f, -0.18f, 0.24f);
+        [SerializeField] private Vector3 attack1ImpactEuler = new Vector3(58f, -72f, 52f);
+        [SerializeField] private Vector3 attack1FollowPos = new Vector3(-0.52f, -0.24f, 0.18f);
+        [SerializeField] private Vector3 attack1FollowEuler = new Vector3(68f, -82f, 60f);
 
-        [Header("Attack 2: Top-Left -> Center -> Bottom-Right (Camera-space ViewModel)")]
-        [SerializeField] private Vector3 attack2WindUpPos = new Vector3(-0.42f, 0.22f, -0.02f);
-        [SerializeField] private Vector3 attack2WindUpEuler = new Vector3(-30f, -48f, 42f);
-        [SerializeField] private Vector3 attack2ImpactPos = new Vector3(0.20f, -0.15f, 0.16f);
-        [SerializeField] private Vector3 attack2ImpactEuler = new Vector3(44f, 56f, -44f);
-        [SerializeField] private Vector3 attack2FollowPos = new Vector3(0.26f, -0.20f, 0.12f);
-        [SerializeField] private Vector3 attack2FollowEuler = new Vector3(52f, 64f, -50f);
+        [Header("Attack 2: Forward Top-Left -> Center -> Bottom-Right (Camera-space ViewModel)")]
+        [SerializeField] private Vector3 attack2WindUpPos = new Vector3(-0.48f, 0.26f, -0.04f);
+        [SerializeField] private Vector3 attack2WindUpEuler = new Vector3(-38f, -54f, 46f);
+        [SerializeField] private Vector3 attack2ImpactPos = new Vector3(0.24f, -0.18f, 0.24f);
+        [SerializeField] private Vector3 attack2ImpactEuler = new Vector3(56f, 64f, -48f);
+        [SerializeField] private Vector3 attack2FollowPos = new Vector3(0.32f, -0.24f, 0.18f);
+        [SerializeField] private Vector3 attack2FollowEuler = new Vector3(66f, 74f, -56f);
 
         [Header("Legacy fallback (kept for scene/prefab compatibility)")]
         [SerializeField, Min(0.15f)] private float swingDuration = 0.45f;
@@ -161,6 +161,17 @@ namespace Nightfall.Stats
 #endif
         }
 
+        private void Awake()
+        {
+            if (heldItemSocket != null)
+            {
+                target = heldItemSocket;
+                restingPosition = heldItemSocket.localPosition;
+                restingRotation = heldItemSocket.localRotation;
+                hasRestingPose = true;
+            }
+        }
+
         private void OnEnable()
         {
             if (heldController == null) heldController = GetComponentInParent<HeldItemController>();
@@ -217,8 +228,9 @@ namespace Nightfall.Stats
         private bool BindTarget()
         {
             var current = heldController != null ? heldController.CameraPoseTransform : null;
-            var candidate = current != null ? current.parent : heldItemSocket;
-            if (candidate != target || current != model)
+            // Always prefer the camera-aligned HeldItemSwingPivot so +Z/+X/+Y swing axes stay cleanly aligned with the forward view.
+            var candidate = heldItemSocket != null ? heldItemSocket : (current != null ? current.parent : null);
+            if (candidate != target)
             {
                 if (!externalOverrideActive) RestoreTargetToRest();
                 target = candidate;
@@ -229,6 +241,10 @@ namespace Nightfall.Stats
                     restingRotation = target.localRotation;
                     hasRestingPose = true;
                 }
+            }
+            else if (current != model)
+            {
+                model = current;
             }
             return target != null && model != null && model.gameObject.activeInHierarchy;
         }
@@ -288,7 +304,12 @@ namespace Nightfall.Stats
         private void LateUpdate()
         {
             if (externalOverrideActive) return;
-            if (!swinging && !preview) return;
+            if (!swinging && !preview)
+            {
+                if (hasRestingPose && target != null)
+                    RestoreTargetToRest();
+                return;
+            }
 
             bool hasVisual = BindTarget();
             if (swinging)
@@ -336,11 +357,12 @@ namespace Nightfall.Stats
         {
             if (target == null || !hasRestingPose) return;
 
-            float itemScale = (IsCombatItem() ? 1f : 0.65f) * Mathf.Clamp(attackArc, 0.5f, 2.0f);
+            float itemScale = (IsCombatItem() ? 1f : 0.65f) * Mathf.Clamp(attackArc, 0.5f, 2.2f);
+            float rotScale = Mathf.Min(1.50f, itemScale);
             Vector3 windPos = (comboIndex == 0 ? attack1WindUpPos : attack2WindUpPos) * itemScale;
-            Vector3 windEuler = (comboIndex == 0 ? attack1WindUpEuler : attack2WindUpEuler) * Mathf.Min(1.35f, itemScale);
+            Vector3 windEuler = (comboIndex == 0 ? attack1WindUpEuler : attack2WindUpEuler) * rotScale;
             Vector3 impactPos = (comboIndex == 0 ? attack1ImpactPos : attack2ImpactPos) * itemScale;
-            Vector3 impactEuler = (comboIndex == 0 ? attack1ImpactEuler : attack2ImpactEuler) * Mathf.Min(1.35f, itemScale);
+            Vector3 impactEuler = (comboIndex == 0 ? attack1ImpactEuler : attack2ImpactEuler) * rotScale;
 
             Vector3 followDeltaPos = ((comboIndex == 0 ? attack1FollowPos : attack2FollowPos) - (comboIndex == 0 ? attack1ImpactPos : attack2ImpactPos)) * followThroughStrength * itemScale;
             Vector3 followDeltaEuler = ((comboIndex == 0 ? attack1FollowEuler : attack2FollowEuler) - (comboIndex == 0 ? attack1ImpactEuler : attack2ImpactEuler)) * followThroughStrength;
@@ -365,11 +387,11 @@ namespace Nightfall.Stats
             }
             else if (t <= impT)
             {
-                // Phase 2: Explosive diagonal slash cutting through the center crosshair
+                // Phase 2: Explosive forward-driving diagonal slash cutting through the center crosshair
                 float u = (t - wEnd) / Mathf.Max(0.001f, impT - wEnd);
                 float ease = attackSlashCurve != null && attackSlashCurve.length > 0 ? attackSlashCurve.Evaluate(u) : (u * u * (3f - 2f * u));
-                float arcForward = Mathf.Sin(u * Mathf.PI) * 0.11f * itemScale;
-                float arcDrop = -Mathf.Sin(u * Mathf.PI) * 0.03f * itemScale;
+                float arcForward = Mathf.Sin(u * Mathf.PI) * 0.16f * itemScale;
+                float arcDrop = -Mathf.Sin(u * Mathf.PI) * 0.035f * itemScale;
                 offsetPos = Vector3.LerpUnclamped(windPos, impactPos, ease) + new Vector3(0f, arcDrop, arcForward);
                 offsetEuler = Vector3.LerpUnclamped(windEuler, impactEuler, ease);
             }
@@ -398,12 +420,14 @@ namespace Nightfall.Stats
                 offsetEuler = Vector3.LerpUnclamped(followEuler, Vector3.zero, ease);
             }
 
-            // Clamp Z offset so the weapon never pushes behind the ViewModelCamera near clip plane
-            offsetPos.z = Mathf.Max(offsetPos.z, -0.20f);
+            // Clamp Z offset and final local Z so the weapon never pushes toward or behind the ViewModelCamera near clip plane.
+            offsetPos.z = Mathf.Max(offsetPos.z, -0.16f);
 
             Quaternion q = Quaternion.Euler(offsetEuler);
             Vector3 pivot = active != null ? active.pivot : Vector3.zero;
-            target.localPosition = restingPosition + offsetPos + restingRotation * (pivot - q * pivot);
+            Vector3 finalLocalPos = restingPosition + offsetPos + restingRotation * (pivot - q * pivot);
+            finalLocalPos.z = Mathf.Max(finalLocalPos.z, Mathf.Max(0.45f, restingPosition.z - 0.16f));
+            target.localPosition = finalLocalPos;
             target.localRotation = q * restingRotation;
         }
 

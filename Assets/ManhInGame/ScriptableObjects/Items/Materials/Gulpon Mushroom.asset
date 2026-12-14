@@ -15,7 +15,8 @@ MonoBehaviour:
   itemId: 28
   itemCode: gulpon_mushroom
   displayName: Gulpon Mushroom
-  description: A orange mushroom that restores health and stamina.
+  description: '[Rare] Crimson-capped forest mushroom. Restores substantial HP, Stamina,
+    and Hunger.'
   icon: {fileID: 21300000, guid: bdd713465dc3e76478facef8ae8550b3, type: 3}
   maxStack: 64
   itemType: Consumable
@@ -39,8 +40,9 @@ MonoBehaviour:
     durability: 0
   consumableStat:
     itemId: 28
-    healHP: 15
-    restoreStamina: 10
+    healHP: 28
+    restoreStamina: 18
+    restoreHunger: 25
   worldPrefab: {fileID: 8304837039192775978, guid: c64cb04a87a864d4494114b91630fa9a, type: 3}
   heldVisualPrefab: {fileID: 2464132252235720308, guid: c64cb04a87a864d4494114b91630fa9a, type: 3}
   armor:

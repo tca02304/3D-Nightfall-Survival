@@ -28,13 +28,18 @@ namespace Nightfall.Crafting
         private FurnaceController subscribed;
         private Canvas panelCanvas;
         private Vector2 lastParentSize;
+        private bool hasEmbeddedInventory;
+        private readonly bool[] slotDragHidden = new bool[3];
 
         public int PanelSortingOrder => panelSortingOrder;
         public Canvas PanelCanvas => panelCanvas;
+        public FurnaceController BoundFurnace => furnace;
+        public bool HasEmbeddedInventory => hasEmbeddedInventory || GetComponentInChildren<InventoryUI>(true) != null;
 
         // Subscribe the panel to the selected furnace only when the panel is active.
         private void OnEnable()
         {
+            hasEmbeddedInventory = GetComponentInChildren<InventoryUI>(true) != null;
             EnsureCanvasSorting();
             EnsureVisualSubElements();
             EnsureNonOverlappingPosition(true);
@@ -65,12 +70,21 @@ namespace Nightfall.Crafting
             var rt = transform as RectTransform;
             var parentRt = transform.parent as RectTransform;
             if (rt == null || parentRt == null) return;
+
+            // Standalone FurnacePanel (with embedded Inventory & Hotbar) centers cleanly via ResponsivePanelScaler.
+            if (hasEmbeddedInventory || GetComponent<ResponsivePanelScaler>() != null)
+            {
+                if (force)
+                    rt.anchoredPosition = Vector2.zero;
+                return;
+            }
+
             Vector2 parentSize = parentRt.rect.size;
             if (parentSize.x <= 1f || parentSize.y <= 1f) return;
             if (!force && (parentSize - lastParentSize).sqrMagnitude < 1f) return;
             lastParentSize = parentSize;
 
-            // Keep FurnacePanel docked cleanly in the upper band above InventoryGrid and inside viewport bounds.
+            // Legacy compact FurnacePanel fallback when no embedded Inventory exists.
             float scale = Mathf.Min(
                 1f,
                 (parentSize.x - 40f) / Mathf.Max(1f, rt.rect.width),
@@ -85,8 +99,25 @@ namespace Nightfall.Crafting
         // Closing the UI unsubscribes presentation without stopping furnace processing.
         private void OnDisable()
         {
+            slotDragHidden[0] = slotDragHidden[1] = slotDragHidden[2] = false;
+            FurnaceSlotDragSource.CancelActiveDrag();
+            DraggableItem.CancelActiveDrag();
+            EquipmentSlotUI.CancelActiveDrag();
+            GridCraftingDragSource.CancelActiveDrag();
+            UIDragGhost.Hide();
+            if (InventoryManager.Instance != null && !InventoryManager.Instance.CursorSlot.isEmpty())
+                InventoryManager.Instance.TryReturnCursorToInventory();
             if (subscribed != null) subscribed.OnFurnaceChanged -= Refresh;
             subscribed = null;
+        }
+
+        public void SetSlotDragHidden(FurnaceSlotKind kind, bool hidden)
+        {
+            int idx = (int)kind;
+            if (idx < 0 || idx >= slotDragHidden.Length) return;
+            if (slotDragHidden[idx] == hidden) return;
+            slotDragHidden[idx] = hidden;
+            Refresh();
         }
 
         // Bind a dynamically placed furnace when the existing interact system opens the panel.
@@ -133,9 +164,9 @@ namespace Nightfall.Crafting
         // Refresh material icons, exact amounts, burn credits, flame state, and progress using existing item data.
         public void Refresh()
         {
-            RenderSlot(oreIcon, oreCount, furnace != null ? furnace.OreId : 0, furnace != null ? furnace.OreAmount : 0);
-            RenderSlot(fuelIcon, fuelCount, furnace != null ? furnace.FuelId : 0, furnace != null ? furnace.FuelAmount : 0);
-            RenderSlot(outputIcon, outputCount, furnace != null ? furnace.OutputId : 0, furnace != null ? furnace.OutputAmount : 0);
+            RenderSlot(oreIcon, oreCount, furnace != null ? furnace.OreId : 0, furnace != null ? furnace.OreAmount : 0, slotDragHidden[(int)FurnaceSlotKind.Ore]);
+            RenderSlot(fuelIcon, fuelCount, furnace != null ? furnace.FuelId : 0, furnace != null ? furnace.FuelAmount : 0, slotDragHidden[(int)FurnaceSlotKind.Fuel]);
+            RenderSlot(outputIcon, outputCount, furnace != null ? furnace.OutputId : 0, furnace != null ? furnace.OutputAmount : 0, slotDragHidden[(int)FurnaceSlotKind.Output]);
 
             string status = furnace != null ? furnace.Status : "No furnace";
             float pct = furnace != null ? furnace.Progress01 : 0f;
@@ -170,20 +201,21 @@ namespace Nightfall.Crafting
         }
 
         // Render only the item image, never disable the entire furnace slot object.
-        private static void RenderSlot(Image icon, TMP_Text text, int id, int amount)
+        private static void RenderSlot(Image icon, TMP_Text text, int id, int amount, bool dragHidden)
         {
             var d = ItemDatabase.Instance != null ? ItemDatabase.Instance.GetDefinitionById(id) : null;
+            bool visible = !dragHidden && amount > 0;
             if (icon != null)
             {
                 icon.sprite = d != null ? d.Icon : null;
                 icon.color = Color.white;
-                icon.enabled = amount > 0 && icon.sprite != null;
+                icon.enabled = visible && icon.sprite != null;
                 icon.preserveAspect = true;
                 icon.raycastTarget = false;
             }
             if (text != null)
             {
-                text.text = amount > 0 ? amount.ToString() : string.Empty;
+                text.text = visible && amount > 1 ? amount.ToString() : string.Empty;
                 text.raycastTarget = false;
             }
         }
@@ -191,9 +223,19 @@ namespace Nightfall.Crafting
         // Catch drops released anywhere on the Furnace panel background so items safely return instead of dropping into the world.
         public void OnDrop(PointerEventData eventData)
         {
+            if (FurnaceSlotDragSource.ActiveDrag != null)
+            {
+                FurnaceSlotDragSource.ActiveDrag.CancelExternalDrop();
+                return;
+            }
             if (EquipmentSlotUI.ActiveEquipmentDrag != null)
             {
                 EquipmentSlotUI.ActiveEquipmentDrag.CancelExternalDrop();
+                return;
+            }
+            if (GridCraftingDragSource.ActiveDrag != null)
+            {
+                GridCraftingDragSource.ActiveDrag.CancelExternalDrop();
                 return;
             }
             if (eventData != null && eventData.pointerDrag != null)
@@ -203,6 +245,16 @@ namespace Nightfall.Crafting
                     drag.CompleteExternalDrop();
             }
         }
+
+        // Unified Furnace <-> Inventory/Hotbar transfer helpers.
+        public bool DropInventorySlotToFurnace(int slotIndex, FurnaceSlotKind kind, int amount) =>
+            furnace != null && furnace.TryDropInventorySlotToFurnace(slotIndex, kind, amount);
+
+        public bool TransferFurnaceSlotToInventorySlot(FurnaceSlotKind kind, int targetSlotIndex, int amount) =>
+            furnace != null && furnace.TryTransferFurnaceSlotToInventorySlot(kind, targetSlotIndex, amount);
+
+        public bool TransferBetweenFurnaceSlots(FurnaceSlotKind fromKind, FurnaceSlotKind toKind, int amount = int.MaxValue) =>
+            furnace != null && furnace.TryTransferBetweenFurnaceSlots(fromKind, toKind, amount);
 
         // Support inventory drag-drop handlers without introducing a second inventory manager.
         public bool InsertOreFromSlot(int slotIndex, int amount) => furnace != null && furnace.TryInsertOreFromSlot(slotIndex, amount);

@@ -21,9 +21,22 @@ namespace Nightfall.Crafting
         {
             if (panel == null) return;
 
+            if (FurnaceSlotDragSource.ActiveDrag != null)
+            {
+                FurnaceSlotKind targetKind = input == FurnaceInput.Ore ? FurnaceSlotKind.Ore : FurnaceSlotKind.Fuel;
+                FurnaceSlotDragSource.ActiveDrag.DropOnFurnaceSlot(targetKind);
+                return;
+            }
+
             if (EquipmentSlotUI.ActiveEquipmentDrag != null)
             {
                 EquipmentSlotUI.ActiveEquipmentDrag.CancelExternalDrop();
+                return;
+            }
+
+            if (GridCraftingDragSource.ActiveDrag != null)
+            {
+                GridCraftingDragSource.ActiveDrag.CancelExternalDrop();
                 return;
             }
 
@@ -43,8 +56,8 @@ namespace Nightfall.Crafting
             int amount = quantityPerDrop == 0 ? available : Mathf.Min(quantityPerDrop, available);
             if (amount > 0)
             {
-                if (input == FurnaceInput.Ore) panel.InsertOreFromSlot(index, amount);
-                else panel.InsertFuelFromSlot(index, amount);
+                FurnaceSlotKind targetKind = input == FurnaceInput.Ore ? FurnaceSlotKind.Ore : FurnaceSlotKind.Fuel;
+                panel.DropInventorySlotToFurnace(index, targetKind, amount);
             }
 
             // Always finalize the drag cleanly inside Furnace UI (rejected items remain untouched in their source slot).
@@ -56,6 +69,15 @@ namespace Nightfall.Crafting
         {
             if (panel == null || eventData == null || eventData.button != PointerEventData.InputButton.Right)
                 return;
+
+            var furnaceDrag = FurnaceSlotDragSource.ActiveDrag;
+            if (furnaceDrag != null && furnaceDrag.IsDragging && furnaceDrag.DragAmount > 0)
+            {
+                suppressRightClick = true;
+                FurnaceSlotKind targetKind = input == FurnaceInput.Ore ? FurnaceSlotKind.Ore : FurnaceSlotKind.Fuel;
+                furnaceDrag.TryPlaceOneOnFurnaceSlot(targetKind);
+                return;
+            }
 
             var drag = DraggableItem.ActiveDrag;
             if (drag == null || drag.sourceSlot == null || drag.RemainingDragAmount <= 0)
@@ -81,7 +103,10 @@ namespace Nightfall.Crafting
                 return;
             }
 
-            if (DraggableItem.ActiveDrag != null || EquipmentSlotUI.ActiveEquipmentDrag != null)
+            if (DraggableItem.ActiveDrag != null ||
+                EquipmentSlotUI.ActiveEquipmentDrag != null ||
+                FurnaceSlotDragSource.ActiveDrag != null ||
+                GridCraftingDragSource.ActiveDrag != null)
                 return;
 
             var inv = InventoryManager.Instance;

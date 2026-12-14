@@ -1,0 +1,76 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Nightfall.Multiplayer
+{
+    public enum MultiplayerConnectionState
+    {
+        Offline,
+        Connecting,
+        InRoom,
+        Disconnecting,
+        Error
+    }
+
+    public enum MultiplayerSessionMode
+    {
+        Shared,
+        Host,
+        Client
+    }
+
+    [Serializable]
+    public struct NetworkPlayerSummary
+    {
+        public int playerId;
+        public string nickname;
+        public bool isLocal;
+        public bool isHost;
+    }
+
+    [Serializable]
+    public struct PlayerNetworkStateSnapshot
+    {
+        public int playerId;
+        public Vector3 position;
+        public float yaw;
+        public float moveSpeed;
+        public bool grounded;
+        public bool jumping;
+        public bool consuming;
+        public int heldItemId;
+        public int helmetId;
+        public int torsoId;
+        public int pantsId;
+        public int bootsId;
+        public int attackSequence;
+        public int attackComboIndex;
+    }
+
+    /// <summary>
+    /// Transport abstraction so Nightfall's Room UI, Player Authority Bridge, and World Pickup Sync
+    /// remain completely decoupled from any specific networking SDK version (no NGO/Fusion dual-control).
+    /// </summary>
+    public interface INetworkSessionBackend
+    {
+        string BackendName { get; }
+        bool IsSdkInstalled { get; }
+        bool HasValidAppConfiguration { get; }
+        string ConfigurationWarning { get; }
+        MultiplayerConnectionState State { get; }
+        string CurrentRoomName { get; }
+        int LocalPlayerId { get; }
+        int MapSeed { get; }
+        IReadOnlyList<NetworkPlayerSummary> Players { get; }
+
+        event Action<MultiplayerConnectionState, string> OnStateChanged;
+        event Action<IReadOnlyList<NetworkPlayerSummary>> OnPlayersChanged;
+        event Action<string> OnPickupClaimedRemote;
+
+        void CreateOrJoinRoom(string roomName, string nickname, MultiplayerSessionMode mode, int maxPlayers);
+        void LeaveRoom();
+        void BroadcastPickupClaim(string pickupKey);
+        void LoadGameplayScene(string sceneName);
+    }
+}

@@ -31,7 +31,7 @@ namespace Nightfall.Stats
         [SerializeField] private bool centerWorldPrefabGeometry = true;
 
         [Header("Category pose fallback (individual poses take priority)")]
-        [SerializeField] private Vector3 axeEuler = new Vector3(348f, 316f, 330f);
+        [SerializeField] private Vector3 axeEuler = new Vector3(346.9f, 312.8f, 331.5f);
         [SerializeField] private Vector3 pickaxeEuler = new Vector3(346.9f, 312.8f, 331.5f);
         [SerializeField] private Vector3 swordEuler = new Vector3(352f, 324f, 336f);
         [Header("Phase 6 - Weapon & Tool ViewModel Scale (Benchmarked to adamantite_pickaxe)")]
@@ -52,11 +52,17 @@ namespace Nightfall.Stats
         [Header("V35 - Armor size limits (world units)")]
         [SerializeField, Min(.01f)] private float maxArmorCameraSize = .36f;
         [SerializeField, Min(.01f)] private float maxArmorHandSize = .55f;
-        [SerializeField] private Vector3 worldDefaultEuler = Vector3.zero;
-        [SerializeField] private Vector3 worldDefaultOffset = Vector3.zero;
+        [SerializeField] private Vector3 worldDefaultEuler = new Vector3(40f, 90f, 90f);
+        [SerializeField] private Vector3 worldDefaultOffset = new Vector3(0f, -0.02f, 0.04f);
+        [Header("Phase 9C - Forward-aligned third-person weapon/tool grip axes")]
+        [SerializeField] private Vector3 worldAxeEuler = new Vector3(55f, 90f, 90f);
+        [SerializeField] private Vector3 worldPickaxeEuler = new Vector3(55f, 90f, 90f);
+        [SerializeField] private Vector3 worldSwordEuler = new Vector3(45f, 90f, 90f);
         [SerializeField] private HeldItemPose[] worldPoses = Array.Empty<HeldItemPose>();
         [Header("V32 - Per-item camera swing")]
         [SerializeField] private HeldItemSwingProfile[] swingProfiles = Array.Empty<HeldItemSwingProfile>();
+        private bool remoteProxyMode;
+        private int remoteItemId = -1;
         public HeldItemSwingProfile FindSwingProfile(string code)
         {
             foreach (var p in swingProfiles ?? Array.Empty<HeldItemSwingProfile>())
@@ -112,6 +118,12 @@ namespace Nightfall.Stats
         // Rebind only if HotbarManager changes, and retry initial readiness without rebuilding each frame.
         private void LateUpdate()
         {
+            if (remoteProxyMode)
+            {
+                if (displayedItem != null && visualDatabase != ItemDatabase.Instance && ItemDatabase.Instance != null)
+                    RebuildVisual();
+                return;
+            }
             if (bound != HotbarManager.Instance) Bind();
             if (bound != null && !ReferenceEquals(displayedItem, bound.GetSelectedItem())) Refresh();
             if (displayedItem != null && visualDatabase != ItemDatabase.Instance && ItemDatabase.Instance != null) RebuildVisual();
@@ -121,11 +133,33 @@ namespace Nightfall.Stats
         // Bind exactly once to the existing selection and inventory-change event.
         private void Bind()
         {
+            if (remoteProxyMode) return;
             if (bound == HotbarManager.Instance) return;
             if (bound != null) bound.OnSelectedItemChanged -= OnSelectedItemChanged;
             bound = HotbarManager.Instance;
             if (bound != null) bound.OnSelectedItemChanged += OnSelectedItemChanged;
             Refresh();
+        }
+
+        /// <summary>
+        /// Drives this HeldItemController as a remote multiplayer avatar proxy (world hand visual only, never reads local HotbarManager).
+        /// </summary>
+        public void SetRemoteHeldItem(int itemId)
+        {
+            remoteProxyMode = true;
+            if (bound != null)
+            {
+                bound.OnSelectedItemChanged -= OnSelectedItemChanged;
+                bound = null;
+            }
+            SetLocalViewEnabled(false);
+            if (remoteItemId == itemId && visualDatabase == ItemDatabase.Instance)
+                return;
+            remoteItemId = itemId;
+            ItemData item = itemId > 0 && ItemDatabase.Instance != null
+                ? ItemDatabase.Instance.GetItemById(itemId)
+                : null;
+            SetSelected(item);
         }
 
         // Stop observing stale Managers and remove the presentation object.
@@ -285,7 +319,7 @@ namespace Nightfall.Stats
             bool isTool = string.Equals(definition.ItemType, "Tool", StringComparison.OrdinalIgnoreCase);
             float size = armor ? armorHandSize : isWeapon ? weaponWorldSize : isTool ? toolWorldSize : worldDefaultSize;
             Vector3 offset = worldDefaultOffset;
-            Vector3 euler = worldDefaultEuler;
+            Vector3 euler = GetWorldCategoryEuler(definition.ItemCode);
             foreach (var pose in worldPoses)
                 if (pose.itemCode == definition.ItemCode)
                 {
@@ -324,6 +358,16 @@ namespace Nightfall.Stats
             if (code.Contains("axe")) return axeEuler;
             if (code.Contains("sword") || code.Contains("blade")) return swordEuler;
             return defaultEuler;
+        }
+
+        private Vector3 GetWorldCategoryEuler(string code)
+        {
+            if (string.IsNullOrEmpty(code)) return worldDefaultEuler;
+            code = code.ToLowerInvariant();
+            if (code.Contains("pickaxe")) return worldPickaxeEuler;
+            if (code.Contains("axe")) return worldAxeEuler;
+            if (code.Contains("sword") || code.Contains("blade")) return worldSwordEuler;
+            return worldDefaultEuler;
         }
 
         // Copy only static meshes and sprites while preserving relative hierarchy and shared materials.
@@ -382,17 +426,21 @@ namespace Nightfall.Stats
 
                 return;
             }
-            var renderers = content.GetComponentsInChildren<Renderer>();
-            if (renderers.Length == 0) return;
-            Bounds bounds = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+            // Use transform-derived local mesh bounds (never stale Renderer.bounds right after localScale changes).
+            if (!ArmorGeometry.TryBounds(content, out Bounds bounds))
+            {
+                var renderers = content.GetComponentsInChildren<Renderer>();
+                if (renderers.Length == 0) return;
+                bounds = renderers[0].bounds;
+                for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+            }
             float largest = Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
             if (largest > .0001f) content.localScale *= desired / largest;
             if (!centerGeometry) return;
-            bounds = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
-            Transform parent = content.parent;
-            if (parent != null) content.localPosition -= parent.InverseTransformPoint(bounds.center);
+            if (ArmorGeometry.TryBounds(content, out bounds) && content.parent != null)
+            {
+                content.localPosition -= content.parent.InverseTransformVector(bounds.center - content.parent.position);
+            }
         }
 
         // Hide immediately before destroying the old geometry at the end of the frame.

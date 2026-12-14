@@ -63,10 +63,18 @@ public class CraftingInventoryTransferService : MonoBehaviour
     {
         InventoryManager inv = InventoryManager.Instance;
         if (inv == null || amount <= 0) return false;
-        for (int i = 0; i < inv.Slots.Count; i++)
-            if (!inv.Slots[i].isEmpty() && inv.Slots[i].ItemId == itemId &&
-                CanPlace(i, itemId, amount)) return TryPlace(i, itemId, amount);
-        for (int i = 0; i < inv.Slots.Count; i++)
+        int invLimit = Mathf.Min(inv.InventorySize, inv.Slots.Count);
+
+        for (int i = 0; i < invLimit; i++)
+            if (!inv.Slots[i].isEmpty() && inv.Slots[i].ItemId == itemId && CanPlace(i, itemId, amount))
+                return TryPlace(i, itemId, amount);
+        for (int i = invLimit; i < inv.Slots.Count; i++)
+            if (!inv.Slots[i].isEmpty() && inv.Slots[i].ItemId == itemId && CanPlace(i, itemId, amount))
+                return TryPlace(i, itemId, amount);
+        for (int i = 0; i < invLimit; i++)
+            if (inv.Slots[i].isEmpty() && CanPlace(i, itemId, amount))
+                return TryPlace(i, itemId, amount);
+        for (int i = invLimit; i < inv.Slots.Count; i++)
             if (inv.Slots[i].isEmpty() && CanPlace(i, itemId, amount))
                 return TryPlace(i, itemId, amount);
         return false;

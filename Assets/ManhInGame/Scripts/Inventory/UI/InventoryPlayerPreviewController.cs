@@ -271,17 +271,17 @@ public sealed class InventoryPlayerPreviewController : MonoBehaviour
         if (previewArmorVisuals == null) previewArmorVisuals = rigHolder.AddComponent<PlayerArmorVisuals>();
         CopyArmorVisualConfig(source.GetComponentInChildren<PlayerArmorVisuals>(true), previewArmorVisuals);
 
-        // Locate Head bone and attach stylized eyes reusing existing project materials.
+        // Force an initial bounds & animation update BEFORE attaching eyes so head bone is in live idle pose (not T-pose).
+        var animator = rigHolder.GetComponent<Animator>();
+        if (animator != null && animator.runtimeAnimatorController != null)
+            animator.Update(0.01f);
+
+        // Locate Head bone and reuse or attach stylized eyes reusing existing project materials.
         headBone = FindChildRecursive(visualClone.transform, "Head");
         AttachStylizedEyes();
 
         // Put ENTIRE preview character hierarchy on PreviewLayer (30).
         SetLayerRecursive(rigHolder, PreviewLayer);
-
-        // Force an initial bounds & animation update so transforms are accurate immediately.
-        var animator = rigHolder.GetComponent<Animator>();
-        if (animator != null && animator.runtimeAnimatorController != null)
-            animator.Update(0.01f);
 
         if (headBone != null)
         {
@@ -295,39 +295,37 @@ public sealed class InventoryPlayerPreviewController : MonoBehaviour
         HasEyesAttached = false;
         if (headBone == null || characterRoot == null) return;
 
-        // Determine head visual center & size in characterRoot space from Cube/Helmet bounds or Head->Head_end bone length.
-        Transform headEnd = FindChildRecursive(headBone, "Head_end");
-        Vector3 headBaseWorld = headBone.position;
-        Vector3 headTopWorld = headEnd != null ? headEnd.position : headBaseWorld + characterRoot.up * 0.48f;
-        float headHeight = Mathf.Clamp(Vector3.Distance(headBaseWorld, headTopWorld), 0.25f, 0.75f);
-
-        // Measure actual front face depth along characterRoot.forward around the head height.
-        float eyeHeightOffset = headHeight * 0.56f;
-        float eyeForwardOffset = headHeight * 0.42f;
-        float eyeHalfSpacing = headHeight * 0.22f;
-        float eyeRadius = headHeight * 0.22f;
-
-        Vector3 faceCenterWorld = headBaseWorld + characterRoot.up * eyeHeightOffset + characterRoot.forward * eyeForwardOffset;
-        Vector3 leftEyeWorld = faceCenterWorld - characterRoot.right * eyeHalfSpacing;
-        Vector3 rightEyeWorld = faceCenterWorld + characterRoot.right * eyeHalfSpacing;
-
-        Material scleraMat = eyeScleraMaterial;
-        if (scleraMat == null)
+        // If PlayerEyesVisual eyes were already cloned from Player.prefab, reuse them directly so Preview matches World 1:1.
+        Transform existingL = headBone.Find(Nightfall.Stats.PlayerEyesVisual.LeftEyeName) ?? headBone.Find("PreviewEye_L");
+        Transform existingR = headBone.Find(Nightfall.Stats.PlayerEyesVisual.RightEyeName) ?? headBone.Find("PreviewEye_R");
+        if (existingL != null && existingR != null)
         {
-            scleraMat = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
-            scleraMat.color = new Color(0.96f, 0.97f, 1.0f, 1f);
+            SetLayerRecursive(existingL.gameObject, PreviewLayer);
+            SetLayerRecursive(existingR.gameObject, PreviewLayer);
+            HasEyesAttached = true;
+            return;
         }
 
-        Material pupilMat = eyePupilMaterial;
-        if (pupilMat == null)
-        {
-            pupilMat = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
-            pupilMat.color = new Color(0.06f, 0.06f, 0.08f, 1f);
-        }
+        Nightfall.Stats.PlayerEyesVisual.BuildEyesOnHead(
+            headBone,
+            characterRoot,
+            eyeScleraMaterial,
+            eyePupilMaterial,
+            0.54f,
+            0.41f,
+            0.21f,
+            0.21f,
+            0.65f,
+            false,
+            out GameObject leftEye,
+            out GameObject rightEye);
 
-        CreateEye("PreviewEye_L", leftEyeWorld, eyeRadius, scleraMat, pupilMat);
-        CreateEye("PreviewEye_R", rightEyeWorld, eyeRadius, scleraMat, pupilMat);
-        HasEyesAttached = true;
+        if (leftEye != null && rightEye != null)
+        {
+            SetLayerRecursive(leftEye, PreviewLayer);
+            SetLayerRecursive(rightEye, PreviewLayer);
+            HasEyesAttached = true;
+        }
     }
 
     private void CreateEye(string eyeName, Vector3 worldPos, float diameter, Material scleraMat, Material pupilMat)

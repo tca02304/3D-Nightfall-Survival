@@ -15,6 +15,10 @@ public class RandomMapManager : MonoBehaviour
     [SerializeField] private ChestManager chestManager;
     [SerializeField, Min(0.1f)] private float terrainWaitSeconds = 5f;
 
+    public Vector3 LastResolvedSpawnPosition { get; private set; }
+    public Quaternion LastResolvedSpawnRotation { get; private set; } = Quaternion.identity;
+    public bool HasResolvedSpawnTransform { get; private set; }
+
     private IEnumerator Start()
     {
         if (mapPrefabs == null || mapPrefabs.Length == 0 || playerPrefab == null)
@@ -22,6 +26,10 @@ public class RandomMapManager : MonoBehaviour
             Debug.LogError("[SAFE SPAWN] Missing map or player prefab.", this);
             yield break;
         }
+
+        var mp = Nightfall.Multiplayer.NightfallMultiplayerManager.Instance;
+        if (mp != null && mp.IsMultiplayerActive && mp.SharedMapSeed != 0)
+            Random.InitState(mp.SharedMapSeed);
 
         int index = Random.Range(0, mapPrefabs.Length);
         if (mapPrefabs[index] == null)
@@ -97,7 +105,19 @@ public class RandomMapManager : MonoBehaviour
         }
         spawnPosition.y = highest + bottomOffset + spawnClearance;
 
+        LastResolvedSpawnPosition = spawnPosition;
+        LastResolvedSpawnRotation = rotation;
+        HasResolvedSpawnTransform = true;
+
         Debug.Log($"<color=#00FF88><b>[SAFE SPAWN] GROUND FOUND</b></color>\nMap: {spawnedMap.name}\nMarker: {spawnPoint.name} {spawnPoint.position}\nCollider: {ground.name} | Layer: {LayerMask.LayerToName(groundLayer)}\nSurface Y: {groundHit.point.y:F2} | Highest sample: {highest:F2}\nBottom offset: {bottomOffset:F2}\nActual requested spawn: {spawnPosition}", spawnedMap);
+
+        // In active multiplayer with Photon Fusion, NetworkRunner spawns networked players using LastResolvedSpawnPosition.
+        if (mp != null && mp.ShouldOverrideSinglePlayerSpawn)
+        {
+            StartCoroutine(BindChestTerrain(spawnedMap));
+            yield break;
+        }
+
         GameObject player = Instantiate(playerPrefab, spawnPosition, rotation);
         Physics.SyncTransforms();
         CharacterController runtimeCC = player.GetComponent<CharacterController>();

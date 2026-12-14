@@ -80,7 +80,8 @@ public class NavMeshEnemyAI : MonoBehaviour
 
     private EnemyMeleeHit meleeHit;
     private bool attackInProgress = false;   // đang trong một đòn đánh (từ lúc ra đòn tới khi animation kết thúc)
-    private bool hitDoneThisSwing = false;   // đòn hiện tại đã tính trúng/trượt chưa (mỗi đòn tối đa 1 lần)
+    private bool hitDoneThisSwing = false;   // đòn hiện tại đã trúng mục tiêu chưa (mỗi đòn tối đa 1 lần)
+    private bool weaponHitboxWindowOpen = false; // mở bởi Animation Event EnableWeaponHitbox / đóng bởi DisableWeaponHitbox
     private float attackStartTime = 0f;
     private const float MinSwingTime = 0.15f; // chờ CrossFade kịp vào state tấn công
     private bool warnedNoAttackState = false;
@@ -565,6 +566,7 @@ public class NavMeshEnemyAI : MonoBehaviour
         PlayAttackAnimation();
         attackInProgress = true;
         hitDoneThisSwing = false;
+        weaponHitboxWindowOpen = false;
         attackStartTime = Time.time;
 
         // FX khi ra đòn (trừ khi FX do Animation Event đảm nhận)
@@ -572,7 +574,7 @@ public class NavMeshEnemyAI : MonoBehaviour
     }
 
     /// <summary>
-    /// Gọi mỗi frame: trong lúc animation đánh đang chạy thì tính trúng (cửa sổ normalizedTime dự phòng),
+    /// Gọi mỗi frame: trong lúc animation đánh đang chạy thì tính trúng (cửa sổ Animation Event hoặc normalizedTime dự phòng),
     /// khi animation kết thúc thì đóng đòn và bắt đầu cooldown.
     /// </summary>
     private void UpdateAttackSwing()
@@ -584,7 +586,11 @@ public class NavMeshEnemyAI : MonoBehaviour
         // Không xác định được state tấn công (dùng trigger) -> dựa vào thời lượng dự phòng
         if (animator == null || attackStateHash == 0)
         {
-            if (!hitDoneThisSwing && elapsed >= fallbackAttackDuration * hitWindowStart) DoHit();
+            if (!hitDoneThisSwing &&
+                (weaponHitboxWindowOpen || (elapsed >= fallbackAttackDuration * hitWindowStart && elapsed <= fallbackAttackDuration * hitWindowEnd)))
+            {
+                DoHit();
+            }
             if (elapsed >= fallbackAttackDuration) EndAttackSwing();
             return;
         }
@@ -597,7 +603,8 @@ public class NavMeshEnemyAI : MonoBehaviour
         if (inAttackState && !hitDoneThisSwing)
         {
             float t = cur.normalizedTime;
-            if (t >= hitWindowStart && t <= hitWindowEnd) DoHit();
+            if (weaponHitboxWindowOpen || (t >= hitWindowStart && t <= hitWindowEnd))
+                DoHit();
         }
 
         // Animation đã chạy hết (state đã chuyển đi, hoặc clip đã chạy đủ 1 vòng) -> kết thúc đòn
@@ -614,6 +621,7 @@ public class NavMeshEnemyAI : MonoBehaviour
     private void EndAttackSwing()
     {
         attackInProgress = false;
+        weaponHitboxWindowOpen = false;
         nextAttackTime = Time.time + attackCooldown;
     }
 
@@ -621,8 +629,14 @@ public class NavMeshEnemyAI : MonoBehaviour
     private void DoHit()
     {
         if (IsDead || !attackInProgress || hitDoneThisSwing) return;
-        hitDoneThisSwing = true;
-        if (meleeHit != null) meleeHit.TryHitAt(GetAttackOrigin(), attackHitRadius);
+        if (meleeHit == null || !meleeHit.isActiveAndEnabled) return;
+
+        float effectiveRadius = Mathf.Max(attackHitRadius, attackReach);
+        if (meleeHit.TryHitAt(GetAttackOrigin(), effectiveRadius))
+        {
+            hitDoneThisSwing = true;
+            weaponHitboxWindowOpen = false;
+        }
     }
 
     /// <summary>Animation Event: đặt ở khung hình đòn đánh chạm mục tiêu.</summary>
@@ -696,9 +710,17 @@ public class NavMeshEnemyAI : MonoBehaviour
     /// hoặc từ Animation Event tên "SpawnFx" nếu bật useAnimationEvent.
     /// Event "SpawnFx" nằm đúng khung ra đòn nên cũng là thời điểm tính sát thương.
     /// </summary>
-    public void EnableWeaponHitbox() { }
+    public void EnableWeaponHitbox()
+    {
+        if (IsDead || !attackInProgress) return;
+        weaponHitboxWindowOpen = true;
+        DoHit();
+    }
 
-    public void DisableWeaponHitbox() { }
+    public void DisableWeaponHitbox()
+    {
+        weaponHitboxWindowOpen = false;
+    }
 
     public void SpawnFx()
     {
@@ -851,6 +873,7 @@ public class NavMeshEnemyAI : MonoBehaviour
         attackStateHash = 0;
         attackInProgress = false;
         hitDoneThisSwing = true;
+        weaponHitboxWindowOpen = false;
         touching.Clear();
 
         if (agent != null && agent.enabled)
@@ -872,6 +895,29 @@ public class NavMeshEnemyAI : MonoBehaviour
         PlayDeathAnimation();
 
         if (corpseLifetime > 0f) Destroy(gameObject, corpseLifetime);
+    }
+
+    /// <summary>Khôi phục trạng thái AI khi quái được tái sử dụng từ Pool.</summary>
+    public void ResetForRespawn()
+    {
+        IsDead = false;
+        currentState = AIState.Patrol;
+        attackStateHash = 0;
+        attackInProgress = false;
+        hitDoneThisSwing = false;
+        weaponHitboxWindowOpen = false;
+        nextAttackTime = 0f;
+        touching.Clear();
+
+        if (agent != null) agent.enabled = true;
+        foreach (Collider c in GetComponentsInChildren<Collider>(true))
+            c.enabled = true;
+    }
+
+    private void OnDisable()
+    {
+        attackInProgress = false;
+        weaponHitboxWindowOpen = false;
     }
 
     private void PlayDeathAnimation()

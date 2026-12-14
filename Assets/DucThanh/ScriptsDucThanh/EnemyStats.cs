@@ -315,6 +315,8 @@ namespace DucThanh
                 isDead = false;
                 currentMaxHealth = newMaxHealth;
                 currentHealth = currentMaxHealth;
+                if (cachedMeleeHit != null) cachedMeleeHit.enabled = true;
+                if (cachedNavAI != null && cachedNavAI.IsDead) cachedNavAI.ResetForRespawn();
             }
             else
             {

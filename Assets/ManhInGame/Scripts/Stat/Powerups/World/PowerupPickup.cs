@@ -14,6 +14,7 @@ namespace Nightfall.Stats
         [Header("World Visual Scale (Does NOT affect Powerup UI icons)")]
         [SerializeField, Min(0.1f)] private float worldVisualTargetSize = 0.52f;
         private bool claimed;
+        public static event Action<PowerupDefinitionSO, int> OnPowerupPickedUp;
         public PowerupDefinitionSO Definition => definition;
 
         public bool IsAvailable => !claimed && isActiveAndEnabled && definition != null;
@@ -57,6 +58,7 @@ namespace Nightfall.Stats
 
             claimed = true;
             if (!player.TryGrantPowerup(definition, stacks)) { claimed = false; return false; }
+            OnPowerupPickedUp?.Invoke(definition, stacks);
 
             var log = new StringBuilder();
             log.Append($"[Powerup] PICKED {PickupDisplayName} ({definition.Code}) x{stacks}; " +

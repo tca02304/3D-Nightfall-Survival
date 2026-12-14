@@ -239,6 +239,9 @@ public class UIManager : MonoBehaviour
     {
         DraggableItem.CancelActiveDrag();
         EquipmentSlotUI.CancelActiveDrag();
+        FurnaceSlotDragSource.CancelActiveDrag();
+        GridCraftingDragSource.CancelActiveDrag();
+        UIDragGhost.Hide();
         if (InventoryManager.Instance != null)
             InventoryManager.Instance.TryReturnCursorToInventory();
     }
@@ -397,8 +400,7 @@ public class UIManager : MonoBehaviour
         if (!CanOpenGameplayPanel() || IsPowerupDrawerOpen)
             return;
 
-        DraggableItem.CancelActiveDrag();
-        EquipmentSlotUI.CancelActiveDrag();
+        FlushActiveDragAndCursor();
         SetPanel(uiInventory, false);
         SetPanel(uiCrafting, true);
         UpdateHotbarVisibility();
@@ -411,8 +413,7 @@ public class UIManager : MonoBehaviour
         if (!CanOpenGameplayPanel() || IsPowerupDrawerOpen)
             return;
 
-        DraggableItem.CancelActiveDrag();
-        EquipmentSlotUI.CancelActiveDrag();
+        FlushActiveDragAndCursor();
         SetPanel(uiCrafting, false);
         SetPanel(uiInventory, true);
         UpdateHotbarVisibility();
@@ -533,7 +534,7 @@ public class UIManager : MonoBehaviour
         RefreshCursor();
     }
 
-    // Open a particular world furnace alongside the player's existing Inventory UI.
+    // Open a particular world furnace as a standalone panel (with embedded Inventory & Hotbar when available).
     public void OpenFurnace(FurnaceController furnace)
     {
         if (furnace == null || furnacePanel == null || !CanOpenGameplayPanel()) return;
@@ -541,7 +542,9 @@ public class UIManager : MonoBehaviour
         CloseGameplayPanels();
         activeFurnace = furnace;
         furnacePanel.Bind(furnace);
-        SetPanel(uiInventory, true);
+        // Only open UiInventory behind FurnacePanel if FurnacePanel does NOT embed its own Inventory & Hotbar.
+        if (!furnacePanel.HasEmbeddedInventory)
+            SetPanel(uiInventory, true);
         furnacePanel.gameObject.SetActive(true);
         UpdateHotbarVisibility();
         RefreshCursor();

@@ -13,7 +13,10 @@ namespace Nightfall.Crafting
         {
             if (eventData == null || eventData.button != PointerEventData.InputButton.Left || panel == null)
                 return;
-            if (DraggableItem.ActiveDrag != null || EquipmentSlotUI.ActiveEquipmentDrag != null)
+            if (DraggableItem.ActiveDrag != null ||
+                EquipmentSlotUI.ActiveEquipmentDrag != null ||
+                FurnaceSlotDragSource.ActiveDrag != null ||
+                GridCraftingDragSource.ActiveDrag != null)
                 return;
             if (InventoryManager.Instance != null && !InventoryManager.Instance.CursorSlot.isEmpty())
                 return;
@@ -23,9 +26,19 @@ namespace Nightfall.Crafting
         // Safely absorb invalid drops on Output slot so items return to their source slot instead of dropping to world.
         public void OnDrop(PointerEventData eventData)
         {
+            if (FurnaceSlotDragSource.ActiveDrag != null)
+            {
+                FurnaceSlotDragSource.ActiveDrag.CancelExternalDrop();
+                return;
+            }
             if (EquipmentSlotUI.ActiveEquipmentDrag != null)
             {
                 EquipmentSlotUI.ActiveEquipmentDrag.CancelExternalDrop();
+                return;
+            }
+            if (GridCraftingDragSource.ActiveDrag != null)
+            {
+                GridCraftingDragSource.ActiveDrag.CancelExternalDrop();
                 return;
             }
             if (eventData != null && eventData.pointerDrag != null)

@@ -15,27 +15,27 @@ public sealed class PlayerRigAttack : MonoBehaviour
 
     [Header("Timing & Amplitude (Inspector Configurable)")]
     [SerializeField, Min(0.15f)] private float fallbackDuration = 0.60f;
-    [SerializeField, Range(0.2f, 1.5f)] private float shoulderRotationScale = 0.65f;
-    [SerializeField, Range(0.2f, 1.5f)] private float handRotationScale = 0.88f;
-    [SerializeField, Range(0f, 1.5f)] private float followThroughStrength = 0.90f;
+    [SerializeField, Range(0.2f, 1.8f)] private float shoulderRotationScale = 0.95f;
+    [SerializeField, Range(0.2f, 1.8f)] private float handRotationScale = 1.12f;
+    [SerializeField, Range(0f, 1.5f)] private float followThroughStrength = 1.05f;
     [SerializeField] private bool useHeldSwingTiming = true;
     [SerializeField] private bool animateWhenEmptyHand = true;
 
-    [Header("Attack 1: Controlled Top-Right -> Bottom-Left (Player-relative degrees)")]
-    [SerializeField] private Vector3 attack1WindUpShoulder = new Vector3(-52f, 14f, 12f);
-    [SerializeField] private Vector3 attack1WindUpHand = new Vector3(-62f, -8f, 10f);
-    [SerializeField] private Vector3 attack1ImpactShoulder = new Vector3(-24f, -24f, -14f);
-    [SerializeField] private Vector3 attack1ImpactHand = new Vector3(-18f, -22f, -16f);
-    [SerializeField] private Vector3 attack1FollowShoulder = new Vector3(-20f, -28f, -16f);
-    [SerializeField] private Vector3 attack1FollowHand = new Vector3(-14f, -26f, -18f);
+    [Header("Attack 1: Forward-Driven Top-Right -> Bottom-Left (Player-relative degrees)")]
+    [SerializeField] private Vector3 attack1WindUpShoulder = new Vector3(-72f, 24f, 18f);
+    [SerializeField] private Vector3 attack1WindUpHand = new Vector3(-68f, -12f, 14f);
+    [SerializeField] private Vector3 attack1ImpactShoulder = new Vector3(-16f, -38f, -20f);
+    [SerializeField] private Vector3 attack1ImpactHand = new Vector3(-12f, -34f, -22f);
+    [SerializeField] private Vector3 attack1FollowShoulder = new Vector3(-8f, -46f, -24f);
+    [SerializeField] private Vector3 attack1FollowHand = new Vector3(-6f, -42f, -26f);
 
-    [Header("Attack 2: Controlled Top-Left -> Bottom-Right (Player-relative degrees)")]
-    [SerializeField] private Vector3 attack2WindUpShoulder = new Vector3(-50f, -20f, -12f);
-    [SerializeField] private Vector3 attack2WindUpHand = new Vector3(-58f, 14f, -12f);
-    [SerializeField] private Vector3 attack2ImpactShoulder = new Vector3(-24f, 18f, 14f);
-    [SerializeField] private Vector3 attack2ImpactHand = new Vector3(-18f, 22f, 14f);
-    [SerializeField] private Vector3 attack2FollowShoulder = new Vector3(-20f, 22f, 16f);
-    [SerializeField] private Vector3 attack2FollowHand = new Vector3(-14f, 26f, 16f);
+    [Header("Attack 2: Forward-Driven Top-Left -> Bottom-Right (Player-relative degrees)")]
+    [SerializeField] private Vector3 attack2WindUpShoulder = new Vector3(-68f, -30f, -18f);
+    [SerializeField] private Vector3 attack2WindUpHand = new Vector3(-64f, 20f, -16f);
+    [SerializeField] private Vector3 attack2ImpactShoulder = new Vector3(-16f, 30f, 20f);
+    [SerializeField] private Vector3 attack2ImpactHand = new Vector3(-12f, 32f, 20f);
+    [SerializeField] private Vector3 attack2FollowShoulder = new Vector3(-8f, 38f, 24f);
+    [SerializeField] private Vector3 attack2FollowHand = new Vector3(-6f, 40f, 24f);
 
     [Header("Legacy serialized fields (retained for prefab compatibility)")]
     [SerializeField] private Vector3 shoulderEuler = new Vector3(-45f, -14f, 10f);
@@ -81,6 +81,11 @@ public sealed class PlayerRigAttack : MonoBehaviour
         return null;
     }
 
+    public void TriggerNetworkAttack(int comboIndex)
+    {
+        StartAttackCombo(comboIndex);
+    }
+
     private void StartAttackCombo(int comboIndex)
     {
         if (rightShoulder == null || rightHand == null) return;
@@ -111,7 +116,8 @@ public sealed class PlayerRigAttack : MonoBehaviour
     private void LateUpdate()
     {
         if (rightShoulder == null || rightHand == null ||
-            !rightShoulder.gameObject.activeInHierarchy || !rightHand.gameObject.activeInHierarchy)
+            !rightShoulder.gameObject.activeInHierarchy || !rightHand.gameObject.activeInHierarchy ||
+            (combatController != null && combatController.IsConsuming))
         {
             playing = false;
             Restore();

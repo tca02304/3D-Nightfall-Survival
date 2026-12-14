@@ -36,10 +36,13 @@ public class CollectableRock : MonoBehaviour
     private const string PickupTriggerChildName = "PickupTrigger";
     private static float lastFullBagToastTime = -10f;
 
+    public static event System.Action<ItemData, int> OnItemPickedUp;
+
     private bool collected;
     private int remainingQuantity;
     private float nextAttemptTime;
     private SphereCollider pickupTrigger;
+    private string networkPickupKey;
 
     public bool CanPickup => !collected && isActiveAndEnabled && remainingQuantity > 0;
     public bool AutoPickupOnApproach => autoPickupOnApproach;
@@ -83,6 +86,60 @@ public class CollectableRock : MonoBehaviour
         remainingQuantity = Mathf.Max(1, quantity);
         nextAttemptTime = 0f;
         UpdatePickupTriggerRadius();
+
+        if (!Nightfall.Multiplayer.NetworkWorldPickupRegistry.RegisterNode(this, out networkPickupKey))
+        {
+            // Already claimed by a remote peer in an active multiplayer session.
+            collected = true;
+            remainingQuantity = 0;
+            DepleteOrDestroy();
+        }
+    }
+
+    private void OnDisable()
+    {
+        Nightfall.Multiplayer.NetworkWorldPickupRegistry.UnregisterNode(networkPickupKey, this);
+    }
+
+    public void CompleteAuthoritativeNetworkPickup()
+    {
+        if (collected || !isActiveAndEnabled) return;
+        string resolvedCode = ResolveItemCode();
+        ItemDatabase database = ItemDatabase.Instance;
+        InventoryManager inventory = InventoryManager.Instance;
+        ItemDefinitionSO def = database != null && database.Catalog != null && !string.IsNullOrEmpty(resolvedCode)
+            ? database.Catalog.GetByCode(resolvedCode)
+            : null;
+        ItemData itemData = def != null
+            ? (inventory != null ? inventory.GetItemData(def.ItemId) : null) ?? database?.GetItemById(def.ItemId)
+            : null;
+
+        if (inventory != null && itemData != null)
+        {
+            int before = Mathf.Max(1, remainingQuantity);
+            int remaining = inventory.AddItem(itemData, before);
+            int picked = before - Mathf.Clamp(remaining, 0, before);
+            if (picked > 0)
+                OnItemPickedUp?.Invoke(itemData, picked);
+            if (remaining > 0)
+            {
+                ItemDropper dropper = FindFirstObjectByType<ItemDropper>();
+                if (dropper != null)
+                    dropper.DropDirectItem(itemData.id, remaining);
+            }
+        }
+
+        collected = true;
+        remainingQuantity = 0;
+        DepleteOrDestroy();
+    }
+
+    public void ForceRemoteDeplete()
+    {
+        if (collected) return;
+        collected = true;
+        remainingQuantity = 0;
+        DepleteOrDestroy();
     }
 
     private void EnsurePickupPhysics()
@@ -187,6 +244,25 @@ public class CollectableRock : MonoBehaviour
             return false;
         }
 
+        var mp = Nightfall.Multiplayer.NightfallMultiplayerManager.Instance;
+        if (mp != null && mp.IsMultiplayerActive && !mp.IsHostAuthority)
+        {
+            if (inventory == null || itemData == null)
+            {
+                nextAttemptTime = Time.time + retryInterval;
+                return false;
+            }
+            // Ask authoritative Host to claim this node before adding to Client inventory.
+            bool requested = Nightfall.Multiplayer.NetworkWorldPickupRegistry.RequestLocalCollect(networkPickupKey);
+            if (!requested)
+            {
+                nextAttemptTime = Time.time + retryInterval;
+                return false;
+            }
+            nextAttemptTime = Time.time + retryInterval;
+            return true;
+        }
+
         int before = remainingQuantity;
         int remaining = inventory.AddItem(itemData, before);
         if (remaining < 0 || remaining > before)
@@ -214,9 +290,12 @@ public class CollectableRock : MonoBehaviour
         Debug.Log($"[WorldPickup] Picked up {itemData.name} ({itemData.itemCode}, id={itemData.id}) x{picked}" +
                   (remainingQuantity > 0 ? $" ({remainingQuantity} left on ground)." : "."), this);
 
+        OnItemPickedUp?.Invoke(itemData, picked);
+
         if (remainingQuantity == 0)
         {
             collected = true;
+            Nightfall.Multiplayer.NetworkWorldPickupRegistry.NotifyLocalCollected(networkPickupKey);
             DepleteOrDestroy();
         }
         else

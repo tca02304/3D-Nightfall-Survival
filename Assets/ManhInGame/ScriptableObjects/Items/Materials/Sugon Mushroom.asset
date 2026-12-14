@@ -15,7 +15,8 @@ MonoBehaviour:
   itemId: 27
   itemCode: sugon_mushroom
   displayName: Sugon Mushroom
-  description: A red mushroom that restores health and stamina.
+  description: '[Uncommon] Vibrant pink woodland mushroom. Restores moderate HP,
+    Stamina, and Hunger.'
   icon: {fileID: 21300000, guid: ffc3170f8e31f114780a5eb35be1883d, type: 3}
   maxStack: 64
   itemType: Consumable
@@ -39,8 +40,9 @@ MonoBehaviour:
     durability: 0
   consumableStat:
     itemId: 27
-    healHP: 15
-    restoreStamina: 5
+    healHP: 18
+    restoreStamina: 10
+    restoreHunger: 18
   worldPrefab: {fileID: 8237007640937979342, guid: dc0d1853593d418459d5ce10c5515d7a, type: 3}
   heldVisualPrefab: {fileID: 8157303352218805143, guid: dc0d1853593d418459d5ce10c5515d7a, type: 3}
   armor:

@@ -5,6 +5,13 @@ using UnityEngine;
 
 namespace Nightfall.Crafting
 {
+    public enum FurnaceSlotKind
+    {
+        Ore,
+        Fuel,
+        Output
+    }
+
     [Serializable]
     public sealed class FurnaceState
     {
@@ -167,6 +174,257 @@ namespace Nightfall.Crafting
         public bool TryInsertFuelFromSlot(int slotIndex, int amount = 1) => TryInsert(slotIndex, amount, false, out _);
         public bool TryInsertFuelFromSlot(int slotIndex, int amount, out int inserted) => TryInsert(slotIndex, amount, false, out inserted);
 
+        // Query slot contents and compatibility for unified Furnace <-> Inventory/Hotbar drag & drop.
+        public bool IsValidForSlot(FurnaceSlotKind kind, int itemId)
+        {
+            if (!Initialize() || itemId <= 0) return false;
+            if (kind == FurnaceSlotKind.Ore) return recipes.ContainsKey(itemId);
+            if (kind == FurnaceSlotKind.Fuel) return fuels.ContainsKey(itemId);
+            return false;
+        }
+
+        public void GetSlot(FurnaceSlotKind kind, out int itemId, out int amount)
+        {
+            switch (kind)
+            {
+                case FurnaceSlotKind.Ore:
+                    itemId = state.oreId; amount = state.oreAmount; break;
+                case FurnaceSlotKind.Fuel:
+                    itemId = state.fuelId; amount = state.fuelAmount; break;
+                default:
+                    itemId = state.outputId; amount = state.outputAmount; break;
+            }
+        }
+
+        private void SetSlotDirect(FurnaceSlotKind kind, int itemId, int amount)
+        {
+            if (amount <= 0) { itemId = 0; amount = 0; }
+            switch (kind)
+            {
+                case FurnaceSlotKind.Ore:
+                    if (state.oreId != itemId || amount == 0) state.progressSeconds = 0f;
+                    state.oreId = itemId;
+                    state.oreAmount = amount;
+                    break;
+                case FurnaceSlotKind.Fuel:
+                    state.fuelId = itemId;
+                    state.fuelAmount = amount;
+                    break;
+                default:
+                    state.outputId = itemId;
+                    state.outputAmount = amount;
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Drop from an Inventory or Hotbar slot into Furnace Ore/Fuel slot.
+        /// Supports Move (empty furnace slot), Merge (same item up to capacity), and Swap (different valid item on full-stack drop).
+        /// </summary>
+        public bool TryDropInventorySlotToFurnace(int slotIndex, FurnaceSlotKind kind, int maxAmount = int.MaxValue)
+        {
+            if (kind == FurnaceSlotKind.Output || !Initialize() || busy || maxAmount <= 0) return false;
+            var inv = InventoryManager.Instance;
+            if (inv == null || slotIndex < 0 || slotIndex >= inv.Slots.Count) return false;
+            var invSlot = inv.Slots[slotIndex];
+            if (invSlot == null || invSlot.isEmpty() || invSlot.Amount <= 0) return false;
+
+            int incomingId = invSlot.ItemId;
+            if (!IsValidForSlot(kind, incomingId)) return false;
+
+            GetSlot(kind, out int existingId, out int existingAmount);
+
+            // Empty or same item: delegate to normal move/merge logic.
+            if (existingAmount <= 0 || existingId == incomingId)
+            {
+                return TryInsert(slotIndex, maxAmount, kind == FurnaceSlotKind.Ore, out _);
+            }
+
+            // Different valid item already in furnace slot -> allow clean full-stack Swap!
+            if (maxAmount < invSlot.Amount) return false;
+            int incomingCap = Capacity(incomingId);
+            if (invSlot.Amount > incomingCap) return false;
+
+            ItemData existingItemData = ItemDatabase.Instance != null ? ItemDatabase.Instance.GetItemById(existingId) : null;
+            if (existingItemData == null || existingAmount > Mathf.Max(1, existingItemData.maxStack)) return false;
+
+            busy = true;
+            try
+            {
+                int incomingAmt = invSlot.Amount;
+                invSlot.ItemId = existingItemData.id;
+                invSlot.ItemCode = existingItemData.itemCode;
+                invSlot.ItemName = existingItemData.name;
+                invSlot.Amount = existingAmount;
+                invSlot.MaxStack = existingItemData.maxStack;
+                invSlot.InitializeDurability(existingItemData);
+
+                SetSlotDirect(kind, incomingId, incomingAmt);
+            }
+            finally { busy = false; }
+
+            inv.NotifyChanged();
+            OnFurnaceChanged?.Invoke();
+            return true;
+        }
+
+        /// <summary>
+        /// Drag FROM Furnace (Ore, Fuel, or Output) TO a specific Inventory or Hotbar slot.
+        /// Supports Move (empty target), Merge (same item), and Swap (for Ore/Fuel when target holds a valid replacement).
+        /// </summary>
+        public bool TryTransferFurnaceSlotToInventorySlot(FurnaceSlotKind kind, int targetSlotIndex, int amount = int.MaxValue)
+        {
+            if (!Initialize() || busy || amount <= 0) return false;
+            var inv = InventoryManager.Instance;
+            if (inv == null || ItemDatabase.Instance == null || targetSlotIndex < 0 || targetSlotIndex >= inv.Slots.Count)
+                return false;
+
+            GetSlot(kind, out int fId, out int fAmount);
+            if (fId <= 0 || fAmount <= 0) return false;
+
+            ItemData fData = ItemDatabase.Instance.GetItemById(fId);
+            if (fData == null) return false;
+
+            InventorySlotData target = inv.Slots[targetSlotIndex];
+            if (target == null) return false;
+
+            int request = Mathf.Min(amount, fAmount);
+
+            // Case 1: Empty target Inventory/Hotbar slot -> Move
+            if (target.isEmpty())
+            {
+                int toMove = Mathf.Min(request, Mathf.Max(1, fData.maxStack));
+                busy = true;
+                try
+                {
+                    target.ItemId = fData.id;
+                    target.ItemCode = fData.itemCode;
+                    target.ItemName = fData.name;
+                    target.Amount = toMove;
+                    target.MaxStack = fData.maxStack;
+                    target.InitializeDurability(fData);
+                    SetSlotDirect(kind, fId, fAmount - toMove);
+                }
+                finally { busy = false; }
+                inv.NotifyChanged();
+                OnFurnaceChanged?.Invoke();
+                return true;
+            }
+
+            // Case 2: Same item with stack room -> Merge
+            if (target.ItemId == fId)
+            {
+                int room = target.MaxStack - target.Amount;
+                if (room <= 0) return false;
+                int toMove = Mathf.Min(request, room);
+                busy = true;
+                try
+                {
+                    target.Amount += toMove;
+                    SetSlotDirect(kind, fId, fAmount - toMove);
+                }
+                finally { busy = false; }
+                inv.NotifyChanged();
+                OnFurnaceChanged?.Invoke();
+                return true;
+            }
+
+            // Case 3: Different item -> allow Swap ONLY if dragging from Ore/Fuel and target item is valid for that slot.
+            if (kind != FurnaceSlotKind.Output &&
+                request >= fAmount &&
+                IsValidForSlot(kind, target.ItemId) &&
+                target.Amount <= Capacity(target.ItemId) &&
+                fAmount <= Mathf.Max(1, fData.maxStack))
+            {
+                busy = true;
+                try
+                {
+                    int targetId = target.ItemId;
+                    int targetAmt = target.Amount;
+
+                    target.ItemId = fData.id;
+                    target.ItemCode = fData.itemCode;
+                    target.ItemName = fData.name;
+                    target.Amount = fAmount;
+                    target.MaxStack = fData.maxStack;
+                    target.InitializeDurability(fData);
+
+                    SetSlotDirect(kind, targetId, targetAmt);
+                }
+                finally { busy = false; }
+                inv.NotifyChanged();
+                OnFurnaceChanged?.Invoke();
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Move/Merge/Swap between Ore and Fuel slots (e.g. Wood is both a valid smelting input and a valid fuel).
+        /// Supports partial/single-item transfers when amount &lt; fromAmt.
+        /// </summary>
+        public bool TryTransferBetweenFurnaceSlots(FurnaceSlotKind fromKind, FurnaceSlotKind toKind, int amount = int.MaxValue)
+        {
+            if (fromKind == toKind || toKind == FurnaceSlotKind.Output || !Initialize() || busy || amount <= 0)
+                return false;
+
+            GetSlot(fromKind, out int fromId, out int fromAmt);
+            if (fromId <= 0 || fromAmt <= 0 || !IsValidForSlot(toKind, fromId))
+                return false;
+
+            GetSlot(toKind, out int toId, out int toAmt);
+            int toCap = Capacity(fromId);
+            if (toCap <= 0) return false;
+
+            int request = Mathf.Min(amount, fromAmt);
+
+            if (toAmt <= 0)
+            {
+                int moved = Mathf.Min(request, toCap);
+                busy = true;
+                try
+                {
+                    SetSlotDirect(toKind, fromId, moved);
+                    SetSlotDirect(fromKind, fromId, fromAmt - moved);
+                }
+                finally { busy = false; }
+                OnFurnaceChanged?.Invoke();
+                return true;
+            }
+
+            if (toId == fromId)
+            {
+                int room = toCap - toAmt;
+                if (room <= 0) return false;
+                int moved = Mathf.Min(request, room);
+                busy = true;
+                try
+                {
+                    SetSlotDirect(toKind, toId, toAmt + moved);
+                    SetSlotDirect(fromKind, fromId, fromAmt - moved);
+                }
+                finally { busy = false; }
+                OnFurnaceChanged?.Invoke();
+                return true;
+            }
+
+            if (fromKind != FurnaceSlotKind.Output && request >= fromAmt && IsValidForSlot(fromKind, toId) && toAmt <= Capacity(toId) && fromAmt <= toCap)
+            {
+                busy = true;
+                try
+                {
+                    SetSlotDirect(toKind, fromId, fromAmt);
+                    SetSlotDirect(fromKind, toId, toAmt);
+                }
+                finally { busy = false; }
+                OnFurnaceChanged?.Invoke();
+                return true;
+            }
+
+            return false;
+        }
+
         // Insert validated ore or fuel directly from InventoryManager.CursorSlot (supports partial stack splits).
         public bool TryInsertOreFromCursor(int amount = int.MaxValue) => TryInsertFromCursor(amount, true);
         public bool TryInsertFuelFromCursor(int amount = int.MaxValue) => TryInsertFromCursor(amount, false);
@@ -262,7 +520,7 @@ namespace Nightfall.Crafting
             if (changed) OnFurnaceChanged?.Invoke();
         }
 
-        // Transfer finished bars into inventory; deposited ore and fuel are never refundable.
+        // Transfer finished products into inventory (falling back to Hotbar slots if main inventory is full).
         public int TakeOutput(int amount = int.MaxValue)
         {
             if (!ready || busy || amount <= 0 || InventoryManager.Instance == null || ItemDatabase.Instance == null) return 0;
@@ -274,7 +532,9 @@ namespace Nightfall.Crafting
             int moved = 0;
             try
             {
-                int remaining = InventoryManager.Instance.AddItem(data, request);
+                var inv = InventoryManager.Instance;
+                // AddItem prioritizes Inventory stacks -> Hotbar stacks -> empty Inventory -> empty Hotbar.
+                int remaining = inv.AddItem(data, request);
                 moved = request - Mathf.Clamp(remaining, 0, request);
                 state.outputAmount -= moved;
                 if (state.outputAmount == 0) state.outputId = 0;

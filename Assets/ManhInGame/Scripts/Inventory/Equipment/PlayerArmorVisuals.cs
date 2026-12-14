@@ -13,16 +13,45 @@ public sealed class PlayerArmorVisuals : MonoBehaviour
     [SerializeField] private bool matchBodyRenderLayer = true;
     private PlayerEquipment equipment;
     private readonly int[] lastIds = { -1, -1, -1, -1 };
+    private bool useRemoteOverride;
+    private readonly int[] remoteIds = { 0, 0, 0, 0 };
+
+    public void SetRemoteEquipmentIds(int helmetId, int torsoId, int pantsId, int bootsId)
+    {
+        useRemoteOverride = true;
+        remoteIds[(int)ArmorSlot.Helmet] = helmetId;
+        remoteIds[(int)ArmorSlot.Torso] = torsoId;
+        remoteIds[(int)ArmorSlot.Pants] = pantsId;
+        remoteIds[(int)ArmorSlot.Boots] = bootsId;
+        Refresh();
+    }
+
+    private int GetSlotItemId(ArmorSlot slot)
+    {
+        if (useRemoteOverride) return remoteIds[(int)slot];
+        return equipment != null ? equipment.GetId(slot) : 0;
+    }
+
+    private ItemDefinitionSO GetSlotDefinition(ArmorSlot slot)
+    {
+        if (useRemoteOverride)
+        {
+            int id = remoteIds[(int)slot];
+            return id > 0 && ItemDatabase.Instance != null ? ItemDatabase.Instance.GetDefinitionById(id) : null;
+        }
+        return equipment != null ? equipment.GetDefinition(slot) : null;
+    }
+
     private void LateUpdate()
     {
-        if (equipment == null) { Bind(); if (equipment == null) return; }
-        for (int i = 0; i < 4; i++) if (lastIds[i] != equipment.GetId((ArmorSlot)i)) { Refresh(); break; }
+        if (!useRemoteOverride && equipment == null) { Bind(); if (equipment == null) return; }
+        for (int i = 0; i < 4; i++) if (lastIds[i] != GetSlotItemId((ArmorSlot)i)) { Refresh(); break; }
         EnsureVisible(helmet, ArmorSlot.Helmet); EnsureVisible(pants, ArmorSlot.Pants); EnsureVisible(torso, ArmorSlot.Torso); EnsureVisible(boots, ArmorSlot.Boots);
     }
     private void EnsureVisible(SkinnedMeshRenderer part, ArmorSlot slot)
     {
-        if (part == null || equipment == null) return;
-        bool worn = equipment.GetDefinition(slot) != null;
+        if (part == null || (!useRemoteOverride && equipment == null)) return;
+        bool worn = GetSlotDefinition(slot) != null;
         if (part.gameObject.activeSelf != worn) part.gameObject.SetActive(worn);
         if (worn)
         {
@@ -73,9 +102,9 @@ public sealed class PlayerArmorVisuals : MonoBehaviour
     }
     private void Apply(SkinnedMeshRenderer renderer, ArmorSlot slot)
     {
-        lastIds[(int)slot] = equipment.GetId(slot);
+        lastIds[(int)slot] = GetSlotItemId(slot);
         if (renderer == null) { Debug.LogWarning("[ARMOR VISUAL] Missing renderer for " + slot, this); return; }
-        var d = equipment.GetDefinition(slot);
+        var d = GetSlotDefinition(slot);
         if (d == null) { renderer.gameObject.SetActive(false); return; }
         Material[] mats = null;
         foreach (var entry in overrides) if (entry != null && entry.itemCode == d.ItemCode && entry.materials != null && entry.materials.Length > 0) { mats = entry.materials; break; }

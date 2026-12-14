@@ -19,41 +19,67 @@ public sealed class GridCraftingIngredientSlot : MonoBehaviour, IDropHandler, IP
 
     public void OnDrop(PointerEventData eventData)
     {
-        if (controller == null || eventData.pointerDrag == null) return;
+        if (controller == null || eventData == null || eventData.pointerDrag == null) return;
+
+        if (EquipmentSlotUI.ActiveEquipmentDrag != null)
+        {
+            EquipmentSlotUI.ActiveEquipmentDrag.CancelExternalDrop();
+            return;
+        }
+
+        if (Nightfall.Crafting.FurnaceSlotDragSource.ActiveDrag != null)
+        {
+            Nightfall.Crafting.FurnaceSlotDragSource.ActiveDrag.CancelExternalDrop();
+            return;
+        }
 
         GridCraftingDragSource craftDrag =
             eventData.pointerDrag.GetComponent<GridCraftingDragSource>();
-        if (craftDrag != null)
+        if (craftDrag != null && GridCraftingDragSource.ActiveDrag == craftDrag)
         {
             if (!craftDrag.IsResult)
-                controller.TryMoveCell(craftDrag.CellIndex, gridIndex);
+                controller.TryMoveAmountBetweenCells(craftDrag.CellIndex, gridIndex, craftDrag.DragAmount);
+            craftDrag.CancelExternalDrop();
             return;
         }
 
         DraggableItem inventoryDrag =
             eventData.pointerDrag.GetComponent<DraggableItem>();
-        if (inventoryDrag == null || inventoryDrag.sourceSlot == null) return;
-        // A normal left drop transfers the source stack (up to grid maxStack).
-        // If you already added RemainingDragAmount to DraggableItem,
-        // prefer that over the source amount for mid-drag right-click placement.
+        if (inventoryDrag == null || inventoryDrag.sourceSlot == null || DraggableItem.ActiveDrag != inventoryDrag) return;
         int sourceIndex = inventoryDrag.sourceSlot.SlotIndex;
         var inventory = InventoryManager.Instance;
-        if (inventory == null || sourceIndex < 0 || sourceIndex >= inventory.Slots.Count) return;
-        int requested = inventory.Slots[sourceIndex].Amount;
+        if (inventory == null || sourceIndex < 0 || sourceIndex >= inventory.Slots.Count)
+        {
+            inventoryDrag.CompleteExternalDrop();
+            return;
+        }
+        int requested = Mathf.Min(inventoryDrag.RemainingDragAmount, inventory.Slots[sourceIndex].Amount);
         int transferred = controller.TryMoveAmountFromInventory(sourceIndex, gridIndex, requested);
-        Debug.Log($"[CraftSlot] Left drop: source={sourceIndex}, requested={requested}, " +
+        Debug.Log($"[CraftSlot] Drop: source={sourceIndex}, requested={requested}, " +
                   $"received={transferred}, craftCell={gridIndex}, newAmount={controller.GetCell(gridIndex).amount}");
         if (transferred <= 0)
             Debug.LogWarning($"[GridCrafting] Cannot place ingredient at {gridIndex}");
+        inventoryDrag.CompleteExternalDrop();
     }
 
     public void OnPointerDown(PointerEventData eventData)
     {
-        if (eventData.button != PointerEventData.InputButton.Right) return;
+        if (eventData == null || eventData.button != PointerEventData.InputButton.Right || controller == null) return;
+
         DraggableItem active = DraggableItem.ActiveDrag;
-        if (active == null || controller == null) return;
-        suppressRightClick = true;
-        active.TryPlaceOneOnCraftCell(controller, gridIndex);
+        if (active != null)
+        {
+            suppressRightClick = true;
+            active.TryPlaceOneOnCraftCell(controller, gridIndex);
+            return;
+        }
+
+        GridCraftingDragSource craftDrag = GridCraftingDragSource.ActiveDrag;
+        if (craftDrag != null && !craftDrag.IsResult)
+        {
+            suppressRightClick = true;
+            craftDrag.TryPlaceOneOnCell(gridIndex);
+        }
     }
 
     // Right click when not dragging returns ONE uncrafted ingredient.

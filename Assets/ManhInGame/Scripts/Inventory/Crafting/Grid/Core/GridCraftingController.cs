@@ -12,6 +12,7 @@ public sealed class GridCraftingController : MonoBehaviour
     private readonly GridIngredient[] matchedRequirements = new GridIngredient[9];
     private readonly List<GridRecipe> recipes = new List<GridRecipe>();
     private bool loaded;
+    private bool returningIngredients;
 
     public event Action OnGridChanged;
     public static event Action<int, int> OnItemCrafted;
@@ -78,30 +79,53 @@ public sealed class GridCraftingController : MonoBehaviour
         if (sourceCell < 0 || sourceCell >= 9 || targetCell < 0 || targetCell >= 9 ||
             sourceCell == targetCell || grid[sourceCell].itemId <= 0) return false;
 
-        // Same kind: merge as far as target stack capacity allows.
+        return TryMoveAmountBetweenCells(sourceCell, targetCell, grid[sourceCell].amount) > 0;
+    }
+
+    public int TryMoveAmountBetweenCells(int sourceCell, int targetCell, int requestedAmount)
+    {
+        if (sourceCell < 0 || sourceCell >= 9 || targetCell < 0 || targetCell >= 9 ||
+            sourceCell == targetCell || requestedAmount <= 0) return 0;
+
         GridIngredient from = grid[sourceCell];
+        if (from.itemId <= 0 || from.amount <= 0) return 0;
+
         GridIngredient to = grid[targetCell];
+        if (to.itemId <= 0)
+        {
+            int move = Mathf.Min(requestedAmount, from.amount);
+            grid[targetCell] = new GridIngredient(from.itemId, move);
+            from.amount -= move;
+            grid[sourceCell] = from.amount > 0 ? from : default;
+            Refresh();
+            return move;
+        }
+
         if (from.itemId == to.itemId)
         {
             var inv = InventoryManager.Instance;
             ItemData item = inv != null ? inv.GetItemData(from.itemId) : null;
-            if (item == null) return false;
-            int count = Mathf.Min(from.amount, item.maxStack - to.amount);
-            if (count <= 0) return false;
+            if (item == null) return 0;
+            int count = Mathf.Min(requestedAmount, from.amount, item.maxStack - to.amount);
+            if (count <= 0) return 0;
             to.amount += count;
             from.amount -= count;
             grid[targetCell] = to;
             grid[sourceCell] = from.amount > 0 ? from : default;
+            Refresh();
+            return count;
         }
-        else
+
+        if (requestedAmount >= from.amount)
         {
             grid[sourceCell] = to;
             grid[targetCell] = from;
+            Refresh();
+            return from.amount;
         }
-        Refresh();
-        return true;
-    }
 
+        return 0;
+    }
 
     public bool TryReturnCellToInventory(
         int sourceCell,
@@ -111,23 +135,49 @@ public sealed class GridCraftingController : MonoBehaviour
             return false;
 
         GridIngredient cell = grid[sourceCell];
+        return TryReturnCellAmountToInventory(sourceCell, targetInventoryIndex, cell.amount) > 0;
+    }
 
+    public int TryReturnCellAmountToInventory(
+        int sourceCell,
+        int targetInventoryIndex,
+        int requestedAmount)
+    {
+        if (sourceCell < 0 || sourceCell >= grid.Length || requestedAmount <= 0)
+            return 0;
+
+        GridIngredient cell = grid[sourceCell];
         if (cell.itemId <= 0 || cell.amount <= 0)
-            return false;
+            return 0;
 
-        // Tra toan bo stack neu o dich du suc chua.
-        if (!CraftingInventoryTransferService.TryPlace(
-            targetInventoryIndex,
-            cell.itemId,
-            cell.amount))
-        {
-            return false;
-        }
+        InventoryManager inv = InventoryManager.Instance;
+        if (inv == null || !inv.CursorSlot.isEmpty() ||
+            targetInventoryIndex < 0 || targetInventoryIndex >= inv.Slots.Count)
+            return 0;
 
-        grid[sourceCell] = default;
+        ItemData item = inv.GetItemData(cell.itemId);
+        if (item == null || item.maxStack <= 0)
+            return 0;
 
+        InventorySlotData target = inv.Slots[targetInventoryIndex];
+        if (target == null)
+            return 0;
+
+        if (!target.isEmpty() && target.ItemId != cell.itemId)
+            return 0;
+
+        int capacity = target.isEmpty() ? item.maxStack : item.maxStack - target.Amount;
+        int transfer = Mathf.Min(requestedAmount, cell.amount, capacity);
+        if (transfer <= 0)
+            return 0;
+
+        if (!CraftingInventoryTransferService.TryPlace(targetInventoryIndex, cell.itemId, transfer))
+            return 0;
+
+        cell.amount -= transfer;
+        grid[sourceCell] = cell.amount > 0 ? cell : default;
         Refresh();
-        return true;
+        return transfer;
     }
 
 
@@ -164,6 +214,79 @@ public sealed class GridCraftingController : MonoBehaviour
     public bool TryReturnCellAnywhere(int sourceCell) => TryReturnOneCellAnywhere(sourceCell);
 
 
+    /// <summary>
+    /// Returns all remaining ingredients in the 9 crafting cells to Inventory, then Hotbar,
+    /// and spawns any overflow in the World via ItemDropper so leftovers are never silently discarded or duplicated.
+    /// </summary>
+    public bool ReturnGridIngredientsToInventoryOrWorld()
+    {
+        if (returningIngredients)
+            return true;
+
+        InventoryManager inv = InventoryManager.Instance;
+        if (inv == null)
+            return false;
+
+        returningIngredients = true;
+        bool allCleared = true;
+        bool anyChanged = false;
+        ItemDropper dropper = null;
+
+        try
+        {
+            for (int i = 0; i < grid.Length; i++)
+            {
+                GridIngredient cell = grid[i];
+                if (cell.itemId <= 0 || cell.amount <= 0)
+                {
+                    if (cell.itemId != 0 || cell.amount != 0)
+                    {
+                        grid[i] = default;
+                        anyChanged = true;
+                    }
+                    continue;
+                }
+
+                // Clear cell BEFORE transferring so re-entrant events can never duplicate this stack.
+                grid[i] = default;
+
+                ItemData item = inv.GetItemData(cell.itemId);
+                int remaining = item != null ? inv.ReturnItem(item, cell.amount) : cell.amount;
+                if (remaining < cell.amount)
+                    anyChanged = true;
+
+                if (remaining > 0)
+                {
+                    if (dropper == null)
+                        dropper = FindFirstObjectByType<ItemDropper>();
+
+                    if (dropper != null)
+                    {
+                        int afterDrop = dropper.DropDirectItemWithRemainder(cell.itemId, remaining);
+                        if (afterDrop < remaining)
+                            anyChanged = true;
+                        remaining = afterDrop;
+                    }
+                }
+
+                if (remaining > 0)
+                {
+                    grid[i] = new GridIngredient(cell.itemId, remaining);
+                    allCleared = false;
+                }
+            }
+        }
+        finally
+        {
+            returningIngredients = false;
+        }
+
+        if (anyChanged)
+            Refresh();
+
+        return allCleared;
+    }
+
     public bool TryReturnAll()
     {
         return TryReturnAll(out _);
@@ -172,129 +295,41 @@ public sealed class GridCraftingController : MonoBehaviour
     public bool TryReturnAll(out string message)
     {
         InventoryManager inv = InventoryManager.Instance;
-
         if (inv == null)
         {
             message = "InventoryManager not found";
             return false;
         }
 
-        // Khong dong Crafting khi nguoi cho dang cam Item.
         if (!inv.CursorSlot.isEmpty())
         {
-            message = "Put the cursor-held item away first";
-            return false;
-        }
-
-        int slotCount = inv.Slots.Count;
-
-        // Trang thai mo phong: chua sua Inventory that.
-        int[] plannedItemIds = new int[slotCount];
-        int[] plannedAmounts = new int[slotCount];
-
-        for (int i = 0; i < slotCount; i++)
-        {
-            InventorySlotData slot = inv.Slots[i];
-
-            if (slot == null)
+            inv.TryReturnCursorToInventory();
+            if (!inv.CursorSlot.isEmpty())
             {
-                message = $"Inventory slot {i} is null";
-                return false;
-            }
-
-            plannedItemIds[i] = slot.isEmpty() ? 0 : slot.ItemId;
-            plannedAmounts[i] = slot.isEmpty() ? 0 : slot.Amount;
-        }
-
-        // GIAI DOAN 1: Mo phong viec tra toan bo 9 o.
-        for (int cellIndex = 0; cellIndex < grid.Length; cellIndex++)
-        {
-            GridIngredient cell = grid[cellIndex];
-
-            if (cell.itemId <= 0 || cell.amount <= 0)
-                continue;
-
-            ItemData item = inv.GetItemData(cell.itemId);
-
-            if (item == null || item.maxStack <= 0)
-            {
-                message = $"Invalid item in crafting cell {cellIndex}";
-                return false;
-            }
-
-            int remaining = cell.amount;
-
-            // Uu tien gop vao nhung stack cung ItemId.
-            for (int i = 0; i < slotCount && remaining > 0; i++)
-            {
-                if (plannedItemIds[i] != cell.itemId)
-                    continue;
-
-                int capacity = item.maxStack - plannedAmounts[i];
-
-                if (capacity <= 0)
-                    continue;
-
-                int moved = Mathf.Min(remaining, capacity);
-
-                plannedAmounts[i] += moved;
-                remaining -= moved;
-            }
-
-            // Sau do phan bo vao cac o trong.
-            for (int i = 0; i < slotCount && remaining > 0; i++)
-            {
-                if (plannedItemIds[i] != 0)
-                    continue;
-
-                int moved = Mathf.Min(remaining, item.maxStack);
-
-                plannedItemIds[i] = cell.itemId;
-                plannedAmounts[i] = moved;
-                remaining -= moved;
-            }
-
-            if (remaining > 0)
-            {
-                message =
-                    $"Not enough inventory space. " +
-                    $"Cannot return item {cell.itemId} x{remaining}";
-
-                // Inventory va Crafting Grid van nguyen ven.
-                return false;
+                ItemDropper dropper = FindFirstObjectByType<ItemDropper>();
+                if (dropper != null)
+                {
+                    int dur = inv.CursorSlot.MaxDurability > 0 ? inv.CursorSlot.CurrentDurability : -1;
+                    int rem = dropper.DropDirectItemWithRemainder(inv.CursorSlot.ItemId, inv.CursorSlot.Amount, dur);
+                    if (rem <= 0)
+                    {
+                        inv.CursorSlot.Clear();
+                        inv.NotifyChanged();
+                    }
+                    else if (rem < inv.CursorSlot.Amount)
+                    {
+                        inv.CursorSlot.Amount = rem;
+                        inv.NotifyChanged();
+                    }
+                }
             }
         }
 
-        // GIAI DOAN 2: Tat ca da du cho.
-        // Bat dau ghi du lieu that vao Inventory.
-        for (int i = 0; i < slotCount; i++)
-        {
-            InventorySlotData slot = inv.Slots[i];
-
-            if (plannedItemIds[i] <= 0)
-                continue;
-
-            ItemData item = inv.GetItemData(plannedItemIds[i]);
-
-            // Da kiem tra item trong buoc mo phong.
-            slot.ItemId = item.id;
-            slot.ItemCode = item.itemCode;
-            slot.ItemName = item.name;
-            slot.MaxStack = item.maxStack;
-            slot.Amount = plannedAmounts[i];
-        }
-
-        // Chi lam trong Grid SAU KHI ghi Inventory thanh cong.
-        for (int i = 0; i < grid.Length; i++)
-            grid[i] = default;
-
-        // Day la chuyen vi tri Item, khong phai tao Item moi.
-        // Khong goi NotifyAdded/NotifyRemoved.
-        inv.NotifyChanged();
-        Refresh();
-
-        message = "All crafting ingredients returned";
-        return true;
+        bool allCleared = ReturnGridIngredientsToInventoryOrWorld() && inv.CursorSlot.isEmpty();
+        message = allCleared
+            ? "All crafting ingredients returned"
+            : "Some crafting ingredients could not be returned or dropped";
+        return allCleared;
     }
 
 
@@ -627,6 +662,7 @@ public sealed class GridCraftingController : MonoBehaviour
             grid[i] = cell.amount > 0 ? cell : default;
         }
 
+        ReturnGridIngredientsToInventoryOrWorld();
         Refresh();
         inv.NotifyChanged();
         inv.NotifyAdded(output.id, total);

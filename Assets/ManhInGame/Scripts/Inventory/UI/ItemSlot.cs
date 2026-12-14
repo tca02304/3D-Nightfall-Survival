@@ -16,6 +16,14 @@ public class ItemSlot : MonoBehaviour, IDropHandler, IPointerClickHandler, IPoin
         if (eventData == null)
             return;
 
+        Nightfall.Crafting.FurnaceSlotDragSource furnaceDrag =
+            eventData.pointerDrag?.GetComponent<Nightfall.Crafting.FurnaceSlotDragSource>();
+        if (furnaceDrag != null && Nightfall.Crafting.FurnaceSlotDragSource.ActiveDrag == furnaceDrag)
+        {
+            furnaceDrag.DropOnInventorySlot(SlotIndex);
+            return;
+        }
+
         EquipmentSlotUI equipDrag = eventData.pointerDrag?.GetComponent<EquipmentSlotUI>();
         if (equipDrag != null && EquipmentSlotUI.ActiveEquipmentDrag == equipDrag)
         {
@@ -41,7 +49,10 @@ public class ItemSlot : MonoBehaviour, IDropHandler, IPointerClickHandler, IPoin
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (InventoryManager.Instance == null || EquipmentSlotUI.ActiveEquipmentDrag != null)
+        if (InventoryManager.Instance == null ||
+            EquipmentSlotUI.ActiveEquipmentDrag != null ||
+            Nightfall.Crafting.FurnaceSlotDragSource.ActiveDrag != null ||
+            GridCraftingDragSource.ActiveDrag != null)
             return;
 
         if (eventData.button == PointerEventData.InputButton.Right)
@@ -69,24 +80,34 @@ public class ItemSlot : MonoBehaviour, IDropHandler, IPointerClickHandler, IPoin
 
     public void OnPointerDown(PointerEventData eventData)
     {
-        if (eventData.button != PointerEventData.InputButton.Right)
+        if (eventData == null || eventData.button != PointerEventData.InputButton.Right)
             return;
 
         DraggableItem drag = DraggableItem.ActiveDrag;
-
-        if (drag == null)
-            return;
-
-        // Không thực hiện HandleRightClick trong lúc đang kéo.
-        suppressRightClick = true;
-
-        bool success = drag.TryPlaceOneOnSlot(SlotIndex);
-
-        if (success)
+        if (drag != null)
         {
-            Debug.Log(
-                $"[Inventory] Placed one item into slot {SlotIndex}"
-            );
+            // Không thực hiện HandleRightClick trong lúc đang kéo.
+            suppressRightClick = true;
+
+            bool success = drag.TryPlaceOneOnSlot(SlotIndex);
+            if (success)
+                Debug.Log($"[Inventory] Placed one item into slot {SlotIndex}");
+            return;
+        }
+
+        GridCraftingDragSource craftDrag = GridCraftingDragSource.ActiveDrag;
+        if (craftDrag != null && !craftDrag.IsResult)
+        {
+            suppressRightClick = true;
+            craftDrag.TryPlaceOneOnInventory(SlotIndex);
+            return;
+        }
+
+        Nightfall.Crafting.FurnaceSlotDragSource furnaceDrag = Nightfall.Crafting.FurnaceSlotDragSource.ActiveDrag;
+        if (furnaceDrag != null && furnaceDrag.IsDragging)
+        {
+            suppressRightClick = true;
+            furnaceDrag.TryPlaceOneOnInventorySlot(SlotIndex);
         }
     }
 

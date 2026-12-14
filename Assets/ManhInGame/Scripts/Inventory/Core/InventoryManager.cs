@@ -60,6 +60,8 @@ public sealed class InventoryManager : MonoBehaviour
 
     public int AddItem(ItemData item, int amount = 1) => items.AddItem(item, amount);
     public int AddItem(ItemData item, int amount, int initialDurability) => items.AddItem(item, amount, initialDurability);
+    /// <summary>Returns existing items (e.g. crafting leftovers) using Inventory -> Hotbar priority without firing OnItemAdded.</summary>
+    public int ReturnItem(ItemData item, int amount = 1, int initialDurability = -1) => items.ReturnItem(item, amount, initialDurability);
     public bool RemoveItemAt(int slotIndex, int amount = 1) => items.RemoveItemAt(slotIndex, amount);
     public bool DamageItemAt(int slotIndex, int loss, out bool broken, out string brokenItemName)
         => items.DamageItemAt(slotIndex, loss, out broken, out brokenItemName);

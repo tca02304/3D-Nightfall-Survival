@@ -61,6 +61,14 @@ public class InventoryUI : MonoBehaviour
 
     private void OnDisable()
     {
+        DraggableItem.CancelActiveDrag();
+        EquipmentSlotUI.CancelActiveDrag();
+        Nightfall.Crafting.FurnaceSlotDragSource.CancelActiveDrag();
+        GridCraftingDragSource.CancelActiveDrag();
+        UIDragGhost.Hide();
+        if (InventoryManager.Instance != null && !InventoryManager.Instance.CursorSlot.isEmpty())
+            InventoryManager.Instance.TryReturnCursorToInventory();
+
         UnsubscribeInventoryEvent();
         if (cursorObj != null && cursorObj.activeSelf)
             cursorObj.SetActive(false);

@@ -11,9 +11,7 @@ public sealed class EquipmentSlotUI : MonoBehaviour, IDropHandler, IPointerClick
     [SerializeField, Min(16)] private float dragGhostSize = 80f;
 
     private PlayerEquipment owner;
-    private RectTransform ghost;
     private Canvas dragCanvas;
-    private GameObject ghostRoot;
     private int dragId;
     private bool isDraggingThisSlot;
     private string defaultPlaceholderLabel;
@@ -22,7 +20,7 @@ public sealed class EquipmentSlotUI : MonoBehaviour, IDropHandler, IPointerClick
     public ArmorSlot Slot => slot;
     public bool IsDraggingThisSlot => isDraggingThisSlot;
     public Image IconImage => icon;
-    public GameObject GhostRoot => ghostRoot;
+    public GameObject GhostRoot => ActiveEquipmentDrag == this ? UIDragGhost.OverlayRoot : null;
 
     public void Configure(ArmorSlot value) { slot = value; }
 
@@ -157,6 +155,18 @@ public sealed class EquipmentSlotUI : MonoBehaviour, IDropHandler, IPointerClick
             return;
         }
 
+        if (Nightfall.Crafting.FurnaceSlotDragSource.ActiveDrag != null)
+        {
+            Nightfall.Crafting.FurnaceSlotDragSource.ActiveDrag.CancelExternalDrop();
+            return;
+        }
+
+        if (GridCraftingDragSource.ActiveDrag != null)
+        {
+            GridCraftingDragSource.ActiveDrag.CancelExternalDrop();
+            return;
+        }
+
         var drag = data != null && data.pointerDrag != null ? data.pointerDrag.GetComponent<DraggableItem>() : null;
         if (owner == null || drag == null || drag.sourceSlot == null || DraggableItem.ActiveDrag != drag) return;
         // A rejected drop must not fall through to the inventory/world drop logic.
@@ -178,6 +188,8 @@ public sealed class EquipmentSlotUI : MonoBehaviour, IDropHandler, IPointerClick
     {
         if (data == null || data.button != PointerEventData.InputButton.Left ||
             owner == null || ActiveEquipmentDrag != null || DraggableItem.ActiveDrag != null ||
+            Nightfall.Crafting.FurnaceSlotDragSource.ActiveDrag != null ||
+            GridCraftingDragSource.ActiveDrag != null ||
             InventoryManager.Instance == null || !InventoryManager.Instance.CursorSlot.isEmpty())
             return;
 
@@ -188,49 +200,10 @@ public sealed class EquipmentSlotUI : MonoBehaviour, IDropHandler, IPointerClick
         dragCanvas = canvas.rootCanvas;
         dragId = d.ItemId;
 
-        // Independent overlay: no parent mask, CanvasGroup, nested sorting or layout can hide the ghost.
-        ghostRoot = new GameObject("EquipmentDragOverlay", typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
-        var overlay = ghostRoot.GetComponent<Canvas>();
-        overlay.renderMode = RenderMode.ScreenSpaceOverlay;
-        overlay.sortingOrder = 32767;
-        var group = ghostRoot.GetComponent<CanvasGroup>();
-        group.blocksRaycasts = false;
-        group.interactable = false;
-
-        var go = new GameObject("EquipmentDragGhost", typeof(RectTransform), typeof(Image));
-        ghost = go.GetComponent<RectTransform>();
-        ghost.SetParent(ghostRoot.transform, false);
-        ghost.anchorMin = ghost.anchorMax = new Vector2(.5f, .5f);
-        ghost.pivot = new Vector2(.5f, .5f);
-        ghost.sizeDelta = Vector2.one * dragGhostSize * Mathf.Max(.5f, dragCanvas.scaleFactor);
-
-        var img = go.GetComponent<Image>();
-        img.color = Color.white;
-        img.sprite = d.Icon;
-        img.preserveAspect = true;
-        img.raycastTarget = false;
-        if (d.Icon == null)
-        {
-            img.color = Color.clear;
-            var label = new GameObject("Name", typeof(RectTransform), typeof(TextMeshProUGUI));
-            var rect = (RectTransform)label.transform;
-            rect.SetParent(ghost, false);
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-            var text = label.GetComponent<TextMeshProUGUI>();
-            text.text = d.DisplayName;
-            text.fontSize = 14;
-            text.alignment = TextAlignmentOptions.Center;
-            text.raycastTarget = false;
-        }
-
-        // Display Durability bar on EquipmentDragGhost if this armor has durability.
         owner.GetDurability(slot, out int curDur, out int maxDur);
-        if (maxDur > 0)
-            ItemUI.CreateOrUpdateDurabilityBar(ghost, curDur, maxDur, 6f);
+        Vector2 size = Vector2.one * dragGhostSize * Mathf.Max(.5f, dragCanvas.scaleFactor);
+        UIDragGhost.Show(d.Icon, 1, data.position, size, curDur, maxDur, d.DisplayName);
 
-        Canvas.ForceUpdateCanvases();
         ActiveEquipmentDrag = this;
         isDraggingThisSlot = true;
         // Hide the source Equipment slot icon visually while keeping PlayerEquipment data intact until drop succeeds.
@@ -242,9 +215,8 @@ public sealed class EquipmentSlotUI : MonoBehaviour, IDropHandler, IPointerClick
 
     public void OnDrag(PointerEventData data)
     {
-        if (ActiveEquipmentDrag != this || ghost == null || data == null) return;
-        if (ghostRoot != null && RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)ghostRoot.transform, data.position, null, out var p))
-            ghost.anchoredPosition = p;
+        if (ActiveEquipmentDrag != this || data == null) return;
+        UIDragGhost.UpdatePosition(data.position);
     }
 
     public void DropOnInventorySlot(int index)
@@ -307,16 +279,12 @@ public sealed class EquipmentSlotUI : MonoBehaviour, IDropHandler, IPointerClick
     private void CancelDrag()
     {
         bool wasDragging = isDraggingThisSlot || ActiveEquipmentDrag == this;
-        if (ActiveEquipmentDrag == this) ActiveEquipmentDrag = null;
-        isDraggingThisSlot = false;
-        if (ghostRoot != null)
+        if (ActiveEquipmentDrag == this)
         {
-            ghostRoot.SetActive(false);
-            if (Application.isPlaying) Destroy(ghostRoot);
-            else DestroyImmediate(ghostRoot);
+            ActiveEquipmentDrag = null;
+            UIDragGhost.Hide();
         }
-        ghostRoot = null;
-        ghost = null;
+        isDraggingThisSlot = false;
         dragId = 0;
 
         if (wasDragging)

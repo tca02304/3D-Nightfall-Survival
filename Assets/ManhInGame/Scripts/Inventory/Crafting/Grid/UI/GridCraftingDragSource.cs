@@ -16,13 +16,20 @@ public sealed class GridCraftingDragSource : MonoBehaviour,
     private int cellIndex;
     private bool isResult;
     private bool dragging;
+    private int dragAmount;
     private Canvas canvas;
     private CanvasGroup canvasGroup;
-    private RectTransform ghostRect;
-    private GameObject ghost;
 
+    public static GridCraftingDragSource ActiveDrag { get; private set; }
     public int CellIndex => cellIndex;
     public bool IsResult => isResult;
+    public int DragAmount => dragAmount;
+
+    public static void CancelActiveDrag()
+    {
+        if (ActiveDrag != null)
+            ActiveDrag.Cleanup();
+    }
 
     public void Configure(GridCraftingController target, int index, bool result)
     {
@@ -45,16 +52,39 @@ public sealed class GridCraftingDragSource : MonoBehaviour,
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        if (eventData.button != PointerEventData.InputButton.Left || controller == null)
+        if (eventData == null || controller == null)
             return;
+
+        bool isLeft = eventData.button == PointerEventData.InputButton.Left;
+        bool isRight = eventData.button == PointerEventData.InputButton.Right;
+        if (!isLeft && (!isRight || isResult))
+            return;
+
+        InventoryManager inv = InventoryManager.Instance;
+        if (inv != null && !inv.CursorSlot.isEmpty())
+            return;
+
+        if (DraggableItem.ActiveDrag != null ||
+            EquipmentSlotUI.ActiveEquipmentDrag != null ||
+            Nightfall.Crafting.FurnaceSlotDragSource.ActiveDrag != null ||
+            ActiveDrag != null)
+            return;
+
+        int availableAmount;
         if (isResult)
         {
-            if (!controller.CanCraft(out string reason)) return;
+            if (!controller.CanCraft(out _)) return;
+            availableAmount = controller.MatchedRecipe.outputAmount;
         }
-        else if (controller.GetCell(cellIndex).itemId <= 0) return;
+        else
+        {
+            GridIngredient cell = controller.GetCell(cellIndex);
+            if (cell.itemId <= 0 || cell.amount <= 0) return;
+            availableAmount = cell.amount;
+        }
 
         var image = GetComponent<Image>();
-        if(image.sprite == null || !image.enabled)
+        if (image.sprite == null || !image.enabled)
         {
             Debug.LogWarning($"[GridCraftingDragSource] Missing visible icon at {(isResult ? "Result" : $"Cell {cellIndex}")}", this);
             return;
@@ -64,93 +94,118 @@ public sealed class GridCraftingDragSource : MonoBehaviour,
         Canvas rootCanvas = canvas != null ? canvas.rootCanvas : null;
         if (rootCanvas == null) return;
 
-        int amount = isResult ? controller.MatchedRecipe.outputAmount : 1;
-        CreateGhost(rootCanvas, image.sprite, amount);
+        int amount = isResult ? availableAmount : (isRight ? 1 : availableAmount);
+        RectTransform selfRect = transform as RectTransform;
+        float scaleFactor = Mathf.Max(0.5f, rootCanvas.scaleFactor);
+        Vector2 size = selfRect != null && selfRect.rect.width > 10f
+            ? new Vector2(selfRect.rect.width * Mathf.Abs(selfRect.lossyScale.x), selfRect.rect.height * Mathf.Abs(selfRect.lossyScale.y))
+            : new Vector2(76f, 76f) * scaleFactor;
+
+        UIDragGhost.Show(image.sprite, amount, eventData.position, size);
+        ActiveDrag = this;
         dragging = true;
-        canvasGroup.alpha = 0.35f;
+        dragAmount = amount;
+        bool hideSource = isResult || amount >= availableAmount;
+        canvasGroup.alpha = hideSource ? 0f : 1f;
         canvasGroup.blocksRaycasts = false;
+        eventData.eligibleForClick = false;
         UpdateGhost(eventData);
-    }
-
-    private void CreateGhost(Canvas rootCanvas, Sprite sprite, int amount)
-    {
-        ghost = new GameObject("CraftingDragGhost", typeof(RectTransform), typeof(Image));
-        ghost.transform.SetParent(rootCanvas.transform, false);
-        ghost.transform.SetAsLastSibling();
-        ghostRect = ghost.GetComponent<RectTransform>();
-        ghostRect.anchorMin = ghostRect.anchorMax = new Vector2(0.5f, 0.5f);
-        ghostRect.pivot = new Vector2(0.5f, 0.5f);
-        ghostRect.sizeDelta = ((RectTransform)transform).rect.size;
-        ghostRect.localScale = Vector3.one;
-
-        var ghostImage = ghost.GetComponent<Image>();
-        ghostImage.sprite = sprite;
-        ghostImage.color = Color.white;
-        ghostImage.preserveAspect = true;
-        ghostImage.raycastTarget = false;
-
-        if (amount > 1)
-        {
-            var labelObject = new GameObject("AmountText", typeof(RectTransform), typeof(TextMeshProUGUI));
-            labelObject.transform.SetParent(ghost.transform, false);
-            var labelRect = (RectTransform)labelObject.transform;
-            labelRect.anchorMin = new Vector2(0f, 0f);
-            labelRect.anchorMax = new Vector2(1f, 0f);
-            labelRect.pivot = new Vector2(1f, 0f);
-            labelRect.offsetMin = new Vector2(0f, 0f);
-            labelRect.offsetMax = new Vector2(0f, 24f);
-
-            var label = labelObject.GetComponent<TextMeshProUGUI>();
-            label.text = amount.ToString();
-            label.fontSize = 18;
-            label.alignment = TextAlignmentOptions.BottomRight;
-            label.color = Color.white;
-            label.fontStyle = FontStyles.Bold;
-            label.raycastTarget = false;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
-        }
     }
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (dragging) UpdateGhost(eventData);
+        if (dragging && ActiveDrag == this) UpdateGhost(eventData);
     }
 
     private void UpdateGhost(PointerEventData eventData)
     {
-        if (ghostRect == null) return;
-        RectTransform canvasRect = ghostRect.parent as RectTransform;
-        if (canvasRect == null) return;
-        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            canvasRect, eventData.position, eventData.pressEventCamera, out Vector2 localPoint))
-            ghostRect.anchoredPosition = localPoint;
+        if (eventData != null)
+            UIDragGhost.UpdatePosition(eventData.position);
+    }
+
+    public bool TryPlaceOneOnCell(int targetCell)
+    {
+        if (!dragging || ActiveDrag != this || isResult || controller == null || dragAmount <= 0)
+            return false;
+
+        int moved = controller.TryMoveAmountBetweenCells(cellIndex, targetCell, 1);
+        if (moved <= 0)
+            return false;
+
+        dragAmount = Mathf.Min(Mathf.Max(0, dragAmount - moved), controller.GetCell(cellIndex).amount);
+        UIDragGhost.UpdateAmount(dragAmount);
+        if (dragAmount <= 0)
+            Cleanup();
+        return true;
+    }
+
+    public bool TryPlaceOneOnInventory(int targetSlotIndex)
+    {
+        if (!dragging || ActiveDrag != this || isResult || controller == null || dragAmount <= 0)
+            return false;
+
+        int moved = controller.TryReturnCellAmountToInventory(cellIndex, targetSlotIndex, 1);
+        if (moved <= 0)
+            return false;
+
+        dragAmount = Mathf.Min(Mathf.Max(0, dragAmount - moved), controller.GetCell(cellIndex).amount);
+        UIDragGhost.UpdateAmount(dragAmount);
+        if (dragAmount <= 0)
+            Cleanup();
+        return true;
     }
 
     public bool DropOnInventory(int targetSlotIndex)
     {
         if (!dragging || controller == null) return false;
+        bool success;
         if (isResult)
         {
-            bool success = controller.TryTakeResultToInventory(targetSlotIndex, out string msg);
+            success = controller.TryTakeResultToInventory(targetSlotIndex, out string msg);
             if (!success) Debug.LogWarning("[GridCrafting] " + msg);
-            return success;
         }
-        return controller.TryReturnCellToInventory(cellIndex, targetSlotIndex);
+        else
+        {
+            success = controller.TryReturnCellAmountToInventory(cellIndex, targetSlotIndex, dragAmount) > 0;
+        }
+        Cleanup();
+        return success;
     }
 
-    public void OnEndDrag(PointerEventData eventData) => Cleanup();
+    public void CancelExternalDrop()
+    {
+        if (ActiveDrag == this)
+            Cleanup();
+    }
+
+    public void OnEndDrag(PointerEventData eventData)
+    {
+        if (dragging && ActiveDrag == this && eventData != null)
+        {
+            DragGapSnapHandler[] handlers = FindObjectsByType<DragGapSnapHandler>(FindObjectsSortMode.None);
+            foreach (DragGapSnapHandler handler in handlers)
+            {
+                if (handler.TrySnapDrop(eventData))
+                    break;
+            }
+        }
+        Cleanup();
+    }
     private void OnDisable() => Cleanup();
 
     private void Cleanup()
     {
         dragging = false;
+        dragAmount = 0;
         if (canvasGroup != null)
         {
             canvasGroup.alpha = 1f;
             canvasGroup.blocksRaycasts = true;
         }
-        if (ghost != null) Destroy(ghost);
-        ghost = null;
-        ghostRect = null;
+        if (ActiveDrag == this)
+        {
+            ActiveDrag = null;
+            UIDragGhost.Hide();
+        }
     }
 }

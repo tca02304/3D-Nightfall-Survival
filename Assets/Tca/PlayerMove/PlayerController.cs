@@ -195,6 +195,15 @@ namespace DucThanh
 
         public event Action OnAttack;
         public event Action<int> OnAttackCombo;
+        public event Action<float> OnLanded;
+
+        public bool IsCharacterGrounded => characterController != null && characterController.isGrounded;
+        public float VerticalVelocity => verticalVelocity;
+
+        private bool wasGroundedForLanding = true;
+        private float airborneTimeForLanding;
+        private float peakFallSpeedForLanding;
+        private float spawnGraceUntil;
 
         private bool IsDead =>
             playerStats != null && playerStats.IsDead;
@@ -246,6 +255,10 @@ namespace DucThanh
 
         private void OnEnable()
         {
+            spawnGraceUntil = Time.time + 0.35f;
+            wasGroundedForLanding = true;
+            airborneTimeForLanding = 0f;
+            peakFallSpeedForLanding = 0f;
             if (playerStats != null)
                 playerStats.OnPlayerDied += HandlePlayerDied;
             if (coreSwing != null)
@@ -465,6 +478,9 @@ namespace DucThanh
 
             CollisionFlags flags = characterController.Move(motion);
 
+            bool isGroundedAfterMove = (flags & CollisionFlags.Below) != 0 || characterController.isGrounded;
+            UpdateLandingState(isGroundedAfterMove, dt);
+
             if ((flags & CollisionFlags.Sides) != 0)
             {
                 Vector3 actual = characterController.velocity;
@@ -479,6 +495,36 @@ namespace DucThanh
             {
                 verticalVelocity = 0f;
             }
+        }
+
+        private void UpdateLandingState(bool isGroundedNow, float dt)
+        {
+            if (!isGroundedNow)
+            {
+                airborneTimeForLanding += dt;
+                float downwardSpeed = -verticalVelocity;
+                if (downwardSpeed > peakFallSpeedForLanding)
+                    peakFallSpeedForLanding = downwardSpeed;
+            }
+            else if (!wasGroundedForLanding)
+            {
+                // Fire landing ONLY on a genuine airborne -> grounded transition (never while standing still or spawning).
+                if (Time.time >= spawnGraceUntil &&
+                    (airborneTimeForLanding >= 0.14f || peakFallSpeedForLanding >= 2.8f))
+                {
+                    float impactSpeed = Mathf.Max(peakFallSpeedForLanding, -verticalVelocity);
+                    OnLanded?.Invoke(impactSpeed);
+                }
+                airborneTimeForLanding = 0f;
+                peakFallSpeedForLanding = 0f;
+            }
+            else
+            {
+                airborneTimeForLanding = 0f;
+                peakFallSpeedForLanding = 0f;
+            }
+
+            wasGroundedForLanding = isGroundedNow;
         }
 
         private void OnControllerColliderHit(ControllerColliderHit hit)

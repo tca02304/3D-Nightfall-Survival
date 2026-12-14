@@ -15,7 +15,8 @@ MonoBehaviour:
   itemId: 29
   itemCode: slurp_mushroom
   displayName: Slurp Mushroom
-  description: A cyan mushroom that restores stamina.
+  description: '[Epic] Bioluminescent mystical mushroom. Richly restores HP, Stamina,
+    and Hunger.'
   icon: {fileID: 21300000, guid: 7ea862337fb727f42b280b885a089644, type: 3}
   maxStack: 64
   itemType: Consumable
@@ -39,8 +40,9 @@ MonoBehaviour:
     durability: 0
   consumableStat:
     itemId: 29
-    healHP: 10
-    restoreStamina: 15
+    healHP: 45
+    restoreStamina: 30
+    restoreHunger: 38
   worldPrefab: {fileID: 3551175097871439495, guid: 0d43143bf83450042b1fdb49ab505e7f, type: 3}
   heldVisualPrefab: {fileID: 3200045652617826137, guid: 0d43143bf83450042b1fdb49ab505e7f, type: 3}
   armor:

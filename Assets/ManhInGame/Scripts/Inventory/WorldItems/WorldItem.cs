@@ -30,6 +30,8 @@ public class WorldItem : MonoBehaviour
     private readonly Collider[] nearby = new Collider[32];
     [SerializeField, Min(.1f)] private float armorDropSize = .55f;
 
+    public static event System.Action<ItemData, int> OnItemPickedUp;
+
     public int ItemId => itemId;
     public int Amount => amount;
 
@@ -329,6 +331,7 @@ public class WorldItem : MonoBehaviour
                 Debug.Log(
                     $"[Pickup] +{picked} {item.name}",
                     this);
+                OnItemPickedUp?.Invoke(item, picked);
             }
 
             if (amount == 0)

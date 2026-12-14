@@ -143,6 +143,54 @@ public class ItemDropper : MonoBehaviour
             DropFromSlot(inventory.InventorySize + hotbar.CurrentSlot, amount);
     }
 
+    /// <summary>Spawns and launches an item stack directly into the world (e.g. crafting leftovers or pickup overflow).</summary>
+    public bool DropDirectItem(int itemId, int amount, int durability = -1)
+    {
+        return DropDirectItemWithRemainder(itemId, amount, durability) < amount;
+    }
+
+    /// <summary>
+    /// Spawns item stack(s) into the world respecting maxStack and returns the exact undropped remainder (0 if all dropped).
+    /// </summary>
+    public int DropDirectItemWithRemainder(int itemId, int amount, int durability = -1)
+    {
+        if (itemId <= 0 || amount <= 0)
+            return Mathf.Max(0, amount);
+
+        ItemData itemData = ItemDatabase.Instance != null ? ItemDatabase.Instance.GetItemById(itemId) : null;
+        int maxStack = itemData != null && itemData.maxStack > 0 ? itemData.maxStack : amount;
+
+        int remaining = amount;
+        while (remaining > 0)
+        {
+            int chunk = Mathf.Min(remaining, maxStack);
+            WorldItem spawned = SpawnWorldItem(itemId, chunk, durability);
+            if (spawned != null)
+            {
+                LaunchWorldItem(spawned);
+                remaining -= chunk;
+                continue;
+            }
+
+            // Fallback to RewardWorldDrop when an item has no dedicated WorldPrefab.
+            Transform origin = dropOrigin != null ? dropOrigin : playerRoot;
+            ItemDefinitionSO def = ItemDatabase.Instance != null ? ItemDatabase.Instance.GetDefinitionById(itemId) : null;
+            if (origin != null && def != null)
+            {
+                Vector3 pos = origin.position + GetThrowDirection() * dropDistance + Vector3.up * dropHeight;
+                if (RewardWorldDrop.Spawn(def, chunk, pos))
+                {
+                    remaining -= chunk;
+                    continue;
+                }
+            }
+
+            break;
+        }
+
+        return remaining;
+    }
+
     // Drop the entire selected Hotbar stack.
     public bool DropSelectedStack()
     {

@@ -139,8 +139,8 @@ namespace Nightfall.Stats
             else if (ItemGameplayRules.GetKind(heldItem) == GameplayItemKind.Tool && heldItem.toolStat != null)
             {
                 var t = heldItem.toolStat;
+                // Tools contribute MiningPower (resource gathering) and actionSpeed only; never bonus enemy combat Attack.
                 yield return new StatModifier(StatType.MiningPower, StatModifierMode.Flat, Mathf.Max(0, t.toolPower));
-                yield return new StatModifier(StatType.Attack, StatModifierMode.Flat, Mathf.Max(0, t.toolPower) * .1f);
                 if (t.actionSpeed > 0f) yield return new StatModifier(StatType.AttackSpeed, StatModifierMode.MultiplicativePercent, t.actionSpeed - 1f);
             }
         }
