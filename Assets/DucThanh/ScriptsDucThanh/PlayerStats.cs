@@ -98,6 +98,7 @@ namespace DucThanh
         // Events
         public event System.Action OnPlayerDied;
         public event System.Action OnStatsChanged;
+        public event System.Action<float, float> OnDamaged; // (healthLost, shieldLost)
 
         private void Awake()
         {
@@ -213,10 +214,11 @@ namespace DucThanh
             }
 
             float healthBefore = currentHealth;
+            float shieldBefore = currentShield;
 
             TakeDamage(damage, ignoreDefense: true);
 
-            return Mathf.Max(0f, healthBefore - currentHealth);
+            return Mathf.Max(0f, (healthBefore - currentHealth) + (shieldBefore - currentShield));
         }
 
         /// <summary>
@@ -239,14 +241,22 @@ namespace DucThanh
                 finalDamage -= shieldAbsorbed;
             }
 
+            float healthBefore = currentHealth;
             if (finalDamage > 0f)
             {
                 currentHealth = Mathf.Clamp(currentHealth - finalDamage, 0f, maxHealth);
             }
+            float healthLost = Mathf.Max(0f, healthBefore - currentHealth);
 
             if (logDamageDebug)
             {
                 Debug.Log($"<color=#ff5555>[DamageDebug][Player Nhận Dame]</color> Raw={rawDamage:0.##} | Trừ Giáp={shieldAbsorbed:0.##} | Trừ Máu={finalDamage:0.##} | HP còn: {currentHealth:0.##}/{maxHealth:0.##} (Shield: {currentShield:0.##}/{maxShield:0.##})", this);
+            }
+
+            if (healthLost > 0f || shieldAbsorbed > 0f)
+            {
+                OnDamaged?.Invoke(healthLost, shieldAbsorbed);
+                CombatHitFeedback.TriggerPlayerHurtShake(healthLost, shieldAbsorbed);
             }
 
             OnStatsChanged?.Invoke();

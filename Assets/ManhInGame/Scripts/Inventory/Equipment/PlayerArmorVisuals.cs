@@ -18,12 +18,22 @@ public sealed class PlayerArmorVisuals : MonoBehaviour
 
     public void SetRemoteEquipmentIds(int helmetId, int torsoId, int pantsId, int bootsId)
     {
+        EnsurePartsBound();
         useRemoteOverride = true;
         remoteIds[(int)ArmorSlot.Helmet] = helmetId;
         remoteIds[(int)ArmorSlot.Torso] = torsoId;
         remoteIds[(int)ArmorSlot.Pants] = pantsId;
         remoteIds[(int)ArmorSlot.Boots] = bootsId;
         Refresh();
+    }
+
+    private void EnsurePartsBound()
+    {
+        if (bodyRenderer == null) bodyRenderer = FindPart("Cube", false);
+        if (helmet == null) helmet = FindPart("Helmet", false);
+        if (pants == null) pants = FindPart("Pants", false);
+        if (torso == null) torso = FindPart("Torso", false);
+        if (boots == null) boots = FindPart("Shoes", false) ?? FindPart("Boots", false);
     }
 
     private int GetSlotItemId(ArmorSlot slot)

@@ -116,8 +116,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   hpSlider: {fileID: 8825164538940766340}
+  fillImage: {fileID: 0}
+  worldCanvas: {fileID: 0}
+  placementMode: 0
   worldOffset: {x: 0, y: 3.5, z: 0}
+  useCustomWorldOffset: 0
+  treeTrunkHeight: 2.1
+  rockTopOffset: 0.45
+  towardCameraOffset: 0.75
+  rockTowardCameraOffset: 0.35
+  worldBarSizeMeters: {x: 1.45, y: 0.22}
+  lockYRotationOnly: 0
   hideDelay: 3
+  highHealthColor: {r: 0.22, g: 0.85, b: 0.3, a: 1}
+  lowHealthColor: {r: 0.92, g: 0.24, b: 0.18, a: 1}
+  delayedWaitTime: 0.5
+  delayedShrinkSpeed: 0.5
 --- !u!1 &4382690587750201732
 GameObject:
   m_ObjectHideFlags: 0

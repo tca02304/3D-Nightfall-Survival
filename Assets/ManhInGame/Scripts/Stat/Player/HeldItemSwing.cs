@@ -81,8 +81,11 @@ namespace Nightfall.Stats
         private float progress;
         private int currentComboIndex;
         private bool externalOverrideActive;
+        private bool hitstopPaused;
 
         public event Action OnSwingImpact;
+
+        public void SetHitstopPaused(bool paused) => hitstopPaused = paused;
 
         public float TotalBaseDuration => Mathf.Max(0.16f, windUpDuration + attackDuration + impactPause + recoveryDuration);
         public float WindUpEnd => windUpDuration / TotalBaseDuration;
@@ -190,6 +193,15 @@ namespace Nightfall.Stats
             }
         }
 
+        private bool IsBareHanded()
+        {
+            if (heldController != null)
+                return heldController.CurrentItem == null;
+            if (stats != null)
+                return stats.HeldItem == null;
+            return HotbarManager.Instance != null && HotbarManager.Instance.GetSelectedItem() == null;
+        }
+
         public HeldItemSwingProfile GetEffectiveProfile()
         {
             var item = heldController != null ? heldController.CurrentItem : null;
@@ -198,7 +210,7 @@ namespace Nightfall.Stats
                 return new HeldItemSwingProfile
                 {
                     itemCode = "empty_hand",
-                    enabled = true,
+                    enabled = false,
                     duration = TotalBaseDuration,
                     euler = swingEuler,
                     position = swingPosition,
@@ -251,7 +263,7 @@ namespace Nightfall.Stats
 
         private void OnAcceptedAttackCombo(int comboIndex)
         {
-            if (externalOverrideActive || preview) return;
+            if (externalOverrideActive || preview || IsBareHanded()) return;
             if (requireLockedCursor && Cursor.lockState != CursorLockMode.Locked) return;
             currentComboIndex = comboIndex & 1;
             StartMotion(false);
@@ -294,7 +306,7 @@ namespace Nightfall.Stats
                 StopMotion();
                 return;
             }
-            if (subscribedController == null && allowLegacyMouseFallback && !swinging && (MousePressed() || (autoSwingWhileHeld && MouseHeld())))
+            if (subscribedController == null && allowLegacyMouseFallback && !swinging && !IsBareHanded() && (MousePressed() || (autoSwingWhileHeld && MouseHeld())))
             {
                 currentComboIndex = 1 - currentComboIndex;
                 StartMotion(false);
@@ -314,7 +326,8 @@ namespace Nightfall.Stats
             bool hasVisual = BindTarget();
             if (swinging)
             {
-                elapsed += preview ? Time.unscaledDeltaTime : Time.deltaTime;
+                if (!hitstopPaused)
+                    elapsed += preview ? Time.unscaledDeltaTime : Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / Mathf.Max(0.05f, duration));
                 progress = t;
 
@@ -468,6 +481,7 @@ namespace Nightfall.Stats
             active = null;
             elapsed = 0f;
             progress = 0f;
+            hitstopPaused = false;
         }
 
         [ContextMenu("V33 - Audit hand rig and Animator")]

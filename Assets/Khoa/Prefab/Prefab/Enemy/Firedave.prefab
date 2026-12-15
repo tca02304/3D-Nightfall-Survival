@@ -10004,6 +10004,140 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &7310000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1709254077376921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9db02eb86791db1ef84ca10d37fc44b7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  projectilePrefab: {fileID: 7310000000000000001, guid: fbc453188fab7ff44a610ab3aaf8e813, type: 3}
+  spitPoint: {fileID: 7310000000000000003}
+  projectileSpeed: 20
+  attackRange: 25
+  attackCooldown: 3
+  turnSpeed: 240
+  playerTag: Player
+  attackStateName: AttackRange
+--- !u!114 &1408715526692010601
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1709254077376921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fd7385733e18234083879fbaece204f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  currentState: 0
+  patrolDistance: 50
+  chaseDistance: 49
+  attackReach: 0.5
+  attackExitMargin: 0.4
+  attackAngle: 50
+  attackPoint: {fileID: 7310000000000000003}
+  stoppingDistance: 1
+  patrolRadius: 5
+  patrolSpeed: 2.5
+  angularSpeed: 1.2
+  chaseSpeed: 5
+  speedDampTime: 0.1
+  maxSlopeAngle: 35
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  slopeSampleStep: 1
+  navSampleDistance: 3
+  navSampleDistanceFar: 15
+  repathInterval: 0.25
+  groundOffset: 0
+  attackCooldown: 1.5
+  attackStateName: AttackMelee
+  attackHitRadius: 0.6
+  hitWindowStart: 0.64
+  hitWindowEnd: 0.95
+  fallbackAttackDuration: 1
+  fxPrefab: {fileID: 0}
+  fxPoint: {fileID: 0}
+  fxLifeTime: 2
+  spawnFxAtHitPoint: 1
+  hitOriginHeight: 1
+  hitPointPullBack: 0.1
+  useAnimationEvent: 1
+  playerTarget: {fileID: 0}
+  playerTag: Player
+  useTriggerForAttack: 0
+  triggerRadius: 2.5
+  bodyColliderOnly: 1
+  dieTriggerName: Die
+  deathStateNames:
+  - Death
+  - Die
+  - LilDave_Death
+  corpseLifetime: 0
+--- !u!114 &7300000000000004001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1709254077376921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d89201a4e4024844bb5a9b1c78e91024, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  typeConfig: {fileID: 0}
+  baseMaxHealth: 100
+  baseDamage: 15
+  fallbackGrowthType: 0
+  fallbackHealthGrowthRate: 0.2
+  fallbackDamageGrowthRate: 0.15
+  currentMaxHealth: 0
+  currentHealth: 0
+  currentDamage: 0
+  registeredDay: 1
+  isBloodMoonBuffed: 0
+  isElite: 0
+  eliteModifier: 0
+  appliedNightProgress: 0
+  destroyDelay: 2.3
+  logDamageDebug: 1
+--- !u!114 &7300000000000004002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1709254077376921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8f1c30b42a945d8b76e5114209df34a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  enemyStats: {fileID: 7300000000000004001}
+--- !u!114 &7300000000000004003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1709254077376921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7b1271d5511da044827f0462937ad67, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  fallbackDamage: 10
+  playerTag: Player
+  logHits: 0
 --- !u!1 &1709867586078768
 GameObject:
   m_ObjectHideFlags: 0
@@ -10268,83 +10402,6 @@ Transform:
   - {fileID: 4291844617409189}
   m_Father: {fileID: 4518489005915545}
   m_LocalEulerAnglesHint: {x: -167.22536, y: -0.000045776364, z: 179.99998}
---- !u!114 &7310000000000000001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1709254077376921}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9db02eb86791db1ef84ca10d37fc44b7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  projectilePrefab: {fileID: 7310000000000000001, guid: fbc453188fab7ff44a610ab3aaf8e813, type: 3}
-  spitPoint: {fileID: 7310000000000000003}
-  projectileSpeed: 20
-  attackRange: 25
-  attackCooldown: 3
-  turnSpeed: 240
-  playerTag: Player
---- !u!1 &7310000000000000002
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 7310000000000000003}
-  m_Layer: 0
-  m_Name: AttackPos
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &7310000000000000003
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7310000000000000002}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.01, y: 2.66, z: -0.32}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 4518489005915545}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1408715526692010601
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1709254077376921}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6fd7385733e18234083879fbaece204f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  currentState: 0
-  patrolDistance: 50
-  chaseDistance: 49
-  patrolRadius: 5
-  patrolSpeed: 2.5
-  angularSpeed: 1.2
-  chaseSpeed: 5
-  attackPoint: {fileID: 7310000000000000003}
-  stoppingDistance: 1
-  attackCooldown: 1.5
-  attackStateName: AttackMelee
-  hitWindowStart: 0.64
-  hitWindowEnd: 0.95
-  playerTarget: {fileID: 0}
-  playerTag: Player
 --- !u!1 &7200000000000004001
 GameObject:
   m_ObjectHideFlags: 0
@@ -10451,10 +10508,11 @@ MonoBehaviour:
   hpText: {fileID: 7200000000000004054}
   billboardToCamera: 1
   lockYRotationOnly: 0
-  smoothFill: 1
+  smoothFill: 0
   fillSmoothSpeed: 12
-  delayedFillSpeed: 3.5
-  delayedFillWaitTime: 0.25
+  delayedFillSpeed: 0.5
+  delayedFillWaitTime: 0.5
+  delayedFillColor: {r: 1, g: 1, b: 1, a: 1}
   hitFlashDuration: 0.14
   hitPunchScale: 1.07
   hitPunchRecoverSpeed: 10
@@ -10464,6 +10522,7 @@ MonoBehaviour:
   eliteHealthColor: {r: 0.75, g: 0.18, b: 0.92, a: 1}
   midHealthColor: {r: 0.95, g: 0.55, b: 0.1, a: 1}
   lowHealthColor: {r: 0.65, g: 0.05, b: 0.05, a: 1}
+  hideForBoss: 1
   hideWhenFullHealth: 0
   hideOnDeath: 1
   maxVisibleDistance: 0
@@ -10732,14 +10791,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.79, b: 0.23, a: 0.96}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: d5b8e1f62f9d45c3e7a0b2f6d8c154e5, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 35ceaa2adcdcaa4448bdcfb899a67139, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -11111,58 +11170,34 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 3
---- !u!114 &7300000000000004001
-MonoBehaviour:
+--- !u!1 &7310000000000000002
+GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1709254077376921}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d89201a4e4024844bb5a9b1c78e91024, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  typeConfig: {fileID: 0}
-  baseMaxHealth: 100
-  baseDamage: 15
-  fallbackGrowthType: 0
-  fallbackHealthGrowthRate: 0.2
-  fallbackDamageGrowthRate: 0.15
-  currentMaxHealth: 0
-  currentHealth: 0
-  currentDamage: 0
-  registeredDay: 1
-  isBloodMoonBuffed: 0
-  isElite: 0
-  eliteModifier: 0
-  appliedNightProgress: 0
-  destroyDelay: 2.3
---- !u!114 &7300000000000004002
-MonoBehaviour:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7310000000000000003}
+  m_Layer: 0
+  m_Name: AttackPos
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7310000000000000003
+Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1709254077376921}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e8f1c30b42a945d8b76e5114209df34a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  enemyStats: {fileID: 7300000000000004001}
---- !u!114 &7300000000000004003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1709254077376921}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c7b1271d5511da044827f0462937ad67, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  fallbackDamage: 10
-  playerTag: Player
-  logHits: 0
+  m_GameObject: {fileID: 7310000000000000002}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.01, y: 2.66, z: -0.32}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4518489005915545}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

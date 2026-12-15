@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Nightfall.Stats;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -26,14 +27,14 @@ namespace DucThanh
         [Header("Colors")]
         [SerializeField] private Color bossNameColor = new Color(0.05f, 0.05f, 0.05f, 1f);
         [SerializeField] private Color barFillColor = new Color(1f, 0.47f, 0.02f, 1f);
-        [SerializeField] private Color delayedFillColor = new Color(1f, 0.82f, 0.35f, 0.9f);
+        [SerializeField] private Color delayedFillColor = Color.white;
         [SerializeField] private Color barBackgroundColor = new Color(0.08f, 0.08f, 0.10f, 0.72f);
         [SerializeField] private Color hpTextColor = Color.white;
 
         [Header("Animation & Visibility")]
         [SerializeField] private float fillSmoothSpeed = 10f;
-        [SerializeField] private float delayedFillSpeed = 2.5f;
-        [SerializeField] private float delayedFillWaitTime = 0.25f;
+        [SerializeField] private float delayedFillSpeed = CombatHitFeedback.DefaultDelayedShrinkSpeed;
+        [SerializeField] private float delayedFillWaitTime = CombatHitFeedback.DefaultDelayedWaitTime;
         [SerializeField] private float fadeSpeed = 6f;
         [SerializeField] private float maxDisplayDistance = 90f;
         [SerializeField] private float combatOverrideDuration = 8f;
@@ -135,15 +136,19 @@ namespace DucThanh
 
             if (currentBoss != null)
             {
-                currentFillRatio = Mathf.MoveTowards(currentFillRatio, targetRatio, fillSmoothSpeed * Time.deltaTime);
+                if (targetRatio < currentFillRatio)
+                    currentFillRatio = targetRatio;
+                else
+                    currentFillRatio = Mathf.MoveTowards(currentFillRatio, targetRatio, fillSmoothSpeed * Time.unscaledDeltaTime);
 
                 if (delayTimer > 0f)
                 {
-                    delayTimer -= Time.deltaTime;
+                    delayTimer -= Time.unscaledDeltaTime;
                 }
                 else
                 {
-                    delayedFillRatio = Mathf.MoveTowards(delayedFillRatio, targetRatio, delayedFillSpeed * Time.deltaTime);
+                    float shrinkRate = Mathf.Clamp(delayedFillSpeed, 0.25f, 0.75f);
+                    delayedFillRatio = Mathf.MoveTowards(delayedFillRatio, targetRatio, shrinkRate * Time.unscaledDeltaTime);
                 }
 
                 ApplyFill(healthFillImage, currentFillRatio);
@@ -345,7 +350,11 @@ namespace DucThanh
             {
                 if (ratio < targetRatio)
                 {
-                    delayTimer = delayedFillWaitTime;
+                    delayedFillRatio = Mathf.Max(delayedFillRatio, targetRatio);
+                    delayTimer = Mathf.Max(0.45f, delayedFillWaitTime);
+                    currentFillRatio = ratio;
+                    ApplyFill(healthFillImage, currentFillRatio);
+                    ApplyFill(delayedFillImage, delayedFillRatio);
                 }
                 else if (ratio > delayedFillRatio)
                 {
@@ -390,6 +399,7 @@ namespace DucThanh
         {
             if (canvasGroup != null && barContainer != null && healthFillImage != null && bossNameText != null && hpText != null)
             {
+                CombatHitFeedback.EnforcePureWhiteFill(delayedFillImage);
                 return;
             }
 
@@ -479,8 +489,7 @@ namespace DucThanh
             delayedRect.offsetMax = Vector2.zero;
 
             delayedFillImage = delayedObj.GetComponent<Image>();
-            delayedFillImage.color = delayedFillColor;
-            delayedFillImage.raycastTarget = false;
+            CombatHitFeedback.EnforcePureWhiteFill(delayedFillImage);
 
             // Primary Orange Fill
             GameObject fillObj = new GameObject("HealthFill", typeof(RectTransform), typeof(Image));

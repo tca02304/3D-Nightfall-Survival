@@ -27,6 +27,7 @@ public class TreeHealths : MonoBehaviour
     [Header("Gathering (Nightfall core)")]
     [SerializeField] private string resourceItemCode;
     private bool dead;
+    private bool healthInitialized;
     private float lootMultiplier = 1f;
     private int lastDamageFrame = -1;
 
@@ -68,7 +69,7 @@ public class TreeHealths : MonoBehaviour
     public GatherHitOutcome TakeGatherHit(PlayerStatProvider player, out bool wasChunky)
     {
         wasChunky = false;
-        if (player == null || dead) return GatherHitOutcome.Ignored;
+        if (player == null || dead || player.HeldItem == null) return GatherHitOutcome.Ignored;
         // Strict Pickup vs Harvest separation: never allow attacking a Pickup-only resource.
         if (GetComponentInParent<CollectableRock>() != null) return GatherHitOutcome.Ignored;
         string code = ResolveResourceCode();
@@ -132,12 +133,23 @@ public class TreeHealths : MonoBehaviour
         isShaking = false;
         lastDamageFrame = -1;
         currentHealth = MaxHealth;
-        if (hpUI != null) hpUI.Hide();
+        healthInitialized = true;
+        if (hpUI == null)
+            hpUI = GetComponentInChildren<TargetHPFollower>(true);
+        if (hpUI != null)
+        {
+            hpUI.ConfigureForResource(this);
+            hpUI.Hide();
+        }
     }
 
     void Start()
     {
-        currentHealth = MaxHealth;
+        if (!healthInitialized)
+        {
+            currentHealth = MaxHealth;
+            healthInitialized = true;
+        }
 
         // Chỉ bind UI nội bộ trên chính prefab này (không dùng FindFirstObjectByType toàn scene gây cướp UI).
         if (hpUI == null)
@@ -160,7 +172,11 @@ public class TreeHealths : MonoBehaviour
         lastDamageFrame = Time.frameCount;
 
         float maxHp = MaxHealth;
-        if (currentHealth <= 0f) currentHealth = maxHp;
+        if (!healthInitialized || currentHealth <= 0f)
+        {
+            currentHealth = maxHp;
+            healthInitialized = true;
+        }
         currentHealth = Mathf.Clamp(currentHealth - damage, 0f, maxHp);
 
         // Kích hoạt hiệu ứng rung theo thông số trong ScriptableObject
@@ -169,10 +185,11 @@ public class TreeHealths : MonoBehaviour
             StartCoroutine(ShakeTree());
         }
 
-        // Cập nhật giao diện thanh máu
+        // Cập nhật giao diện thanh máu ngay lập tức ở phát đánh đầu tiên
         if (hpUI == null)
         {
             hpUI = GetComponentInChildren<TargetHPFollower>(true) ?? TargetHPFollower.CreateRuntimeBar(this);
+            if (hpUI != null) hpUI.ConfigureForResource(this);
         }
         if (hpUI != null)
         {

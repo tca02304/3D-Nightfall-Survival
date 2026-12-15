@@ -711,7 +711,7 @@ public static class Phase9CDE_SetupAndValidator
     // =========================================================================
     // 4. PHASE 9E — MULTIPLAYER ROOM UI PREFAB & HOME.UNITY BUTTON
     // =========================================================================
-    private static void ApplyMultiplayerRoomUIAndHomeWiring(StringBuilder sb)
+    internal static void ApplyMultiplayerRoomUIAndHomeWiring(StringBuilder sb)
     {
         // Build reusable MultiplayerRoomPanel.prefab
         GameObject panel = BuildMultiplayerRoomPanelGameObject(null);
@@ -778,6 +778,10 @@ public static class Phase9CDE_SetupAndValidator
     private static GameObject BuildMultiplayerRoomPanelGameObject(Transform parent)
     {
         TMP_FontAsset font = TMP_Settings.defaultFontAsset;
+        const float panelW = 720f;
+        const float panelH = 590f;
+        const float contentW = 664f;
+
         var panel = new GameObject("MultiplayerRoomPanel", typeof(RectTransform), typeof(Image), typeof(Canvas), typeof(GraphicRaycaster));
         panel.layer = 5;
         if (parent != null) panel.transform.SetParent(parent, false);
@@ -785,12 +789,13 @@ public static class Phase9CDE_SetupAndValidator
         var rt = (RectTransform)panel.transform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(620f, 540f);
+        rt.sizeDelta = new Vector2(panelW, panelH);
         rt.anchoredPosition = Vector2.zero;
 
-        panel.GetComponent<Image>().color = new Color(0.08f, 0.09f, 0.13f, 0.97f);
+        // Deep charcoal-obsidian card synchronized with Nightfall Home Menu dark theme.
+        panel.GetComponent<Image>().color = new Color(0.07f, 0.08f, 0.12f, 0.98f);
         var outline = panel.AddComponent<Outline>();
-        outline.effectColor = new Color(0.32f, 0.68f, 0.96f, 0.85f);
+        outline.effectColor = new Color(0.79f, 0.58f, 0.26f, 0.85f);
         outline.effectDistance = new Vector2(2f, -2f);
 
         var cv = panel.GetComponent<Canvas>();
@@ -800,46 +805,125 @@ public static class Phase9CDE_SetupAndValidator
         panel.AddComponent<ResponsivePanelScaler>();
         var roomUi = panel.AddComponent<MultiplayerRoomUI>();
 
-        // Header
-        var header = MakeRect("Header", panel.transform, new Vector2(620f, 48f), new Vector2(0f, 246f));
-        header.AddComponent<Image>().color = new Color(0.11f, 0.14f, 0.21f, 0.99f);
-        var title = MakeText("Title", header.transform, "MULTIPLAYER ROOM (PHOTON FUSION)", new Vector2(-12f, 0f), new Vector2(500f, 34f), 20, font, TextAlignmentOptions.Center);
+        // 1. Header Bar (y = [+239, +295])
+        var header = MakeRect("Header", panel.transform, new Vector2(panelW, 56f), new Vector2(0f, 267f));
+        header.AddComponent<Image>().color = new Color(0.09f, 0.11f, 0.15f, 1f);
+        var headerAccent = MakeRect("HeaderAccent", header.transform, new Vector2(panelW, 2f), new Vector2(0f, -27f));
+        var accentImg = headerAccent.AddComponent<Image>();
+        accentImg.color = new Color(0.79f, 0.58f, 0.26f, 0.90f);
+        accentImg.raycastTarget = false;
+
+        var title = MakeText("Title", header.transform, "MULTIPLAYER LOBBY", new Vector2(-120f, 8f), new Vector2(424f, 28f), 21, font, TextAlignmentOptions.Left);
         title.fontStyle = FontStyles.Bold;
-        title.color = new Color(0.56f, 0.86f, 1f, 1f);
-        var closeBtn = MakeButton("CloseButton", header.transform, "X", new Vector2(282f, 0f), new Vector2(38f, 32f), new Color(0.72f, 0.22f, 0.20f, 1f), font);
+        title.color = new Color(0.96f, 0.94f, 0.90f, 1f);
 
-        // SDK / AppID Banner
-        var sdkBanner = MakeText("SdkBanner", panel.transform, "Checking Photon Fusion SDK & App ID...", new Vector2(0f, 194f), new Vector2(576f, 42f), 13, font, TextAlignmentOptions.Center);
+        var subtitle = MakeText("Subtitle", header.transform, "PHOTON FUSION CO-OP SESSION", new Vector2(-120f, -13f), new Vector2(424f, 18f), 11, font, TextAlignmentOptions.Left);
+        subtitle.fontStyle = FontStyles.Bold;
+        subtitle.color = new Color(0.79f, 0.61f, 0.31f, 0.95f);
+
+        var closeBtn = MakeButton("CloseButton", header.transform, "X", new Vector2(328f, 0f), new Vector2(36f, 34f), new Color(0.56f, 0.17f, 0.16f, 1f), font);
+        var closeOutline = closeBtn.gameObject.AddComponent<Outline>();
+        closeOutline.effectColor = new Color(0.84f, 0.32f, 0.30f, 0.75f);
+        closeOutline.effectDistance = new Vector2(1f, -1f);
+
+        // 2. SDK / AppId Status Pill (y = [+190, +228])
+        var bannerCard = MakeRect("SdkBannerCard", panel.transform, new Vector2(contentW, 38f), new Vector2(0f, 209f));
+        var sdkBannerBg = bannerCard.AddComponent<Image>();
+        sdkBannerBg.color = new Color(0.11f, 0.14f, 0.19f, 0.95f);
+        sdkBannerBg.raycastTarget = false;
+        var bannerOutline = bannerCard.AddComponent<Outline>();
+        bannerOutline.effectColor = new Color(0.24f, 0.30f, 0.42f, 0.80f);
+        bannerOutline.effectDistance = new Vector2(1f, -1f);
+
+        var sdkBanner = MakeText("SdkBanner", bannerCard.transform, "Checking Photon Fusion SDK & App ID...", Vector2.zero, new Vector2(contentW - 24f, 32f), 12, font, TextAlignmentOptions.Center);
         sdkBanner.textWrappingMode = TextWrappingModes.Normal;
-        sdkBanner.color = new Color(1.0f, 0.78f, 0.34f, 1f);
+        sdkBanner.color = new Color(1.0f, 0.78f, 0.38f, 1f);
 
-        // Nickname & Room inputs
-        MakeText("NickLabel", panel.transform, "Nickname:", new Vector2(-215f, 136f), new Vector2(130f, 28f), 14, font, TextAlignmentOptions.Right);
-        var nickInput = MakeInputField("NicknameInput", panel.transform, "Survivor", new Vector2(65f, 136f), new Vector2(380f, 34f), font);
+        // 3. Session Setup Form Card (y = [+16, +180])
+        var formCard = MakeRect("SessionFormCard", panel.transform, new Vector2(contentW, 164f), new Vector2(0f, 98f));
+        var formBg = formCard.AddComponent<Image>();
+        formBg.color = new Color(0.10f, 0.12f, 0.17f, 0.96f);
+        formBg.raycastTarget = false;
+        var formOutline = formCard.AddComponent<Outline>();
+        formOutline.effectColor = new Color(0.20f, 0.24f, 0.34f, 0.90f);
+        formOutline.effectDistance = new Vector2(1f, -1f);
 
-        MakeText("RoomLabel", panel.transform, "Room Name:", new Vector2(-215f, 92f), new Vector2(130f, 28f), 14, font, TextAlignmentOptions.Right);
-        var roomInput = MakeInputField("RoomNameInput", panel.transform, "Nightfall-01", new Vector2(65f, 92f), new Vector2(380f, 34f), font);
+        var formTitle = MakeText("FormSectionLabel", formCard.transform, "SESSION SETUP", new Vector2(-220f, 64f), new Vector2(196f, 20f), 11, font, TextAlignmentOptions.Left);
+        formTitle.fontStyle = FontStyles.Bold;
+        formTitle.color = new Color(0.62f, 0.68f, 0.78f, 0.95f);
 
-        // Action Buttons Row
-        var createBtn = MakeButton("CreateRoomButton", panel.transform, "Create Room", new Vector2(-190f, 36f), new Vector2(174f, 38f), new Color(0.18f, 0.50f, 0.32f, 1f), font);
-        var joinBtn = MakeButton("JoinRoomButton", panel.transform, "Join Room", new Vector2(0f, 36f), new Vector2(174f, 38f), new Color(0.20f, 0.42f, 0.72f, 1f), font);
-        var quickBtn = MakeButton("QuickJoinButton", panel.transform, "Quick Join", new Vector2(190f, 36f), new Vector2(174f, 38f), new Color(0.50f, 0.36f, 0.16f, 1f), font);
+        var nickLbl = MakeText("NickLabel", formCard.transform, "Nickname", new Vector2(-248f, 28f), new Vector2(140f, 32f), 14, font, TextAlignmentOptions.Left);
+        nickLbl.fontStyle = FontStyles.Bold;
+        nickLbl.color = new Color(0.88f, 0.91f, 0.96f, 1f);
+        var nickInput = MakeInputField("NicknameInput", formCard.transform, "Enter player name...", new Vector2(78f, 28f), new Vector2(476f, 36f), font);
 
-        // Room Info & Roster Box
-        var rosterBox = MakeRect("RosterBox", panel.transform, new Vector2(560f, 170f), new Vector2(0f, -86f));
-        rosterBox.AddComponent<Image>().color = new Color(0.05f, 0.06f, 0.09f, 0.92f);
-        var roomInfo = MakeText("RoomInfoLabel", rosterBox.transform, "Not in a room", new Vector2(0f, 64f), new Vector2(536f, 26f), 14, font, TextAlignmentOptions.Left);
+        var roomLbl = MakeText("RoomLabel", formCard.transform, "Room Name", new Vector2(-248f, -16f), new Vector2(140f, 32f), 14, font, TextAlignmentOptions.Left);
+        roomLbl.fontStyle = FontStyles.Bold;
+        roomLbl.color = new Color(0.88f, 0.91f, 0.96f, 1f);
+        var roomInput = MakeInputField("RoomNameInput", formCard.transform, "e.g. Nightfall-01", new Vector2(78f, -16f), new Vector2(476f, 36f), font);
+
+        var createBtn = MakeButton("CreateRoomButton", formCard.transform, "CREATE ROOM", new Vector2(-214f, -60f), new Vector2(202f, 36f), new Color(0.15f, 0.44f, 0.29f, 1f), font);
+        AddSubtleOutline(createBtn.gameObject, new Color(0.26f, 0.68f, 0.46f, 0.85f));
+        var joinBtn = MakeButton("JoinRoomButton", formCard.transform, "JOIN ROOM", new Vector2(0f, -60f), new Vector2(202f, 36f), new Color(0.16f, 0.34f, 0.56f, 1f), font);
+        AddSubtleOutline(joinBtn.gameObject, new Color(0.32f, 0.56f, 0.84f, 0.85f));
+        var quickBtn = MakeButton("QuickJoinButton", formCard.transform, "QUICK JOIN", new Vector2(214f, -60f), new Vector2(202f, 36f), new Color(0.52f, 0.35f, 0.14f, 1f), font);
+        AddSubtleOutline(quickBtn.gameObject, new Color(0.82f, 0.58f, 0.26f, 0.85f));
+
+        // 4. Room Info & Player Roster Card (y = [-200, +4])
+        var rosterBox = MakeRect("RosterBox", panel.transform, new Vector2(contentW, 204f), new Vector2(0f, -98f));
+        var rosterBg = rosterBox.AddComponent<Image>();
+        rosterBg.color = new Color(0.08f, 0.10f, 0.14f, 0.96f);
+        rosterBg.raycastTarget = false;
+        var rosterOutline = rosterBox.AddComponent<Outline>();
+        rosterOutline.effectColor = new Color(0.20f, 0.24f, 0.34f, 0.90f);
+        rosterOutline.effectDistance = new Vector2(1f, -1f);
+
+        var rosterHeader = MakeRect("RosterHeader", rosterBox.transform, new Vector2(contentW, 38f), new Vector2(0f, 83f));
+        var rosterHeaderBg = rosterHeader.AddComponent<Image>();
+        rosterHeaderBg.color = new Color(0.12f, 0.14f, 0.20f, 1f);
+        rosterHeaderBg.raycastTarget = false;
+        var rosterDiv = MakeRect("Divider", rosterHeader.transform, new Vector2(contentW, 1f), new Vector2(0f, -18.5f));
+        var rosterDivImg = rosterDiv.AddComponent<Image>();
+        rosterDivImg.color = new Color(0.24f, 0.29f, 0.40f, 0.90f);
+        rosterDivImg.raycastTarget = false;
+
+        var roomInfo = MakeText("RoomInfoLabel", rosterHeader.transform, "ROOM ROSTER  —  NOT CONNECTED", new Vector2(-94f, 0f), new Vector2(444f, 26f), 13, font, TextAlignmentOptions.Left);
         roomInfo.fontStyle = FontStyles.Bold;
-        roomInfo.color = new Color(0.95f, 0.85f, 0.55f, 1f);
-        var playerList = MakeText("PlayerListLabel", rosterBox.transform, "Players: (None)", new Vector2(0f, -12f), new Vector2(536f, 118f), 13, font, TextAlignmentOptions.TopLeft);
+        roomInfo.color = new Color(0.93f, 0.78f, 0.46f, 1f);
+
+        var roomBadge = MakeText("RoomCapacityBadge", rosterHeader.transform, "OFFLINE", new Vector2(236f, 0f), new Vector2(160f, 24f), 12, font, TextAlignmentOptions.Right);
+        roomBadge.fontStyle = FontStyles.Bold;
+        roomBadge.color = new Color(0.62f, 0.68f, 0.78f, 0.95f);
+
+        var playerList = MakeText("PlayerListLabel", rosterBox.transform, "No players in room yet.", new Vector2(0f, -18f), new Vector2(contentW - 32f, 146f), 14, font, TextAlignmentOptions.TopLeft);
         playerList.textWrappingMode = TextWrappingModes.Normal;
+        playerList.lineSpacing = 8f;
+        playerList.color = new Color(0.92f, 0.94f, 0.98f, 1f);
 
-        // Bottom Controls
-        var startBtn = MakeButton("StartGameButton", panel.transform, "Enter GamePlay", new Vector2(-105f, -202f), new Vector2(190f, 38f), new Color(0.24f, 0.62f, 0.34f, 1f), font);
-        var leaveBtn = MakeButton("LeaveRoomButton", panel.transform, "Leave Room", new Vector2(105f, -202f), new Vector2(190f, 38f), new Color(0.62f, 0.24f, 0.22f, 1f), font);
+        // 5. Bottom Action Controls (y = [-252, -212])
+        var startBtn = MakeButton("StartGameButton", panel.transform, "ENTER GAMEPLAY", new Vector2(-170f, -232f), new Vector2(324f, 40f), new Color(0.17f, 0.50f, 0.30f, 1f), font);
+        AddSubtleOutline(startBtn.gameObject, new Color(0.32f, 0.76f, 0.48f, 0.90f));
+        var leaveBtn = MakeButton("LeaveRoomButton", panel.transform, "LEAVE ROOM", new Vector2(170f, -232f), new Vector2(324f, 40f), new Color(0.50f, 0.18f, 0.17f, 1f), font);
+        AddSubtleOutline(leaveBtn.gameObject, new Color(0.76f, 0.30f, 0.28f, 0.85f));
 
-        var statusLbl = MakeText("StatusLabel", panel.transform, "Status: Offline", new Vector2(0f, -244f), new Vector2(580f, 26f), 12, font, TextAlignmentOptions.Center);
-        statusLbl.color = new Color(0.76f, 0.82f, 0.90f, 0.95f);
+        // 6. Connection Status Footer Strip (y = [-295, -259])
+        var statusBar = MakeRect("StatusFooterBar", panel.transform, new Vector2(panelW, 36f), new Vector2(0f, -277f));
+        var statusBarBg = statusBar.AddComponent<Image>();
+        statusBarBg.color = new Color(0.04f, 0.05f, 0.08f, 0.99f);
+        statusBarBg.raycastTarget = false;
+        var statusTopLine = MakeRect("TopLine", statusBar.transform, new Vector2(panelW, 1f), new Vector2(0f, 17.5f));
+        var statusTopImg = statusTopLine.AddComponent<Image>();
+        statusTopImg.color = new Color(0.18f, 0.22f, 0.30f, 0.90f);
+        statusTopImg.raycastTarget = false;
+
+        var statusDotGo = MakeRect("StatusDot", statusBar.transform, new Vector2(10f, 10f), new Vector2(-336f, 0f));
+        var statusDot = statusDotGo.AddComponent<Image>();
+        statusDot.color = new Color(0.55f, 0.60f, 0.68f, 1f);
+        statusDot.raycastTarget = false;
+
+        var statusLbl = MakeText("StatusLabel", statusBar.transform, "Status: OFFLINE", new Vector2(12f, 0f), new Vector2(664f, 24f), 12, font, TextAlignmentOptions.Left);
+        statusLbl.color = new Color(0.80f, 0.85f, 0.92f, 0.98f);
+        statusLbl.overflowMode = TextOverflowModes.Ellipsis;
 
         var so = new SerializedObject(roomUi);
         so.FindProperty("nicknameInput").objectReferenceValue = nickInput;
@@ -854,9 +938,20 @@ public static class Phase9CDE_SetupAndValidator
         so.FindProperty("sdkBannerLabel").objectReferenceValue = sdkBanner;
         so.FindProperty("roomInfoLabel").objectReferenceValue = roomInfo;
         so.FindProperty("playerListLabel").objectReferenceValue = playerList;
+        so.FindProperty("statusDotImage").objectReferenceValue = statusDot;
+        so.FindProperty("sdkBannerBackground").objectReferenceValue = sdkBannerBg;
+        so.FindProperty("roomCapacityBadge").objectReferenceValue = roomBadge;
         so.ApplyModifiedPropertiesWithoutUndo();
 
         return panel;
+    }
+
+    private static void AddSubtleOutline(GameObject go, Color color)
+    {
+        if (go == null) return;
+        var o = go.AddComponent<Outline>();
+        o.effectColor = color;
+        o.effectDistance = new Vector2(1f, -1f);
     }
 
     // =========================================================================
@@ -1328,17 +1423,18 @@ public static class Phase9CDE_SetupAndValidator
     private static TMP_InputField MakeInputField(string name, Transform parent, string placeholder, Vector2 pos, Vector2 size, TMP_FontAsset font)
     {
         var go = MakeRect(name, parent, size, pos);
-        go.AddComponent<Image>().color = new Color(0.14f, 0.16f, 0.22f, 1f);
+        go.AddComponent<Image>().color = new Color(0.05f, 0.06f, 0.09f, 1f);
+        AddSubtleOutline(go, new Color(0.23f, 0.28f, 0.39f, 0.95f));
         var input = go.AddComponent<TMP_InputField>();
 
-        var textArea = MakeRect("Text Area", go.transform, size - new Vector2(16f, 6f), Vector2.zero);
+        var textArea = MakeRect("Text Area", go.transform, size - new Vector2(20f, 6f), Vector2.zero);
         textArea.AddComponent<RectMask2D>();
 
-        var ph = MakeText("Placeholder", textArea.transform, placeholder, Vector2.zero, size - new Vector2(16f, 6f), 14, font, TextAlignmentOptions.Left);
-        ph.color = new Color(0.55f, 0.60f, 0.70f, 0.75f);
+        var ph = MakeText("Placeholder", textArea.transform, placeholder, Vector2.zero, size - new Vector2(20f, 6f), 14, font, TextAlignmentOptions.Left);
+        ph.color = new Color(0.50f, 0.56f, 0.66f, 0.78f);
 
-        var txt = MakeText("Text", textArea.transform, "", Vector2.zero, size - new Vector2(16f, 6f), 14, font, TextAlignmentOptions.Left);
-        txt.color = Color.white;
+        var txt = MakeText("Text", textArea.transform, "", Vector2.zero, size - new Vector2(20f, 6f), 14, font, TextAlignmentOptions.Left);
+        txt.color = new Color(0.96f, 0.97f, 0.99f, 1f);
 
         input.textViewport = (RectTransform)textArea.transform;
         input.textComponent = txt;

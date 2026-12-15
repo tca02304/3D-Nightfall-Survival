@@ -16,6 +16,7 @@ namespace Nightfall.Multiplayer
     public sealed class FusionPlayerNetworkBehaviour : NetworkBehaviour
     {
         [Networked] public NetworkString<_32> NetworkNickname { get; set; }
+        [Networked] public int NetColorIndex { get; set; }
         [Networked] public int NetworkMapSeed { get; set; }
         [Networked] public float NetMoveSpeed { get; set; }
         [Networked] public NetworkBool NetGrounded { get; set; }
@@ -38,6 +39,7 @@ namespace Nightfall.Multiplayer
         private int localAttackCombo;
         private float nextClientSendTime;
         private string lastAppliedNickname;
+        private int lastAppliedColorIndex = -1;
 
         public override void Spawned()
         {
@@ -83,15 +85,24 @@ namespace Nightfall.Multiplayer
             if (isLocal)
             {
                 string myNick = PlayerPrefs.GetString("Nightfall_Nickname", $"Survivor_{ownerId}");
+                int myColor = PlayerColorCustomization.GetSavedColorIndex();
+                ApplyColorVisual(myColor);
                 if (Object.HasStateAuthority)
                 {
                     NetworkNickname = myNick;
+                    NetColorIndex = myColor;
                     backend?.UpdatePlayerNickname(Object.InputAuthority, myNick);
+                    backend?.UpdatePlayerColor(Object.InputAuthority, myColor);
                 }
                 else
                 {
                     RPC_SetNickname(myNick);
+                    RPC_SetColorIndex(myColor);
                 }
+            }
+            else
+            {
+                ApplyColorVisual(NetColorIndex);
             }
         }
 
@@ -151,6 +162,12 @@ namespace Nightfall.Multiplayer
                 backend?.UpdatePlayerNickname(Object.InputAuthority, currentNick);
             }
 
+            if (NetColorIndex != lastAppliedColorIndex)
+            {
+                ApplyColorVisual(NetColorIndex);
+                backend?.UpdatePlayerColor(Object.InputAuthority, NetColorIndex);
+            }
+
             if (Object.HasInputAuthority) return;
 
             authorityBridge.ApplyRemoteState(new PlayerNetworkStateSnapshot
@@ -187,11 +204,43 @@ namespace Nightfall.Multiplayer
             NetAttackComboIndex = snap.attackComboIndex;
         }
 
+        public void ApplyLocalColorChange(int colorIndex)
+        {
+            int clamped = PlayerColorCustomization.ClampIndex(colorIndex);
+            ApplyColorVisual(clamped);
+            if (Object == null || !Object.IsValid) return;
+            if (Object.HasStateAuthority)
+            {
+                NetColorIndex = clamped;
+                backend?.UpdatePlayerColor(Object.InputAuthority, clamped);
+            }
+            else if (Object.HasInputAuthority)
+            {
+                RPC_SetColorIndex(clamped);
+            }
+        }
+
+        private void ApplyColorVisual(int colorIndex)
+        {
+            int clamped = PlayerColorCustomization.ClampIndex(colorIndex);
+            lastAppliedColorIndex = clamped;
+            PlayerColorCustomization.ApplyColorToCharacter(gameObject, clamped);
+        }
+
         [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
         private void RPC_SetNickname(string nickname)
         {
             NetworkNickname = nickname;
             backend?.UpdatePlayerNickname(Object.InputAuthority, nickname);
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_SetColorIndex(int colorIndex)
+        {
+            int clamped = PlayerColorCustomization.ClampIndex(colorIndex);
+            NetColorIndex = clamped;
+            ApplyColorVisual(clamped);
+            backend?.UpdatePlayerColor(Object.InputAuthority, clamped);
         }
 
         [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]

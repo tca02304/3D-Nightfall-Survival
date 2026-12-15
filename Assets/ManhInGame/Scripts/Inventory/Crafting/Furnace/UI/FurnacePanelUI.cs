@@ -19,17 +19,18 @@ namespace Nightfall.Crafting
         [SerializeField] private Image flameIndicator;
         [SerializeField] private TMP_Text progressPercentLabel;
         [SerializeField] private TMP_Text collectHintLabel;
-        [SerializeField] private Color flameActiveColor = new Color(1.0f, 0.56f, 0.14f, 1f);
-        [SerializeField] private Color flameIdleColor = new Color(0.28f, 0.30f, 0.36f, 0.72f);
-        [SerializeField] private Color statusSmeltingColor = new Color(0.98f, 0.78f, 0.30f, 1f);
-        [SerializeField] private Color statusIdleColor = new Color(0.76f, 0.82f, 0.90f, 1f);
-        [SerializeField] private Color statusWarningColor = new Color(0.98f, 0.45f, 0.34f, 1f);
+        [SerializeField] private Color flameActiveColor = new Color(0.88f, 0.44f, 0.10f, 1f);
+        [SerializeField] private Color flameIdleColor = new Color(0.32f, 0.21f, 0.14f, 0.90f);
+        [SerializeField] private Color statusSmeltingColor = new Color(1.0f, 0.90f, 0.52f, 1f);
+        [SerializeField] private Color statusIdleColor = new Color(0.20f, 0.11f, 0.06f, 0.95f);
+        [SerializeField] private Color statusWarningColor = new Color(0.68f, 0.14f, 0.10f, 1f);
 
         private FurnaceController subscribed;
         private Canvas panelCanvas;
         private Vector2 lastParentSize;
         private bool hasEmbeddedInventory;
-        private readonly bool[] slotDragHidden = new bool[3];
+        private readonly int[] slotDragHiddenAmount = new int[3];
+        private bool isRefreshing;
 
         public int PanelSortingOrder => panelSortingOrder;
         public Canvas PanelCanvas => panelCanvas;
@@ -99,7 +100,7 @@ namespace Nightfall.Crafting
         // Closing the UI unsubscribes presentation without stopping furnace processing.
         private void OnDisable()
         {
-            slotDragHidden[0] = slotDragHidden[1] = slotDragHidden[2] = false;
+            slotDragHiddenAmount[0] = slotDragHiddenAmount[1] = slotDragHiddenAmount[2] = 0;
             FurnaceSlotDragSource.CancelActiveDrag();
             DraggableItem.CancelActiveDrag();
             EquipmentSlotUI.CancelActiveDrag();
@@ -113,11 +114,18 @@ namespace Nightfall.Crafting
 
         public void SetSlotDragHidden(FurnaceSlotKind kind, bool hidden)
         {
+            SetSlotDragHiddenAmount(kind, hidden ? int.MaxValue : 0);
+        }
+
+        public void SetSlotDragHiddenAmount(FurnaceSlotKind kind, int draggedAmount)
+        {
             int idx = (int)kind;
-            if (idx < 0 || idx >= slotDragHidden.Length) return;
-            if (slotDragHidden[idx] == hidden) return;
-            slotDragHidden[idx] = hidden;
-            Refresh();
+            if (idx < 0 || idx >= slotDragHiddenAmount.Length) return;
+            int clamped = Mathf.Max(0, draggedAmount);
+            if (slotDragHiddenAmount[idx] == clamped) return;
+            slotDragHiddenAmount[idx] = clamped;
+            if (!isRefreshing)
+                Refresh();
         }
 
         // Bind a dynamically placed furnace when the existing interact system opens the panel.
@@ -164,47 +172,75 @@ namespace Nightfall.Crafting
         // Refresh material icons, exact amounts, burn credits, flame state, and progress using existing item data.
         public void Refresh()
         {
-            RenderSlot(oreIcon, oreCount, furnace != null ? furnace.OreId : 0, furnace != null ? furnace.OreAmount : 0, slotDragHidden[(int)FurnaceSlotKind.Ore]);
-            RenderSlot(fuelIcon, fuelCount, furnace != null ? furnace.FuelId : 0, furnace != null ? furnace.FuelAmount : 0, slotDragHidden[(int)FurnaceSlotKind.Fuel]);
-            RenderSlot(outputIcon, outputCount, furnace != null ? furnace.OutputId : 0, furnace != null ? furnace.OutputAmount : 0, slotDragHidden[(int)FurnaceSlotKind.Output]);
-
-            string status = furnace != null ? furnace.Status : "No furnace";
-            float pct = furnace != null ? furnace.Progress01 : 0f;
-            int fuelUses = furnace != null ? furnace.RemainingFuelUses : 0;
-            bool isSmelting = string.Equals(status, "Smelting", System.StringComparison.OrdinalIgnoreCase);
-
-            if (statusLabel != null)
+            if (isRefreshing) return;
+            isRefreshing = true;
+            try
             {
-                statusLabel.text = status;
-                if (isSmelting) statusLabel.color = statusSmeltingColor;
-                else if (status.Contains("full") || status.Contains("Invalid") || status.Contains("Collect")) statusLabel.color = statusWarningColor;
-                else statusLabel.color = statusIdleColor;
+                if (FurnaceSlotDragSource.ActiveDrag != null && FurnaceSlotDragSource.ActiveDrag.Panel == this)
+                    FurnaceSlotDragSource.ActiveDrag.ClampToCurrentSlotAmount();
+
+                int oreActual = furnace != null ? furnace.OreAmount : 0;
+                int fuelActual = furnace != null ? furnace.FuelAmount : 0;
+                int outActual = furnace != null ? furnace.OutputAmount : 0;
+
+                int oreShown = ComputeShownSlotAmount(FurnaceSlotKind.Ore, oreActual);
+                int fuelShown = ComputeShownSlotAmount(FurnaceSlotKind.Fuel, fuelActual);
+                int outShown = ComputeShownSlotAmount(FurnaceSlotKind.Output, outActual);
+
+                RenderSlot(oreIcon, oreCount, furnace != null ? furnace.OreId : 0, oreShown);
+                RenderSlot(fuelIcon, fuelCount, furnace != null ? furnace.FuelId : 0, fuelShown);
+                RenderSlot(outputIcon, outputCount, furnace != null ? furnace.OutputId : 0, outShown);
+
+                string status = furnace != null ? furnace.Status : "No furnace";
+                float pct = furnace != null ? furnace.Progress01 : 0f;
+                int fuelUses = furnace != null ? furnace.RemainingFuelUses : 0;
+                bool isSmelting = string.Equals(status, "Smelting", System.StringComparison.OrdinalIgnoreCase);
+
+                if (statusLabel != null)
+                {
+                    statusLabel.text = status;
+                    if (isSmelting) statusLabel.color = statusSmeltingColor;
+                    else if (status.Contains("full") || status.Contains("Invalid") || status.Contains("Collect")) statusLabel.color = statusWarningColor;
+                    else statusLabel.color = statusIdleColor;
+                }
+
+                if (progress != null)
+                    progress.normalizedValue = pct;
+
+                if (progressPercentLabel != null)
+                    progressPercentLabel.text = isSmelting ? $"{Mathf.RoundToInt(pct * 100f)}%" : (pct > 0.001f ? $"{Mathf.RoundToInt(pct * 100f)}% (Paused)" : "IDLE");
+
+                if (remainingFuelLabel != null)
+                    remainingFuelLabel.text = $"Fuel credits: {fuelUses}";
+
+                if (flameIndicator != null)
+                    flameIndicator.color = (isSmelting || fuelUses > 0) ? flameActiveColor : flameIdleColor;
+
+                if (collectHintLabel != null)
+                {
+                    bool hasOutput = furnace != null && furnace.OutputAmount > 0;
+                    collectHintLabel.gameObject.SetActive(hasOutput);
+                }
             }
-
-            if (progress != null)
-                progress.normalizedValue = pct;
-
-            if (progressPercentLabel != null)
-                progressPercentLabel.text = isSmelting ? $"{Mathf.RoundToInt(pct * 100f)}%" : (pct > 0.001f ? $"{Mathf.RoundToInt(pct * 100f)}% (Paused)" : "IDLE");
-
-            if (remainingFuelLabel != null)
-                remainingFuelLabel.text = $"Fuel credits: {fuelUses}";
-
-            if (flameIndicator != null)
-                flameIndicator.color = (isSmelting || fuelUses > 0) ? flameActiveColor : flameIdleColor;
-
-            if (collectHintLabel != null)
+            finally
             {
-                bool hasOutput = furnace != null && furnace.OutputAmount > 0;
-                collectHintLabel.gameObject.SetActive(hasOutput);
+                isRefreshing = false;
             }
         }
 
+        private int ComputeShownSlotAmount(FurnaceSlotKind kind, int actualAmount)
+        {
+            int hidden = slotDragHiddenAmount[(int)kind];
+            if (hidden <= 0) return actualAmount;
+            if (hidden >= actualAmount) return 0;
+            return actualAmount - hidden;
+        }
+
         // Render only the item image, never disable the entire furnace slot object.
-        private static void RenderSlot(Image icon, TMP_Text text, int id, int amount, bool dragHidden)
+        private static void RenderSlot(Image icon, TMP_Text text, int id, int shownAmount)
         {
             var d = ItemDatabase.Instance != null ? ItemDatabase.Instance.GetDefinitionById(id) : null;
-            bool visible = !dragHidden && amount > 0;
+            bool visible = shownAmount > 0;
             if (icon != null)
             {
                 icon.sprite = d != null ? d.Icon : null;
@@ -215,7 +251,7 @@ namespace Nightfall.Crafting
             }
             if (text != null)
             {
-                text.text = visible && amount > 1 ? amount.ToString() : string.Empty;
+                text.text = visible && shownAmount > 1 ? shownAmount.ToString() : string.Empty;
                 text.raycastTarget = false;
             }
         }

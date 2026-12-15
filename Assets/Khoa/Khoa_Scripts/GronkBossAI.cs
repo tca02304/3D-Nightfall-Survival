@@ -87,12 +87,34 @@ public class GronkBossAI : MonoBehaviour
         swordThrower = GetComponent<GronkSwordThrower>();
     }
 
+    void OnEnable()
+    {
+        TryEnsureAgentOnNavMesh(30f);
+    }
+
     void Start()
     {
         // stoppingDistance gốc của prefab là 7 > meleeRange 5 -> Gronk sẽ dừng trước khi vào tầm đánh.
         agent.stoppingDistance = Mathf.Min(agent.stoppingDistance, meleeRange * 0.8f);
+        TryEnsureAgentOnNavMesh(30f);
         ValidateAnimator();
         FindPlayer();
+    }
+
+    public bool TryEnsureAgentOnNavMesh(float maxSampleDistance = 30f)
+    {
+        if (agent == null) agent = GetComponent<NavMeshAgent>();
+        if (agent == null) return false;
+        if (!agent.enabled) agent.enabled = true;
+        if (agent.isOnNavMesh) return true;
+
+        if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, maxSampleDistance, NavMesh.AllAreas))
+        {
+            if (!agent.Warp(hit.position))
+                transform.position = hit.position;
+            return Application.isPlaying ? agent.isOnNavMesh : true;
+        }
+        return false;
     }
 
     // ================= Main loop =================
@@ -143,18 +165,16 @@ public class GronkBossAI : MonoBehaviour
     void Chase(float dist)
     {
         if (!agent.enabled)
-        {
-            WarnOnce("agentoff", "NavMeshAgent đang bị tắt (có thể do script AI cũ). Gronk không thể di chuyển.");
-            FacePlayer();
-            return;
-        }
+            agent.enabled = true;
+
         if (!agent.isOnNavMesh)
         {
-            // thử kéo Gronk về điểm NavMesh gần nhất
-            if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 10f, NavMesh.AllAreas)) agent.Warp(hit.position);
-            else WarnOnce("nonavmesh", "Gronk không đứng trên NavMesh (chưa Bake NavMesh, hoặc NavMesh không khớp Agent Type/kích thước của Gronk).");
-            FacePlayer();
-            return;
+            if (!TryEnsureAgentOnNavMesh(30f))
+            {
+                // Fallback ground-following chase if NavMesh is temporarily absent so Gronk never freezes in place
+                FallbackGroundChase(dist);
+                return;
+            }
         }
 
         if (dist <= meleeRange)
@@ -171,9 +191,33 @@ public class GronkBossAI : MonoBehaviour
         agent.isStopped = false;
         agent.updateRotation = true;
         if (!agent.SetDestination(player.position))
-            WarnOnce("nopath", "SetDestination thất bại: vị trí Player không tới được trên NavMesh.");
-        else status = agent.pathPending ? "Đang tính đường" : $"Đuổi theo {player.name} ({dist:0.0}m)";
-        SetRunBlend(agent.velocity.sqrMagnitude > 0.01f);
+        {
+            WarnOnce("nopath", "SetDestination thất bại: fallback sang di chuyển trực tiếp về Player.");
+            FallbackGroundChase(dist);
+            return;
+        }
+        status = agent.pathPending ? "Đang tính đường" : $"Đuổi theo {player.name} ({dist:0.0}m)";
+        SetRunBlend(agent.velocity.sqrMagnitude > 0.01f || (agent.hasPath && agent.remainingDistance > meleeRange));
+    }
+
+    void FallbackGroundChase(float dist)
+    {
+        FacePlayer();
+        if (dist <= meleeRange)
+        {
+            SetRunBlend(false);
+            return;
+        }
+        Vector3 dir = player.position - transform.position;
+        dir.y = 0f;
+        if (dir.sqrMagnitude < 0.0001f) { SetRunBlend(false); return; }
+        float moveSpeed = agent != null && agent.speed > 0.1f ? agent.speed : 4.5f;
+        Vector3 next = transform.position + dir.normalized * (moveSpeed * Time.deltaTime);
+        if (Terrain.activeTerrain != null)
+            next.y = Terrain.activeTerrain.SampleHeight(next) + Terrain.activeTerrain.transform.position.y;
+        transform.position = next;
+        status = $"Đuổi theo (ground fallback) {player.name} ({dist:0.0}m)";
+        SetRunBlend(true);
     }
 
     // ================= Attack (Melee / Ranged / GroundSlash) =================

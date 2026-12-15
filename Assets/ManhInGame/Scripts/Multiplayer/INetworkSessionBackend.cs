@@ -25,8 +25,10 @@ namespace Nightfall.Multiplayer
     {
         public int playerId;
         public string nickname;
+        public int colorIndex;
         public bool isLocal;
         public bool isHost;
+        public bool isReady;
     }
 
     [Serializable]
@@ -61,6 +63,7 @@ namespace Nightfall.Multiplayer
         MultiplayerConnectionState State { get; }
         string CurrentRoomName { get; }
         int LocalPlayerId { get; }
+        bool LocalIsReady { get; }
         int MapSeed { get; }
         IReadOnlyList<NetworkPlayerSummary> Players { get; }
 
@@ -70,6 +73,8 @@ namespace Nightfall.Multiplayer
 
         void CreateOrJoinRoom(string roomName, string nickname, MultiplayerSessionMode mode, int maxPlayers);
         void LeaveRoom();
+        void SetLocalPlayerColor(int colorIndex);
+        void SetLocalPlayerReady(bool isReady);
         void BroadcastPickupClaim(string pickupKey);
         void LoadGameplayScene(string sceneName);
     }

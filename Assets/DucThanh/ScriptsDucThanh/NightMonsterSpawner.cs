@@ -492,6 +492,17 @@ namespace DucThanh
 
             if (enemyObj == null) return;
 
+            // Ensure NavMeshAgent starts cleanly anchored on NavMesh (prevents Day 4 Gronk / Bosses stalling off-mesh)
+            NavMeshAgent spawnedAgent = enemyObj.GetComponent<NavMeshAgent>();
+            if (spawnedAgent != null)
+            {
+                if (!spawnedAgent.enabled) spawnedAgent.enabled = true;
+                if (NavMesh.SamplePosition(position, out NavMeshHit navHit, 18f, NavMesh.AllAreas))
+                {
+                    spawnedAgent.Warp(navHit.position);
+                }
+            }
+
             // Đảm bảo quái sinh ra luôn có tag "Enemy"
             if (!enemyObj.CompareTag("Enemy"))
             {

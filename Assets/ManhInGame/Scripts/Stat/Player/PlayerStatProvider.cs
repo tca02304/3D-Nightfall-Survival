@@ -213,7 +213,10 @@ namespace Nightfall.Stats
 
             if (status == GatherValidationStatus.Allowed)
             {
-                if (heldItem == null || string.Equals(heldItem.itemCode, "stone", StringComparison.OrdinalIgnoreCase))
+                if (heldItem == null)
+                    return 0f;
+
+                if (string.Equals(heldItem.itemCode, "stone", StringComparison.OrdinalIgnoreCase))
                 {
                     power = 1f;
                 }

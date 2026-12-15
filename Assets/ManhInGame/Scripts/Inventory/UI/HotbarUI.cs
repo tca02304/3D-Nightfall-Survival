@@ -172,7 +172,14 @@ public sealed class HotbarUI : MonoBehaviour
                 continue;
             }
 
-            itemUI.SetItem(item, data.Amount, data.CurrentDurability, data.MaxDurability);
+            int displayAmount = DraggableItem.GetDisplayedSlotAmount(index, data.Amount);
+            itemUI.SetItem(item, displayAmount > 0 ? displayAmount : data.Amount, data.CurrentDurability, data.MaxDurability);
+            if (DraggableItem.ActiveDrag != null &&
+                DraggableItem.ActiveDrag.sourceSlot != null &&
+                DraggableItem.ActiveDrag.sourceSlot.SlotIndex == index)
+            {
+                DraggableItem.SyncActiveSourceVisual();
+            }
         }
     }
 

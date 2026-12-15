@@ -17,8 +17,12 @@ namespace Nightfall.Multiplayer
     [DisallowMultipleComponent]
     public sealed class FusionSessionBackend : MonoBehaviour, INetworkSessionBackend, INetworkRunnerCallbacks
     {
+        private static readonly ReliableKey LobbyProfileKey = ReliableKey.FromInts(0x4E46, 0x4C4F, 0x4242, 0x5901);
+
         private readonly List<NetworkPlayerSummary> players = new List<NetworkPlayerSummary>();
         private readonly Dictionary<PlayerRef, string> playerNicknames = new Dictionary<PlayerRef, string>();
+        private readonly Dictionary<PlayerRef, int> playerColors = new Dictionary<PlayerRef, int>();
+        private readonly Dictionary<PlayerRef, bool> playerReadyStates = new Dictionary<PlayerRef, bool>();
         private readonly Dictionary<PlayerRef, NetworkObject> spawnedPlayers = new Dictionary<PlayerRef, NetworkObject>();
 
         private NightfallMultiplayerManager manager;
@@ -27,8 +31,11 @@ namespace Nightfall.Multiplayer
         private MultiplayerConnectionState state = MultiplayerConnectionState.Offline;
         private string currentRoomName = string.Empty;
         private string localNickname = "Survivor";
+        private int localColorIndex;
+        private bool localReady;
         private int mapSeed;
-        private bool isStartingOrShuttingDown;
+        private int sessionGeneration;
+        private Task activeTransitionTask;
         private Coroutine pendingSpawnCoroutine;
 
         public string BackendName => "Photon Fusion 2 (Host Mode)";
@@ -38,6 +45,7 @@ namespace Nightfall.Multiplayer
         public MultiplayerConnectionState State => state;
         public string CurrentRoomName => currentRoomName;
         public int LocalPlayerId => runner != null && runner.IsRunning ? runner.LocalPlayer.PlayerId : 0;
+        public bool LocalIsReady => runner != null && runner.IsRunning && runner.IsServer ? true : localReady;
         public int MapSeed => mapSeed;
         public IReadOnlyList<NetworkPlayerSummary> Players => players;
         public NetworkRunner Runner => runner;
@@ -49,6 +57,7 @@ namespace Nightfall.Multiplayer
         private void Awake()
         {
             manager = GetComponent<NightfallMultiplayerManager>() ?? NightfallMultiplayerManager.Instance;
+            localColorIndex = PlayerColorCustomization.GetSavedColorIndex();
         }
 
         private void OnDestroy()
@@ -63,12 +72,6 @@ namespace Nightfall.Multiplayer
 
         public void CreateOrJoinRoom(string roomName, string nickname, MultiplayerSessionMode mode, int maxPlayers)
         {
-            if (isStartingOrShuttingDown || state == MultiplayerConnectionState.Connecting)
-            {
-                SetState(MultiplayerConnectionState.Connecting, "Connection already in progress...");
-                return;
-            }
-
             if (manager == null)
                 manager = GetComponent<NightfallMultiplayerManager>() ?? NightfallMultiplayerManager.Instance;
 
@@ -82,9 +85,10 @@ namespace Nightfall.Multiplayer
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(roomName))
+            string normalizedCode = NightfallMultiplayerManager.NormalizeRoomCode(roomName);
+            if (string.IsNullOrWhiteSpace(normalizedCode))
             {
-                SetState(MultiplayerConnectionState.Error, "Room Name cannot be empty.");
+                SetState(MultiplayerConnectionState.Error, "Room Code cannot be empty.");
                 return;
             }
 
@@ -99,13 +103,44 @@ namespace Nightfall.Multiplayer
                 _ => GameMode.AutoHostOrClient
             };
 
-            _ = StartSessionAsync(roomName.Trim(), fusionMode, Mathf.Clamp(maxPlayers, 2, 8));
+            int myGen = ++sessionGeneration;
+            activeTransitionTask = StartSessionQueuedAsync(myGen, normalizedCode, fusionMode, Mathf.Clamp(maxPlayers, 2, 8), activeTransitionTask);
         }
 
         public void LeaveRoom()
         {
-            if (isStartingOrShuttingDown) return;
-            _ = ShutdownSessionAsync("Left room.");
+            int myGen = ++sessionGeneration;
+            activeTransitionTask = ShutdownSessionQueuedAsync(myGen, "Left room.", activeTransitionTask);
+        }
+
+        public void SetLocalPlayerColor(int colorIndex)
+        {
+            localColorIndex = PlayerColorCustomization.ClampIndex(colorIndex);
+            PlayerColorCustomization.SaveColorIndex(localColorIndex);
+
+            if (runner != null && runner.IsRunning)
+            {
+                playerColors[runner.LocalPlayer] = localColorIndex;
+                BroadcastProfileUpdate(runner.LocalPlayer, localNickname, localColorIndex, LocalIsReady);
+
+                var localBehaviour = GetLocalPlayerNetworkBehaviour();
+                if (localBehaviour != null)
+                    localBehaviour.ApplyLocalColorChange(localColorIndex);
+
+                RebuildRoster();
+            }
+        }
+
+        public void SetLocalPlayerReady(bool isReady)
+        {
+            localReady = isReady;
+            if (runner != null && runner.IsRunning)
+            {
+                bool effectiveReady = runner.IsServer ? true : localReady;
+                playerReadyStates[runner.LocalPlayer] = effectiveReady;
+                BroadcastProfileUpdate(runner.LocalPlayer, localNickname, localColorIndex, effectiveReady);
+                RebuildRoster();
+            }
         }
 
         public void BroadcastPickupClaim(string pickupKey)
@@ -157,21 +192,35 @@ namespace Nightfall.Multiplayer
                 runner.LoadScene(sceneName, LoadSceneMode.Single);
         }
 
-        private async Task StartSessionAsync(string roomName, GameMode gameMode, int maxPlayers)
+        private async Task StartSessionQueuedAsync(int myGen, string roomName, GameMode gameMode, int maxPlayers, Task previousTask)
         {
-            isStartingOrShuttingDown = true;
+            if (previousTask != null)
+            {
+                try { await previousTask; } catch { /* previous transition handled its own error */ }
+            }
+            if (myGen != sessionGeneration || this == null) return;
+
             try
             {
+                // Cleanly leave any currently active room (e.g. auto-created Host room) before connecting to target code
+                if (runner != null)
+                    SetState(MultiplayerConnectionState.Disconnecting, $"Switching to room {roomName}...");
                 await ShutdownRunnerIfExistsAsync();
 
-                SetState(MultiplayerConnectionState.Connecting, $"Connecting ({gameMode}) to '{roomName}'...");
+                if (myGen != sessionGeneration || this == null) return;
+
+                localReady = false;
+                currentRoomName = roomName;
+                SetState(MultiplayerConnectionState.Connecting,
+                    gameMode == GameMode.Client ? $"Joining room {roomName}..." : $"Creating room {roomName}...");
 
                 var runnerGo = new GameObject("NightfallNetworkRunner");
                 DontDestroyOnLoad(runnerGo);
 
-                runner = runnerGo.AddComponent<NetworkRunner>();
-                runner.ProvideInput = true;
-                runner.AddCallbacks(this);
+                var newRunner = runnerGo.AddComponent<NetworkRunner>();
+                runner = newRunner;
+                newRunner.ProvideInput = true;
+                newRunner.AddCallbacks(this);
 
                 sceneManager = runnerGo.AddComponent<NetworkSceneManagerDefault>();
                 sceneManager.IsSceneTakeOverEnabled = true;
@@ -191,7 +240,23 @@ namespace Nightfall.Multiplayer
                     SceneManager = sceneManager
                 };
 
-                StartGameResult result = await runner.StartGame(args);
+                StartGameResult result = await newRunner.StartGame(args);
+
+                if (myGen != sessionGeneration || this == null)
+                {
+                    // Superseded while connecting (e.g. player immediately joined another code or exited lobby)
+                    if (newRunner != null)
+                    {
+                        newRunner.RemoveCallbacks(this);
+                        if (newRunner.IsRunning)
+                            await newRunner.Shutdown(destroyGameObject: true);
+                        else if (newRunner.gameObject != null)
+                            Destroy(newRunner.gameObject);
+                    }
+                    if (runner == newRunner) runner = null;
+                    return;
+                }
+
                 if (!result.Ok)
                 {
                     string reason = !string.IsNullOrEmpty(result.ErrorMessage)
@@ -199,43 +264,46 @@ namespace Nightfall.Multiplayer
                         : result.ShutdownReason.ToString();
                     Debug.LogWarning($"[FusionSessionBackend] StartGame failed: {reason}", this);
                     CleanupRunnerImmediate();
-                    SetState(MultiplayerConnectionState.Error, $"Failed to join/create room: {reason}");
+                    SetState(MultiplayerConnectionState.Error, $"Room {roomName}: {reason}");
                     return;
                 }
 
-                currentRoomName = runner.SessionInfo.IsValid && !string.IsNullOrEmpty(runner.SessionInfo.Name)
-                    ? runner.SessionInfo.Name
+                currentRoomName = newRunner.SessionInfo.IsValid && !string.IsNullOrEmpty(newRunner.SessionInfo.Name)
+                    ? newRunner.SessionInfo.Name
                     : roomName;
+
+                localColorIndex = PlayerColorCustomization.GetSavedColorIndex();
+                localReady = newRunner.IsServer;
+                playerNicknames[newRunner.LocalPlayer] = localNickname;
+                playerColors[newRunner.LocalPlayer] = localColorIndex;
+                playerReadyStates[newRunner.LocalPlayer] = localReady;
+                BroadcastProfileUpdate(newRunner.LocalPlayer, localNickname, localColorIndex, localReady);
 
                 RebuildRoster();
                 SetState(MultiplayerConnectionState.InRoom,
-                    runner.IsServer ? $"Hosting '{currentRoomName}'" : $"Joined '{currentRoomName}'");
+                    newRunner.IsServer ? $"Room {currentRoomName} ready" : $"Joined room {currentRoomName}");
             }
             catch (Exception ex)
             {
+                if (myGen != sessionGeneration) return;
                 Debug.LogError($"[FusionSessionBackend] Exception starting session: {ex.Message}", this);
                 CleanupRunnerImmediate();
                 SetState(MultiplayerConnectionState.Error, ex.Message);
             }
-            finally
-            {
-                isStartingOrShuttingDown = false;
-            }
         }
 
-        private async Task ShutdownSessionAsync(string reasonMessage)
+        private async Task ShutdownSessionQueuedAsync(int myGen, string reasonMessage, Task previousTask)
         {
-            isStartingOrShuttingDown = true;
-            try
+            if (previousTask != null)
             {
-                SetState(MultiplayerConnectionState.Disconnecting, "Disconnecting...");
-                await ShutdownRunnerIfExistsAsync();
-                SetState(MultiplayerConnectionState.Offline, reasonMessage);
+                try { await previousTask; } catch { }
             }
-            finally
-            {
-                isStartingOrShuttingDown = false;
-            }
+            if (myGen != sessionGeneration || this == null) return;
+
+            SetState(MultiplayerConnectionState.Disconnecting, "Leaving room...");
+            await ShutdownRunnerIfExistsAsync();
+            if (myGen != sessionGeneration || this == null) return;
+            SetState(MultiplayerConnectionState.Offline, reasonMessage);
         }
 
         private async Task ShutdownRunnerIfExistsAsync()
@@ -246,19 +314,24 @@ namespace Nightfall.Multiplayer
                 pendingSpawnCoroutine = null;
             }
 
-            if (runner != null)
-            {
-                runner.RemoveCallbacks(this);
-                if (runner.IsRunning)
-                    await runner.Shutdown(destroyGameObject: true);
-                else
-                    Destroy(runner.gameObject);
-            }
-
+            NetworkRunner oldRunner = runner;
             runner = null;
             sceneManager = null;
+
+            if (oldRunner != null)
+            {
+                oldRunner.RemoveCallbacks(this);
+                if (oldRunner.IsRunning)
+                    await oldRunner.Shutdown(destroyGameObject: true);
+                else if (oldRunner.gameObject != null)
+                    Destroy(oldRunner.gameObject);
+            }
+
             currentRoomName = string.Empty;
+            localReady = false;
             playerNicknames.Clear();
+            playerColors.Clear();
+            playerReadyStates.Clear();
             spawnedPlayers.Clear();
             players.Clear();
             NetworkWorldPickupRegistry.Clear();
@@ -276,7 +349,10 @@ namespace Nightfall.Multiplayer
             runner = null;
             sceneManager = null;
             currentRoomName = string.Empty;
+            localReady = false;
             playerNicknames.Clear();
+            playerColors.Clear();
+            playerReadyStates.Clear();
             spawnedPlayers.Clear();
             players.Clear();
         }
@@ -298,16 +374,31 @@ namespace Nightfall.Multiplayer
                     string nick = playerNicknames.TryGetValue(pRef, out string known) && !string.IsNullOrWhiteSpace(known)
                         ? known
                         : (isLocal ? localNickname : $"Player_{pRef.PlayerId}");
+                    int colorIdx = playerColors.TryGetValue(pRef, out int knownColor)
+                        ? PlayerColorCustomization.ClampIndex(knownColor)
+                        : (isLocal ? localColorIndex : PlayerColorCustomization.ClampIndex(pRef.PlayerId));
 
                     bool isHost = runner.IsServer ? isLocal : pRef.PlayerId == 1;
+                    bool isReady = isHost || (playerReadyStates.TryGetValue(pRef, out bool knownReady)
+                        ? knownReady
+                        : (isLocal && localReady));
+
                     players.Add(new NetworkPlayerSummary
                     {
                         playerId = pRef.PlayerId,
                         nickname = nick,
+                        colorIndex = colorIdx,
                         isLocal = isLocal,
-                        isHost = isHost
+                        isHost = isHost,
+                        isReady = isReady
                     });
                 }
+
+                players.Sort((a, b) =>
+                {
+                    if (a.isHost != b.isHost) return a.isHost ? -1 : 1;
+                    return a.playerId.CompareTo(b.playerId);
+                });
             }
             OnPlayersChanged?.Invoke(players);
         }
@@ -317,6 +408,97 @@ namespace Nightfall.Multiplayer
             if (string.IsNullOrWhiteSpace(nickname)) return;
             playerNicknames[player] = nickname.Trim();
             RebuildRoster();
+        }
+
+        internal void UpdatePlayerColor(PlayerRef player, int colorIndex)
+        {
+            playerColors[player] = PlayerColorCustomization.ClampIndex(colorIndex);
+            RebuildRoster();
+        }
+
+        private void BroadcastProfileUpdate(PlayerRef subject, string nickname, int colorIndex, bool isReady)
+        {
+            if (runner == null || !runner.IsRunning) return;
+            byte[] payload = EncodeProfilePayload(subject.PlayerId, colorIndex, isReady, nickname);
+            if (runner.IsServer)
+            {
+                foreach (PlayerRef peer in runner.ActivePlayers)
+                {
+                    if (peer == runner.LocalPlayer) continue;
+                    runner.SendReliableDataToPlayer(peer, LobbyProfileKey, payload);
+                }
+            }
+            else
+            {
+                runner.SendReliableDataToServer(LobbyProfileKey, payload);
+            }
+        }
+
+        private void SendAllKnownProfilesToPlayer(PlayerRef target)
+        {
+            if (runner == null || !runner.IsRunning || !runner.IsServer || target == runner.LocalPlayer) return;
+            foreach (PlayerRef pRef in runner.ActivePlayers)
+            {
+                bool isLocal = pRef == runner.LocalPlayer;
+                string nick = playerNicknames.TryGetValue(pRef, out string known) && !string.IsNullOrWhiteSpace(known)
+                    ? known
+                    : (isLocal ? localNickname : $"Player_{pRef.PlayerId}");
+                int col = playerColors.TryGetValue(pRef, out int knownCol)
+                    ? knownCol
+                    : (isLocal ? localColorIndex : PlayerColorCustomization.ClampIndex(pRef.PlayerId));
+                bool isHost = pRef == runner.LocalPlayer;
+                bool rdy = isHost || (playerReadyStates.TryGetValue(pRef, out bool knownRdy) && knownRdy);
+
+                byte[] payload = EncodeProfilePayload(pRef.PlayerId, col, rdy, nick);
+                runner.SendReliableDataToPlayer(target, LobbyProfileKey, payload);
+            }
+        }
+
+        public static byte[] EncodeProfilePayload(int playerId, int colorIndex, bool isReady, string nickname)
+        {
+            byte[] nickBytes = System.Text.Encoding.UTF8.GetBytes(nickname ?? string.Empty);
+            int nickLen = Mathf.Min(nickBytes.Length, 48);
+            byte[] buf = new byte[1 + 4 + 4 + 1 + 2 + nickLen];
+            buf[0] = 2; // Protocol v2 includes isReady byte
+            BitConverter.GetBytes(playerId).CopyTo(buf, 1);
+            BitConverter.GetBytes(PlayerColorCustomization.ClampIndex(colorIndex)).CopyTo(buf, 5);
+            buf[9] = isReady ? (byte)1 : (byte)0;
+            BitConverter.GetBytes((ushort)nickLen).CopyTo(buf, 10);
+            if (nickLen > 0)
+                Buffer.BlockCopy(nickBytes, 0, buf, 12, nickLen);
+            return buf;
+        }
+
+        public static bool TryDecodeProfilePayload(ArraySegment<byte> data, out int playerId, out int colorIndex, out bool isReady, out string nickname)
+        {
+            playerId = 0;
+            colorIndex = 0;
+            isReady = false;
+            nickname = string.Empty;
+            if (data.Array == null || data.Count < 11) return false;
+            int offset = data.Offset;
+            byte version = data.Array[offset];
+            if (version == 2)
+            {
+                if (data.Count < 12) return false;
+                playerId = BitConverter.ToInt32(data.Array, offset + 1);
+                colorIndex = PlayerColorCustomization.ClampIndex(BitConverter.ToInt32(data.Array, offset + 5));
+                isReady = data.Array[offset + 9] != 0;
+                int nickLen = BitConverter.ToUInt16(data.Array, offset + 10);
+                if (nickLen > 0 && data.Count >= 12 + nickLen)
+                    nickname = System.Text.Encoding.UTF8.GetString(data.Array, offset + 12, nickLen);
+                return true;
+            }
+            if (version == 1)
+            {
+                playerId = BitConverter.ToInt32(data.Array, offset + 1);
+                colorIndex = PlayerColorCustomization.ClampIndex(BitConverter.ToInt32(data.Array, offset + 5));
+                int nickLen = BitConverter.ToUInt16(data.Array, offset + 9);
+                if (nickLen > 0 && data.Count >= 11 + nickLen)
+                    nickname = System.Text.Encoding.UTF8.GetString(data.Array, offset + 11, nickLen);
+                return true;
+            }
+            return false;
         }
 
         internal void SetSyncedMapSeed(int seed)
@@ -425,8 +607,20 @@ namespace Nightfall.Multiplayer
         // =====================================================================
         public void OnPlayerJoined(NetworkRunner r, PlayerRef player)
         {
+            if (r != runner) return;
             if (player == r.LocalPlayer)
+            {
+                bool effectiveReady = r.IsServer ? true : localReady;
                 playerNicknames[player] = localNickname;
+                playerColors[player] = localColorIndex;
+                playerReadyStates[player] = effectiveReady;
+                BroadcastProfileUpdate(player, localNickname, localColorIndex, effectiveReady);
+            }
+            else if (r.IsServer)
+            {
+                playerReadyStates[player] = false;
+                SendAllKnownProfilesToPlayer(player);
+            }
 
             RebuildRoster();
 
@@ -436,7 +630,10 @@ namespace Nightfall.Multiplayer
 
         public void OnPlayerLeft(NetworkRunner r, PlayerRef player)
         {
+            if (r != runner) return;
             playerNicknames.Remove(player);
+            playerColors.Remove(player);
+            playerReadyStates.Remove(player);
             if (r.IsServer && spawnedPlayers.TryGetValue(player, out NetworkObject netObj))
             {
                 spawnedPlayers.Remove(player);
@@ -448,12 +645,14 @@ namespace Nightfall.Multiplayer
 
         public void OnSceneLoadDone(NetworkRunner r)
         {
+            if (r != runner) return;
             if (r.IsServer)
                 TryBeginSpawnPlayersInGameplay();
         }
 
         public void OnShutdown(NetworkRunner r, ShutdownReason shutdownReason)
         {
+            if (r != runner) return;
             bool wasError = shutdownReason != ShutdownReason.Ok;
             CleanupRunnerImmediate();
             OnPlayersChanged?.Invoke(players);
@@ -464,6 +663,7 @@ namespace Nightfall.Multiplayer
 
         public void OnDisconnectedFromServer(NetworkRunner r, NetDisconnectReason reason)
         {
+            if (r != runner) return;
             CleanupRunnerImmediate();
             OnPlayersChanged?.Invoke(players);
             SetState(MultiplayerConnectionState.Error, $"Disconnected from server: {reason}");
@@ -471,6 +671,7 @@ namespace Nightfall.Multiplayer
 
         public void OnConnectFailed(NetworkRunner r, NetAddress remoteAddress, NetConnectFailedReason reason)
         {
+            if (r != runner) return;
             CleanupRunnerImmediate();
             OnPlayersChanged?.Invoke(players);
             SetState(MultiplayerConnectionState.Error, $"Connection failed: {reason}");
@@ -485,7 +686,42 @@ namespace Nightfall.Multiplayer
         public void OnCustomAuthenticationResponse(NetworkRunner r, Dictionary<string, object> data) { }
         public void OnHostMigration(NetworkRunner r, HostMigrationToken hostMigrationToken) { }
         public void OnSceneLoadStart(NetworkRunner r) { }
-        public void OnReliableDataReceived(NetworkRunner r, PlayerRef player, ReliableKey key, ArraySegment<byte> data) { }
+        public void OnReliableDataReceived(NetworkRunner r, PlayerRef player, ReliableKey key, ArraySegment<byte> data)
+        {
+            if (r != runner || key != LobbyProfileKey) return;
+            if (!TryDecodeProfilePayload(data, out int subjectId, out int colorIdx, out bool isReady, out string nick)) return;
+
+            PlayerRef subject = r.IsServer ? player : PlayerRef.FromIndex(subjectId);
+            if (!subject.IsRealPlayer)
+            {
+                foreach (PlayerRef p in r.ActivePlayers)
+                {
+                    if (p.PlayerId == subjectId) { subject = p; break; }
+                }
+            }
+            if (!subject.IsRealPlayer) return;
+
+            if (!string.IsNullOrWhiteSpace(nick))
+                playerNicknames[subject] = nick.Trim();
+            playerColors[subject] = colorIdx;
+            playerReadyStates[subject] = isReady;
+
+            if (r.IsServer)
+            {
+                byte[] relay = EncodeProfilePayload(
+                    subject.PlayerId,
+                    colorIdx,
+                    isReady,
+                    playerNicknames.TryGetValue(subject, out string n) ? n : nick);
+                foreach (PlayerRef peer in r.ActivePlayers)
+                {
+                    if (peer == r.LocalPlayer || peer == player) continue;
+                    r.SendReliableDataToPlayer(peer, LobbyProfileKey, relay);
+                }
+            }
+
+            RebuildRoster();
+        }
         public void OnReliableDataProgress(NetworkRunner r, PlayerRef player, ReliableKey key, float progress) { }
         public void OnObjectExitAOI(NetworkRunner r, NetworkObject obj, PlayerRef player) { }
         public void OnObjectEnterAOI(NetworkRunner r, NetworkObject obj, PlayerRef player) { }

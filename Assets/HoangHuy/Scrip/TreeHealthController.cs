@@ -17,7 +17,7 @@ public class TreeHealthController : MonoBehaviour
     public GatherHitOutcome TakeGatherHitWithOutcome(PlayerStatProvider player, out bool wasChunky)
     {
         wasChunky = false;
-        if (player == null || dead) return GatherHitOutcome.Ignored;
+        if (player == null || dead || player.HeldItem == null) return GatherHitOutcome.Ignored;
         if (!player.TryRollGatherHit(resourceItemCode, out AttackRoll roll, out GatherValidationStatus status, out GatheringKind requiredKind, out int requiredMinTier))
         {
             if (status == GatherValidationStatus.WrongToolType || status == GatherValidationStatus.UnderTier)
@@ -40,30 +40,111 @@ public class TreeHealthController : MonoBehaviour
     public GameObject healthCanvasObject; // Kéo Canvas chứa Slider vào đây
     public Slider healthSlider;
 
-    [Header("Thời gian tự ẩn")]
+    [Header("Thời gian tự ẩn & Vệt máu trắng")]
     public float hideDelay = 3f; // Sau 3 giây không tương tác sẽ tự ẩn
+    [SerializeField, Min(0f)] private float delayedWaitTime = CombatHitFeedback.DefaultDelayedWaitTime;
+    [SerializeField, Min(0.1f)] private float delayedShrinkSpeed = CombatHitFeedback.DefaultDelayedShrinkSpeed;
+
     private float hideTimer;
     private bool isInteractActive = false;
+    private bool healthInitialized = false;
+    private Image delayedFillImage;
+    private float currentRatio = 1f;
+    private float delayedRatio = 1f;
+    private float delayedTimer = 0f;
+
+    private void Awake()
+    {
+        EnsureHealthReferences();
+        if (!healthInitialized)
+        {
+            currentHealth = Mathf.Max(1f, maxHealth);
+            healthInitialized = true;
+        }
+    }
 
     void Start()
     {
-        currentHealth = maxHealth;
+        EnsureHealthReferences();
+        if (!healthInitialized)
+        {
+            currentHealth = Mathf.Max(1f, maxHealth);
+            healthInitialized = true;
+        }
         if (healthSlider != null)
         {
-            healthSlider.maxValue = maxHealth;
+            healthSlider.minValue = 0f;
+            healthSlider.maxValue = Mathf.Max(1f, maxHealth);
             healthSlider.value = currentHealth;
         }
 
-        // Ban đầu ẩn thanh máu đi
-        if (healthCanvasObject != null)
+        // Chỉ ẩn thanh máu lúc mới khởi tạo nếu chưa bị đánh ở frame đầu
+        if (!isInteractActive && healthCanvasObject != null)
             healthCanvasObject.SetActive(false);
+    }
+
+    private void EnsureHealthReferences()
+    {
+        if (healthCanvasObject == null)
+        {
+            var canvas = GetComponentInChildren<Canvas>(true);
+            if (canvas != null) healthCanvasObject = canvas.gameObject;
+        }
+        if (healthSlider == null && healthCanvasObject != null)
+        {
+            healthSlider = healthCanvasObject.GetComponentInChildren<Slider>(true);
+        }
+        if (delayedFillImage == null && healthSlider != null && healthSlider.fillRect != null)
+        {
+            Transform parent = healthSlider.fillRect.parent;
+            if (parent != null)
+            {
+                Transform existing = parent.Find("DelayedHealthFill");
+                if (existing != null)
+                {
+                    delayedFillImage = existing.GetComponent<Image>();
+                }
+                else
+                {
+                    var go = new GameObject("DelayedHealthFill", typeof(RectTransform), typeof(Image));
+                    go.layer = healthSlider.fillRect.gameObject.layer;
+                    go.transform.SetParent(parent, false);
+                    go.transform.SetSiblingIndex(healthSlider.fillRect.GetSiblingIndex());
+                    var rt = (RectTransform)go.transform;
+                    rt.anchorMin = Vector2.zero;
+                    rt.anchorMax = Vector2.one;
+                    rt.offsetMin = Vector2.zero;
+                    rt.offsetMax = Vector2.zero;
+                    delayedFillImage = go.GetComponent<Image>();
+                }
+                CombatHitFeedback.EnforcePureWhiteFill(delayedFillImage);
+            }
+        }
     }
 
     void Update()
     {
-        // Đếm ngược thời gian để ẩn thanh máu
         if (isInteractActive)
         {
+            if (delayedFillImage != null)
+            {
+                if (delayedRatio > currentRatio)
+                {
+                    if (delayedTimer > 0f) delayedTimer -= Time.unscaledDeltaTime;
+                    else delayedRatio = Mathf.MoveTowards(delayedRatio, currentRatio, delayedShrinkSpeed * Time.unscaledDeltaTime);
+                }
+                else
+                {
+                    delayedRatio = currentRatio;
+                }
+                RectTransform drt = delayedFillImage.rectTransform;
+                drt.anchorMin = Vector2.zero;
+                drt.anchorMax = new Vector2(Mathf.Clamp01(delayedRatio), 1f);
+                drt.offsetMin = Vector2.zero;
+                drt.offsetMax = Vector2.zero;
+            }
+
+            // Đếm ngược thời gian để ẩn thanh máu
             hideTimer -= Time.deltaTime;
             if (hideTimer <= 0)
             {
@@ -76,18 +157,46 @@ public class TreeHealthController : MonoBehaviour
     public void TakeDamage(float damageAmount)
     {
         if (dead || !(damageAmount > 0f)) return;
-        currentHealth -= damageAmount;
-        currentHealth = Mathf.Clamp(currentHealth, 0, maxHealth);
+        EnsureHealthReferences();
+
+        float safeMax = Mathf.Max(1f, maxHealth);
+        if (!healthInitialized)
+        {
+            currentHealth = safeMax;
+            healthInitialized = true;
+        }
+
+        float prevRatio = Mathf.Clamp01(currentHealth / safeMax);
+        currentHealth = Mathf.Clamp(currentHealth - damageAmount, 0f, safeMax);
+        float nextRatio = Mathf.Clamp01(currentHealth / safeMax);
+
+        if (nextRatio < prevRatio - 0.0001f)
+        {
+            delayedRatio = Mathf.Max(delayedRatio, prevRatio);
+            delayedTimer = Mathf.Max(0.45f, delayedWaitTime);
+        }
+        currentRatio = nextRatio;
+
+        // Hiện thanh máu TRƯỚC khi cập nhật slider để hiển thị ngay từ phát đánh đầu tiên
+        ShowHealthBar();
 
         if (healthSlider != null)
         {
+            healthSlider.minValue = 0f;
+            healthSlider.maxValue = safeMax;
             healthSlider.value = currentHealth;
         }
+        if (delayedFillImage != null)
+        {
+            CombatHitFeedback.EnforcePureWhiteFill(delayedFillImage);
+            RectTransform drt = delayedFillImage.rectTransform;
+            drt.anchorMin = Vector2.zero;
+            drt.anchorMax = new Vector2(Mathf.Clamp01(delayedRatio), 1f);
+            drt.offsetMin = Vector2.zero;
+            drt.offsetMax = Vector2.zero;
+        }
 
-        // Hiện thanh máu và reset thời gian đếm ngược
-        ShowHealthBar();
-
-        if (currentHealth <= 0)
+        if (currentHealth <= 0f)
         {
             Die();
         }

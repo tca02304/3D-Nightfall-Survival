@@ -136,10 +136,11 @@ public static class ItemGameplayRules
 
         requiredMinToolTier = GetMinimumToolTier(requiredKind, resourceTier);
 
-        // Tier 1 basic wood (Poplar/Bush) can be punched bare-handed or hit with a stone (avoids early-game deadlock).
+        // Tier 1 basic wood (Poplar/Bush) can be harvested with a picked-up Stone to avoid early-game deadlock,
+        // while bare hand (held == null) is strictly forbidden from chopping trees or mining rocks.
         if (requiredKind == GatheringKind.Axe && resourceTier <= 1)
         {
-            if (held == null || string.Equals(held.itemCode, "stone", StringComparison.OrdinalIgnoreCase))
+            if (held != null && string.Equals(held.itemCode, "stone", StringComparison.OrdinalIgnoreCase))
                 return GatherValidationStatus.Allowed;
         }
 
@@ -166,7 +167,7 @@ public static class ItemGameplayRules
         if (EvaluateGather(held, resourceCode, out var requiredKind, out int resourceTier, out _, out _) != GatherValidationStatus.Allowed)
             return 0f;
 
-        if (held == null || string.Equals(held.itemCode, "stone", StringComparison.OrdinalIgnoreCase))
+        if (held != null && string.Equals(held.itemCode, "stone", StringComparison.OrdinalIgnoreCase))
             return (requiredKind == GatheringKind.Axe && resourceTier <= 1) ? 1f : 0f;
 
         return held.toolStat != null ? Mathf.Max(0, held.toolStat.toolPower) : 0f;
@@ -183,7 +184,7 @@ public static class ItemGameplayRules
     {
         string toolLabel = kind == GatheringKind.Pickaxe ? "Pickaxe" : "Axe";
         if (minToolTier <= 0)
-            return kind == GatheringKind.Axe ? "Bare Hand or Axe" : toolLabel;
+            return kind == GatheringKind.Axe ? "Stone or Wood Axe" : toolLabel;
         return $"{GetTierName(minToolTier)} {toolLabel} (Tier {minToolTier}+)";
     }
 

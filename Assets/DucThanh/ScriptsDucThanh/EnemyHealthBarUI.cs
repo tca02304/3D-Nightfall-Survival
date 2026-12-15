@@ -25,10 +25,11 @@ namespace DucThanh
         [SerializeField] private bool lockYRotationOnly = false;
 
         [Header("Fill Animation & Hit Feedback")]
-        [SerializeField] private bool smoothFill = true;
+        [SerializeField] private bool smoothFill = false;
         [SerializeField] private float fillSmoothSpeed = 12f;
-        [SerializeField] private float delayedFillSpeed = 3.5f;
-        [SerializeField] private float delayedFillWaitTime = 0.25f;
+        [SerializeField] private float delayedFillSpeed = CombatHitFeedback.DefaultDelayedShrinkSpeed;
+        [SerializeField] private float delayedFillWaitTime = CombatHitFeedback.DefaultDelayedWaitTime;
+        [SerializeField] private Color delayedFillColor = Color.white;
         [SerializeField] private float hitFlashDuration = 0.14f;
         [SerializeField] private float hitPunchScale = 1.07f;
         [SerializeField] private float hitPunchRecoverSpeed = 10f;
@@ -83,6 +84,7 @@ namespace DucThanh
             }
 
             targetCamera = Camera.main;
+            EnsureDelayedFillImage();
             SetHitFlashAlpha(0f);
 
             if (ShouldHideForBoss && targetCanvas != null)
@@ -189,9 +191,14 @@ namespace DucThanh
 
             if (newRatio < targetRatio)
             {
-                delayTimer = delayedFillWaitTime;
+                // Snap primary HP bar immediately while holding pure-white trail at previous HP level.
+                delayedFillRatio = Mathf.Max(delayedFillRatio, targetRatio);
+                delayTimer = Mathf.Max(0.45f, delayedFillWaitTime);
                 hitFlashTimer = hitFlashDuration;
                 currentPunchScale = Mathf.Max(1f, hitPunchScale);
+                currentFillRatio = newRatio;
+                ApplyFill(healthFillImage, currentFillRatio);
+                ApplyFill(delayedFillImage, delayedFillRatio);
             }
             else if (newRatio > delayedFillRatio)
             {
@@ -199,7 +206,7 @@ namespace DucThanh
             }
 
             targetRatio = newRatio;
-            if (!smoothFill)
+            if (!smoothFill || newRatio < currentFillRatio)
             {
                 currentFillRatio = targetRatio;
                 ApplyFill(healthFillImage, currentFillRatio);
@@ -280,11 +287,12 @@ namespace DucThanh
 
             if (delayTimer > 0f)
             {
-                delayTimer -= Time.deltaTime;
+                delayTimer -= Time.unscaledDeltaTime;
             }
             else
             {
-                delayedFillRatio = Mathf.MoveTowards(delayedFillRatio, targetRatio, delayedFillSpeed * Time.deltaTime);
+                float shrinkRate = Mathf.Clamp(delayedFillSpeed, 0.25f, 0.75f);
+                delayedFillRatio = Mathf.MoveTowards(delayedFillRatio, targetRatio, shrinkRate * Time.unscaledDeltaTime);
             }
 
             if (hitFlashTimer > 0f)
@@ -407,6 +415,53 @@ namespace DucThanh
             {
                 c.a = alpha;
                 hitFlashImage.color = c;
+            }
+        }
+
+        private void EnsureDelayedFillImage()
+        {
+            if (healthFillImage == null) return;
+
+            if (delayedFillImage == null && healthFillImage.transform.parent != null)
+            {
+                Transform parent = healthFillImage.transform.parent;
+                Transform existing = parent.Find("DelayedFill");
+                if (existing != null)
+                {
+                    delayedFillImage = existing.GetComponent<Image>();
+                }
+                else
+                {
+                    var go = new GameObject("DelayedFill", typeof(RectTransform), typeof(Image));
+                    go.layer = healthFillImage.gameObject.layer;
+                    go.transform.SetParent(parent, false);
+                    go.transform.SetSiblingIndex(healthFillImage.transform.GetSiblingIndex());
+                    RectTransform srcRt = healthFillImage.rectTransform;
+                    RectTransform dstRt = go.GetComponent<RectTransform>();
+                    dstRt.anchorMin = srcRt.anchorMin;
+                    dstRt.anchorMax = srcRt.anchorMax;
+                    dstRt.pivot = srcRt.pivot;
+                    dstRt.anchoredPosition = srcRt.anchoredPosition;
+                    dstRt.sizeDelta = srcRt.sizeDelta;
+                    dstRt.offsetMin = srcRt.offsetMin;
+                    dstRt.offsetMax = srcRt.offsetMax;
+
+                    delayedFillImage = go.GetComponent<Image>();
+                    delayedFillImage.sprite = healthFillImage.sprite;
+                    delayedFillImage.type = healthFillImage.type;
+                    delayedFillImage.fillMethod = healthFillImage.fillMethod;
+                    delayedFillImage.fillOrigin = healthFillImage.fillOrigin;
+                }
+            }
+
+            if (delayedFillImage != null)
+            {
+                CombatHitFeedback.EnforcePureWhiteFill(delayedFillImage);
+                if (delayedFillImage.transform.parent == healthFillImage.transform.parent &&
+                    delayedFillImage.transform.GetSiblingIndex() > healthFillImage.transform.GetSiblingIndex())
+                {
+                    delayedFillImage.transform.SetSiblingIndex(healthFillImage.transform.GetSiblingIndex());
+                }
             }
         }
 

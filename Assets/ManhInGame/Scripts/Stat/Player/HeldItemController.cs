@@ -38,6 +38,7 @@ namespace Nightfall.Stats
         [SerializeField, Min(0.1f)] private float weaponCameraSize = 0.86f;
         [SerializeField, Min(0.1f)] private float toolCameraSize = 0.80f;
         [SerializeField] private Vector3 weaponCameraPosition = new Vector3(-0.045f, -0.02f, -0.105f);
+        [SerializeField] private Vector3 swordCameraPosition = new Vector3(-0.045f, 0.14f, -0.06f);
         [SerializeField] private Vector3 toolCameraPosition = new Vector3(-0.056f, -0.012f, -0.122f);
         [SerializeField, Range(0.5f, 1.8f)] private float weaponToolScaleMultiplier = 1f;
         [SerializeField, Min(0.1f)] private float weaponWorldSize = 0.96f;
@@ -265,8 +266,9 @@ namespace Nightfall.Stats
             bool armor = string.Equals(definition.ItemType, "Armor", StringComparison.OrdinalIgnoreCase);
             bool isWeapon = string.Equals(definition.ItemType, "Weapon", StringComparison.OrdinalIgnoreCase);
             bool isTool = string.Equals(definition.ItemType, "Tool", StringComparison.OrdinalIgnoreCase);
+            bool isSword = IsSwordCode(definition.ItemCode);
             float size = armor ? armorCameraSize : isWeapon ? weaponCameraSize : isTool ? toolCameraSize : defaultSize;
-            Vector3 offset = isWeapon ? weaponCameraPosition : isTool ? toolCameraPosition : Vector3.zero;
+            Vector3 offset = isSword ? swordCameraPosition : isWeapon ? weaponCameraPosition : isTool ? toolCameraPosition : Vector3.zero;
             Vector3 euler = GetCategoryEuler(definition.ItemCode);
             foreach (var pose in poses) if (pose.itemCode == definition.ItemCode)
             { size = Mathf.Max(.01f, pose.size); offset = pose.localPosition; euler = pose.localEuler; break; }
@@ -347,6 +349,13 @@ namespace Nightfall.Stats
                 Destroy(worldVisual);
                 worldVisual = null;
             }
+        }
+
+        private static bool IsSwordCode(string code)
+        {
+            if (string.IsNullOrEmpty(code)) return false;
+            string lower = code.ToLowerInvariant();
+            return lower.Contains("sword") || lower.Contains("blade");
         }
 
         // Pick a reasonable class pose before applying any exact per-item pose override.

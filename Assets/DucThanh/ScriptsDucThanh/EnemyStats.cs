@@ -413,10 +413,16 @@ namespace DucThanh
                 currentHealth = 0f;
             }
 
+            float applied = Mathf.Max(0f, beforeHealth - currentHealth);
+
             if (logDamageDebug)
             {
-                float applied = Mathf.Max(0f, beforeHealth - currentHealth);
                 Debug.Log($"<color=#ffaa33>[DamageDebug][Enemy Nhận Dame]</color> {DisplayName} ({gameObject.name}) nhận {damage:0.##} dame (thực mất: {applied:0.##}) | HP còn: {currentHealth:0.##}/{currentMaxHealth:0.##}", this);
+            }
+
+            if (applied > 0f && gameObject.activeInHierarchy)
+            {
+                Nightfall.Stats.EnemyHitFlash.TriggerFor(this);
             }
 
             OnHealthChanged?.Invoke(currentHealth, currentMaxHealth);
@@ -463,6 +469,28 @@ namespace DucThanh
                 cachedGolemAI.enabled = false;
             }
 
+            // Immediately stop & clear lingering ParticleSystems, TrailRenderers, and world-space Canvases on death
+            // so no white billboard quads or blank UI boxes appear when Boss/Enemy dies.
+            foreach (ParticleSystem ps in GetComponentsInChildren<ParticleSystem>(true))
+            {
+                if (ps == null) continue;
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var psr = ps.GetComponent<ParticleSystemRenderer>();
+                if (psr != null) psr.enabled = false;
+            }
+            foreach (TrailRenderer tr in GetComponentsInChildren<TrailRenderer>(true))
+            {
+                if (tr == null) continue;
+                tr.emitting = false;
+                tr.Clear();
+                tr.enabled = false;
+            }
+            foreach (Canvas cv in GetComponentsInChildren<Canvas>(true))
+            {
+                if (cv != null && cv.renderMode == RenderMode.WorldSpace)
+                    cv.enabled = false;
+            }
+
             if (cachedNavAI != null)
             {
                 cachedNavAI.Die();
@@ -491,7 +519,8 @@ namespace DucThanh
             OnDeath?.Invoke();
             Debug.Log($"<color=gray>[EnemyStats] {gameObject.name} đã chết!</color>");
             float finalDestroyDelay = ResolveDestroyDelay();
-            Destroy(gameObject, finalDestroyDelay);
+            if (Application.isPlaying)
+                Destroy(gameObject, finalDestroyDelay);
         }
 
         private void TriggerDeathAnimation()

@@ -89,7 +89,7 @@ namespace Nightfall.Crafting
             isDragging = true;
             dragItemId = itemId;
             dragAmount = pickedAmount;
-            panel.SetSlotDragHidden(slotKind, pickedAmount >= amount);
+            panel.SetSlotDragHiddenAmount(slotKind, pickedAmount);
             eventData.eligibleForClick = false;
         }
 
@@ -97,6 +97,29 @@ namespace Nightfall.Crafting
         {
             if (ActiveDrag != this || !isDragging || eventData == null) return;
             UIDragGhost.UpdatePosition(eventData.position);
+        }
+
+        public void ClampToCurrentSlotAmount()
+        {
+            if (ActiveDrag != this || !isDragging || panel == null) return;
+            var furnace = panel.BoundFurnace;
+            if (furnace == null)
+            {
+                CleanupDrag();
+                return;
+            }
+            furnace.GetSlot(slotKind, out int currentId, out int currentAmt);
+            if (currentId != dragItemId || currentAmt <= 0)
+            {
+                CleanupDrag();
+                return;
+            }
+            if (dragAmount > currentAmt)
+            {
+                dragAmount = currentAmt;
+                UIDragGhost.UpdateAmount(dragAmount);
+                panel.SetSlotDragHiddenAmount(slotKind, dragAmount);
+            }
         }
 
         public bool TryPlaceOneOnInventorySlot(int targetSlotIndex)
@@ -113,15 +136,37 @@ namespace Nightfall.Crafting
             UIDragGhost.UpdateAmount(dragAmount);
             if (dragAmount <= 0)
                 CleanupDrag();
+            else
+                panel.SetSlotDragHiddenAmount(slotKind, dragAmount);
             return true;
         }
 
         public bool TryPlaceOneOnFurnaceSlot(FurnaceSlotKind targetKind)
         {
-            if (ActiveDrag != this || !isDragging || panel == null || dragAmount <= 0 || targetKind == slotKind)
+            if (ActiveDrag != this || !isDragging || panel == null || dragAmount <= 0)
                 return false;
             var furnace = panel.BoundFurnace;
             if (furnace == null) return false;
+
+            // Placing 1 item back into the originating furnace slot while dragging:
+            // Source furnace slot still holds the pending stack until commit, so reducing dragAmount
+            // leaves 1 more item visibly back in the source slot; invalid drop merges everything back cleanly.
+            if (targetKind == slotKind)
+            {
+                furnace.GetSlot(slotKind, out int currentId, out int currentAmt);
+                if (currentId != dragItemId || currentAmt <= 0)
+                {
+                    CleanupDrag();
+                    return false;
+                }
+                dragAmount = Mathf.Min(Mathf.Max(0, dragAmount - 1), currentAmt);
+                UIDragGhost.UpdateAmount(dragAmount);
+                if (dragAmount <= 0)
+                    CleanupDrag();
+                else
+                    panel.SetSlotDragHiddenAmount(slotKind, dragAmount);
+                return true;
+            }
 
             if (!panel.TransferBetweenFurnaceSlots(slotKind, targetKind, 1))
                 return false;
@@ -131,6 +176,8 @@ namespace Nightfall.Crafting
             UIDragGhost.UpdateAmount(dragAmount);
             if (dragAmount <= 0)
                 CleanupDrag();
+            else
+                panel.SetSlotDragHiddenAmount(slotKind, dragAmount);
             return true;
         }
 
@@ -194,7 +241,7 @@ namespace Nightfall.Crafting
 
             if (wasActive && panel != null)
             {
-                panel.SetSlotDragHidden(slotKind, false);
+                panel.SetSlotDragHiddenAmount(slotKind, 0);
             }
         }
     }

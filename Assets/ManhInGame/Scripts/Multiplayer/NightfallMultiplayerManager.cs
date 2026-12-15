@@ -14,6 +14,9 @@ namespace Nightfall.Multiplayer
     [DisallowMultipleComponent]
     public sealed class NightfallMultiplayerManager : MonoBehaviour
     {
+        public const int RoomCodeLength = 6;
+        private const string RoomCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
         public static NightfallMultiplayerManager Instance { get; private set; }
 
         [Header("Scene & Player Prefab")]
@@ -38,9 +41,19 @@ namespace Nightfall.Multiplayer
             {
                 if (activeBackend is FusionSessionBackend fb && fb.Runner != null && fb.Runner.IsRunning)
                     return fb.Runner.IsServer;
+                if (activeBackend != null && activeBackend.Players != null)
+                {
+                    for (int i = 0; i < activeBackend.Players.Count; i++)
+                    {
+                        if (activeBackend.Players[i].isLocal)
+                            return activeBackend.Players[i].isHost;
+                    }
+                }
                 return true;
             }
         }
+        public bool IsLocalHost => IsHostAuthority;
+        public bool LocalIsReady => activeBackend != null && activeBackend.LocalIsReady;
         public bool ShouldOverrideSinglePlayerSpawn => IsMultiplayerActive && activeBackend != null && activeBackend.IsSdkInstalled;
         public string CurrentRoomName => activeBackend != null ? activeBackend.CurrentRoomName : string.Empty;
         public int SharedMapSeed => activeBackend != null ? activeBackend.MapSeed : 0;
@@ -174,32 +187,114 @@ namespace Nightfall.Multiplayer
             activeBackend = null;
         }
 
+        public static string GenerateRoomCode()
+        {
+            char[] chars = new char[RoomCodeLength];
+            for (int i = 0; i < RoomCodeLength; i++)
+            {
+                chars[i] = RoomCodeAlphabet[UnityEngine.Random.Range(0, RoomCodeAlphabet.Length)];
+            }
+            return new string(chars);
+        }
+
+        public static string NormalizeRoomCode(string rawCode)
+        {
+            if (string.IsNullOrWhiteSpace(rawCode)) return string.Empty;
+            var sb = new System.Text.StringBuilder(rawCode.Length);
+            for (int i = 0; i < rawCode.Length; i++)
+            {
+                char c = rawCode[i];
+                if (char.IsLetterOrDigit(c))
+                    sb.Append(char.ToUpperInvariant(c));
+            }
+            return sb.ToString();
+        }
+
+        public static bool IsValidRoomCode(string rawCode)
+        {
+            string normalized = NormalizeRoomCode(rawCode);
+            return normalized.Length >= 4 && normalized.Length <= 12;
+        }
+
+        public string CreateAutoRoom(string nickname)
+        {
+            string code = GenerateRoomCode();
+            CreateRoom(code, nickname, MultiplayerSessionMode.Host);
+            return code;
+        }
+
         public void CreateRoom(string roomName, string nickname, MultiplayerSessionMode mode = MultiplayerSessionMode.Shared)
         {
-            if (string.IsNullOrWhiteSpace(roomName))
-                roomName = "Nightfall-" + UnityEngine.Random.Range(1000, 9999);
+            string normalized = NormalizeRoomCode(roomName);
+            if (string.IsNullOrEmpty(normalized))
+                normalized = GenerateRoomCode();
             if (string.IsNullOrWhiteSpace(nickname))
                 nickname = "Survivor_" + UnityEngine.Random.Range(100, 999);
 
-            activeBackend?.CreateOrJoinRoom(roomName.Trim(), nickname.Trim(), mode, defaultMaxPlayers);
+            activeBackend?.CreateOrJoinRoom(normalized, nickname.Trim(), mode, defaultMaxPlayers);
         }
 
-        public void JoinRoom(string roomName, string nickname)
+        public void JoinRoom(string roomCode, string nickname)
         {
-            if (string.IsNullOrWhiteSpace(roomName))
+            string normalized = NormalizeRoomCode(roomCode);
+            if (!IsValidRoomCode(normalized))
             {
-                OnConnectionStateChanged?.Invoke(MultiplayerConnectionState.Error, "Enter a Room Name to join.");
+                OnConnectionStateChanged?.Invoke(MultiplayerConnectionState.Error, "Enter a valid Room Code (4-12 chars).");
                 return;
             }
             if (string.IsNullOrWhiteSpace(nickname))
                 nickname = "Survivor_" + UnityEngine.Random.Range(100, 999);
 
-            activeBackend?.CreateOrJoinRoom(roomName.Trim(), nickname.Trim(), MultiplayerSessionMode.Client, defaultMaxPlayers);
+            activeBackend?.CreateOrJoinRoom(normalized, nickname.Trim(), MultiplayerSessionMode.Client, defaultMaxPlayers);
         }
+
+        public void JoinRoomByCode(string roomCode, string nickname) => JoinRoom(roomCode, nickname);
 
         public void QuickJoinSharedRoom(string nickname)
         {
-            CreateRoom("Nightfall-Public", nickname, MultiplayerSessionMode.Shared);
+            CreateRoom("NFPLAY", nickname, MultiplayerSessionMode.Shared);
+        }
+
+        public int LocalColorIndex => PlayerColorCustomization.GetSavedColorIndex();
+
+        public void SetLocalPlayerColor(int colorIndex)
+        {
+            int clamped = PlayerColorCustomization.ClampIndex(colorIndex);
+            PlayerColorCustomization.SaveColorIndex(clamped);
+            activeBackend?.SetLocalPlayerColor(clamped);
+        }
+
+        public void SetLocalPlayerReady(bool isReady)
+        {
+            activeBackend?.SetLocalPlayerReady(isReady);
+        }
+
+        public bool ToggleLocalPlayerReady()
+        {
+            bool next = !LocalIsReady;
+            SetLocalPlayerReady(next);
+            return next;
+        }
+
+        public void GetClientReadyCounts(out int readyClients, out int totalClients)
+        {
+            readyClients = 0;
+            totalClients = 0;
+            var list = Players;
+            if (list == null) return;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i].isHost) continue;
+                totalClients++;
+                if (list[i].isReady) readyClients++;
+            }
+        }
+
+        public bool AreAllClientsReady()
+        {
+            if (!IsMultiplayerActive || !IsLocalHost) return false;
+            GetClientReadyCounts(out int readyClients, out int totalClients);
+            return totalClients == 0 || readyClients >= totalClients;
         }
 
         public void LeaveRoom()
@@ -210,6 +305,17 @@ namespace Nightfall.Multiplayer
         public void StartMultiplayerGameplay()
         {
             if (activeBackend == null) return;
+            if (!IsLocalHost)
+            {
+                OnConnectionStateChanged?.Invoke(ConnectionState, "Only Host can start the game.");
+                return;
+            }
+            if (!AreAllClientsReady())
+            {
+                GetClientReadyCounts(out int readyClients, out int totalClients);
+                OnConnectionStateChanged?.Invoke(ConnectionState, $"Waiting for all players to Ready ({readyClients}/{totalClients}).");
+                return;
+            }
             activeBackend.LoadGameplayScene(gameplaySceneName);
         }
 
@@ -254,6 +360,7 @@ namespace Nightfall.Multiplayer
             public MultiplayerConnectionState State => state;
             public string CurrentRoomName => roomName;
             public int LocalPlayerId => 0;
+            public bool LocalIsReady => false;
             public int MapSeed => 0;
             public IReadOnlyList<NetworkPlayerSummary> Players => players;
 
@@ -280,6 +387,13 @@ namespace Nightfall.Multiplayer
                 OnStateChanged?.Invoke(state, "Disconnected (Offline).");
                 OnPlayersChanged?.Invoke(players);
             }
+
+            public void SetLocalPlayerColor(int colorIndex)
+            {
+                PlayerColorCustomization.SaveColorIndex(colorIndex);
+            }
+
+            public void SetLocalPlayerReady(bool isReady) { }
 
             public void BroadcastPickupClaim(string pickupKey)
             {

@@ -76,6 +76,8 @@ namespace DucThanh
         [SerializeField, Min(1)] private int durabilityLossPerUse = 1;
         [Tooltip("AoE radius for Knut's Hammer lightning proc splash damage.")]
         [SerializeField, Min(1f)] private float lightningAoeRadius = 5f;
+        [Tooltip("Tactile hitstop duration (seconds, realtime) when Player hits an enemy.")]
+        [SerializeField, Range(0.05f, 0.14f)] private float enemyHitstopDuration = 0.095f;
         [SerializeField] private CombatAudioController combatAudio;
 
         // =========================================================
@@ -591,7 +593,8 @@ namespace DucThanh
 
         private void TryAttack(bool fromHold = false)
         {
-            if (IsDead || IsAttacking || isConsuming || (requireWeapon && !hasWeapon))
+            // Strict bare-hand block: left-click with empty hand does not swing, deal damage, or play any sound.
+            if (IsDead || IsAttacking || isConsuming || IsBareHanded() || (requireWeapon && !hasWeapon))
                 return;
 
             // attackEndTime gates accepted swings; cooldown comes from the existing limiter.
@@ -706,10 +709,23 @@ namespace DucThanh
             return col.ClosestPoint(origin);
         }
 
+        private bool IsBareHanded()
+        {
+            if (statProvider != null)
+                return statProvider.HeldItem == null;
+            if (HotbarManager.Instance != null)
+                return HotbarManager.Instance.GetSelectedItem() == null;
+            return !hasWeapon;
+        }
+
         private void CheckHitAndDamageEnemies()
         {
             if (IsDead || isConsuming || Time.timeScale == 0f || Cursor.lockState != CursorLockMode.Locked ||
                 (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked))
+                return;
+
+            // Bare-hand rule: completely silent no-op when HeldItem == null (only [E] ground pickup is allowed).
+            if (IsBareHanded())
                 return;
 
             float effectiveRange = attackRange;
@@ -746,6 +762,7 @@ namespace DucThanh
             );
 
             bool hitEnemy = false;
+            EnemyStats firstHitEnemy = null;
             bool hitCrit = false;
             bool hitLightning = false;
             bool hitChunky = false;
@@ -845,11 +862,21 @@ namespace DucThanh
                 if (ApplyDamage(col, roll))
                 {
                     hitEnemy = true;
+                    if (firstHitEnemy == null && enemy != null) firstHitEnemy = enemy;
                     validDurabilityHit = true;
                     if (roll.critical) hitCrit = true;
                     if (roll.lightning) hitLightning = true;
                     if (roll.chunky) hitChunky = true;
                 }
+            }
+
+            if (hitEnemy)
+            {
+                CombatHitFeedback.TriggerEnemyHitstop(coreSwing, firstHitEnemy, Mathf.Max(0.08f, enemyHitstopDuration), hitCrit);
+            }
+            else if (hitWood || hitRock)
+            {
+                CombatHitFeedback.TriggerGatherHitShake(hitRock);
             }
 
             // Dispatch combat & gathering SFX strictly once per swing at exact impact time.
@@ -933,6 +960,7 @@ namespace DucThanh
             }
             // Other teammate health implementations remain supported without altering their API.
             target.SendMessageUpwards("TakeDamage", roll.damage, SendMessageOptions.DontRequireReceiver);
+            EnemyHitFlash.TriggerFor(target.transform.root);
             return true;
         }
 

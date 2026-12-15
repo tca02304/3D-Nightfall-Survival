@@ -12359,6 +12359,102 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &114970000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1709254077376921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9afb13e9633f4d40933d78547cf39d7b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  player: {fileID: 0}
+  playerTag: Player
+  retargetInterval: 1
+  meleeRange: 0
+  rangedMaxDistance: 150
+  attackCooldown: 3
+  moveSpeed: 6
+  turnSpeed: 90
+  spawnState: Spawn
+  locomotionState: Blend Tree
+  speedParameter: Speed
+  blendDamp: 0.1
+  meleeState: Attack
+  rangedState: GoelmRangedAttack
+  crossFade: 0.15
+  handHitbox: {fileID: 114970000000000003}
+  attackSpawnPos: {fileID: 0}
+  leftHand: {fileID: 0}
+  rightHand: {fileID: 0}
+  attackFx: {fileID: 0}
+  holdRockFx: {fileID: 0}
+  meleeHitWindow: 0.25
+  groundAttackPrefab: {fileID: 1709254077376921, guid: d6bd877dea04dce4b852704ed36aebfb, type: 3}
+  groundAttackDamage: 20
+  groundAttackRadius: 20
+  groundAttackLifetime: 6
+  boulderSize: 18
+  boulderDamage: 40
+  boulderSpeed: 45
+  boulderGravity: 20
+  maxFlightTime: 3
+  leadTarget: 1
+  aimHeight: 1.9
+  boulderRollOnLand: 0
+  boulderRollSpeed: 25
+  boulderRollDistance: 60
+  boulderPrefab: {fileID: 1709254077376921, guid: f156b9ec38c292d4aba21ab92d0fdaf1, type: 3}
+  stoneMaterial: {fileID: 0}
+  breakFx: {fileID: 0}
+  state: 0
+  cooldownLeft: 0
+  playerDistance: 0
+  status: 
+--- !u!114 &7300000000000006001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1709254077376921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d89201a4e4024844bb5a9b1c78e91024, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  typeConfig: {fileID: 11400000, guid: a9f4d8e2c1b740a68e5f3d9a2c1b8401, type: 2}
+  baseMaxHealth: 800
+  baseDamage: 30
+  fallbackGrowthType: 0
+  fallbackHealthGrowthRate: 0.2
+  fallbackDamageGrowthRate: 0.15
+  currentMaxHealth: 0
+  currentHealth: 0
+  currentDamage: 0
+  registeredDay: 1
+  isBloodMoonBuffed: 0
+  isElite: 0
+  eliteModifier: 0
+  appliedNightProgress: 0
+  destroyDelay: 0.3
+  logDamageDebug: 1
+--- !u!114 &7300000000000006002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1709254077376921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8f1c30b42a945d8b76e5114209df34a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  enemyStats: {fileID: 7300000000000006001}
 --- !u!1 &1709867586078768
 GameObject:
   m_ObjectHideFlags: 0
@@ -12590,77 +12686,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 4291844617409189}
   m_LocalEulerAnglesHint: {x: 0, y: -0, z: 0}
---- !u!1 &1985305603660343
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4967328832014496}
-  m_Layer: 0
-  m_Name: Shoulder.R
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4967328832014496
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1985305603660343}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0.000000062763476, y: 0.70281, z: 0.7113776, w: -0.00000012517579}
-  m_LocalPosition: {x: 0.00000009286766, y: 0.6725614, z: 1.062282}
-  m_LocalScale: {x: 1, y: 0.99999976, z: 0.99999994}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 4291844617409189}
-  m_Father: {fileID: 4060945828524476}
-  m_LocalEulerAnglesHint: {x: 89.30577, y: 0.000004964824, z: 179.99998}
---- !u!114 &114970000000000001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1709254077376921}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9afb13e9633f4d40933d78547cf39d7b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  player: {fileID: 0}
-  playerTag: Player
-  meleeRange: 0
-  rangedMaxDistance: 150
-  attackCooldown: 3
-  moveSpeed: 6
-  turnSpeed: 90
-  spawnState: Spawn
-  locomotionState: Blend Tree
-  speedParameter: Speed
-  meleeState: Attack
-  rangedState: GoelmRangedAttack
-  handHitbox: {fileID: 114970000000000003}
-  groundAttackPrefab: {fileID: 1709254077376921, guid: d6bd877dea04dce4b852704ed36aebfb, type: 3}
-  groundAttackDamage: 20
-  groundAttackRadius: 20
-  groundAttackLifetime: 6
-  boulderSize: 18
-  boulderDamage: 40
-  boulderSpeed: 45
-  boulderGravity: 20
-  maxFlightTime: 3
-  aimHeight: 1.9
-  boulderRollOnLand: 0
-  boulderRollSpeed: 25
-  boulderRollDistance: 60
-  boulderPrefab: {fileID: 1709254077376921, guid: f156b9ec38c292d4aba21ab92d0fdaf1, type: 3}
 --- !u!135 &135970000000000002
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -12696,6 +12721,38 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   targetTag: Player
   damage: 30
+--- !u!1 &1985305603660343
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4967328832014496}
+  m_Layer: 0
+  m_Name: Shoulder.R
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4967328832014496
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1985305603660343}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.000000062763476, y: 0.70281, z: 0.7113776, w: -0.00000012517579}
+  m_LocalPosition: {x: 0.00000009286766, y: 0.6725614, z: 1.062282}
+  m_LocalScale: {x: 1, y: 0.99999976, z: 0.99999994}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4291844617409189}
+  m_Father: {fileID: 4060945828524476}
+  m_LocalEulerAnglesHint: {x: 89.30577, y: 0.000004964824, z: 179.99998}
 --- !u!1 &7200000000000006001
 GameObject:
   m_ObjectHideFlags: 0
@@ -12802,10 +12859,11 @@ MonoBehaviour:
   hpText: {fileID: 7200000000000006054}
   billboardToCamera: 1
   lockYRotationOnly: 0
-  smoothFill: 1
+  smoothFill: 0
   fillSmoothSpeed: 12
-  delayedFillSpeed: 3.5
-  delayedFillWaitTime: 0.25
+  delayedFillSpeed: 0.5
+  delayedFillWaitTime: 0.5
+  delayedFillColor: {r: 1, g: 1, b: 1, a: 1}
   hitFlashDuration: 0.14
   hitPunchScale: 1.07
   hitPunchRecoverSpeed: 10
@@ -12815,6 +12873,7 @@ MonoBehaviour:
   eliteHealthColor: {r: 0.75, g: 0.18, b: 0.92, a: 1}
   midHealthColor: {r: 0.95, g: 0.55, b: 0.1, a: 1}
   lowHealthColor: {r: 0.65, g: 0.05, b: 0.05, a: 1}
+  hideForBoss: 1
   hideWhenFullHealth: 0
   hideOnDeath: 1
   maxVisibleDistance: 0
@@ -13083,14 +13142,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.79, b: 0.23, a: 0.96}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: d5b8e1f62f9d45c3e7a0b2f6d8c154e5, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 35ceaa2adcdcaa4448bdcfb899a67139, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -13462,43 +13521,3 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 2.4
---- !u!114 &7300000000000006001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1709254077376921}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d89201a4e4024844bb5a9b1c78e91024, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  typeConfig: {fileID: 11400000, guid: a9f4d8e2c1b740a68e5f3d9a2c1b8401, type: 2}
-  baseMaxHealth: 800
-  baseDamage: 30
-  fallbackGrowthType: 0
-  fallbackHealthGrowthRate: 0.2
-  fallbackDamageGrowthRate: 0.15
-  currentMaxHealth: 0
-  currentHealth: 0
-  currentDamage: 0
-  registeredDay: 1
-  isBloodMoonBuffed: 0
-  isElite: 0
-  eliteModifier: 0
-  appliedNightProgress: 0
-  destroyDelay: 0.3
---- !u!114 &7300000000000006002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1709254077376921}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e8f1c30b42a945d8b76e5114209df34a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  enemyStats: {fileID: 7300000000000006001}

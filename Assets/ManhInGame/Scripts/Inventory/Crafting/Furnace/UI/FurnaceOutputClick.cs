@@ -4,9 +4,22 @@ using UnityEngine.EventSystems;
 namespace Nightfall.Crafting
 {
     [DisallowMultipleComponent]
-    public sealed class FurnaceOutputClick : MonoBehaviour, IPointerClickHandler, IDropHandler
+    public sealed class FurnaceOutputClick : MonoBehaviour, IPointerClickHandler, IPointerDownHandler, IDropHandler
     {
         [SerializeField] private FurnacePanelUI panel;
+
+        // Right-click on the Output slot while dragging from Output places 1 item back into Output.
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (eventData == null || eventData.button != PointerEventData.InputButton.Right || panel == null)
+                return;
+
+            var furnaceDrag = FurnaceSlotDragSource.ActiveDrag;
+            if (furnaceDrag != null && furnaceDrag.IsDragging && furnaceDrag.SlotKind == FurnaceSlotKind.Output)
+            {
+                furnaceDrag.TryPlaceOneOnFurnaceSlot(FurnaceSlotKind.Output);
+            }
+        }
 
         // Collect completed products on a left click; empty output, active drag, or full inventory remains unchanged.
         public void OnPointerClick(PointerEventData eventData)

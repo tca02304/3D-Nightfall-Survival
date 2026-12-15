@@ -39,14 +39,14 @@ public sealed class CraftingHelpPanelUI : MonoBehaviour
     [SerializeField] private int drawerSortingOrder = 220;
 
     [Header("Theme")]
-    [SerializeField] private Color panelBackgroundColor = new Color(0.09f, 0.09f, 0.12f, 0.97f);
-    [SerializeField] private Color headerColor = new Color(0.16f, 0.13f, 0.11f, 0.99f);
-    [SerializeField] private Color cardBackgroundColor = new Color(0.15f, 0.15f, 0.19f, 0.98f);
-    [SerializeField] private Color miniCellEmptyColor = new Color(0.08f, 0.08f, 0.11f, 0.95f);
-    [SerializeField] private Color miniCellFilledColor = new Color(0.24f, 0.23f, 0.28f, 0.98f);
-    [SerializeField] private Color accentColor = new Color(0.96f, 0.68f, 0.26f, 1f);
-    [SerializeField] private Color tabNormalColor = new Color(0.19f, 0.19f, 0.24f, 0.96f);
-    [SerializeField] private Color tabSelectedColor = new Color(0.86f, 0.52f, 0.18f, 1f);
+    [SerializeField] private Color panelBackgroundColor = new Color(0.55f, 0.38f, 0.27f, 0.99f);
+    [SerializeField] private Color headerColor = new Color(0.42f, 0.28f, 0.19f, 0.99f);
+    [SerializeField] private Color cardBackgroundColor = new Color(0.38f, 0.25f, 0.17f, 0.98f);
+    [SerializeField] private Color miniCellEmptyColor = new Color(0.24f, 0.15f, 0.10f, 0.96f);
+    [SerializeField] private Color miniCellFilledColor = new Color(0.48f, 0.33f, 0.22f, 0.99f);
+    [SerializeField] private Color accentColor = new Color(1.0f, 0.86f, 0.50f, 1f);
+    [SerializeField] private Color tabNormalColor = new Color(0.32f, 0.21f, 0.14f, 0.96f);
+    [SerializeField] private Color tabSelectedColor = new Color(0.76f, 0.45f, 0.16f, 1f);
 
     private RectTransform drawerRect;
     private Canvas drawerCanvas;
@@ -312,8 +312,8 @@ public sealed class CraftingHelpPanelUI : MonoBehaviour
         drawerGo.GetComponent<Image>().color = panelBackgroundColor;
 
         var outline = drawerGo.AddComponent<Outline>();
-        outline.effectColor = new Color(accentColor.r, accentColor.g, accentColor.b, 0.72f);
-        outline.effectDistance = new Vector2(2f, -2f);
+        outline.effectColor = new Color(0.14f, 0.08f, 0.05f, 1f);
+        outline.effectDistance = new Vector2(3f, -3f);
 
         // Header bar
         var headerGo = new GameObject("Header", typeof(RectTransform), typeof(Image));
@@ -379,7 +379,7 @@ public sealed class CraftingHelpPanelUI : MonoBehaviour
         scrollRt.anchorMax = Vector2.one;
         scrollRt.offsetMin = new Vector2(12f, 14f);
         scrollRt.offsetMax = new Vector2(-12f, -168f);
-        scrollGo.GetComponent<Image>().color = new Color(0.06f, 0.06f, 0.09f, 0.78f);
+        scrollGo.GetComponent<Image>().color = new Color(0.26f, 0.17f, 0.11f, 0.88f);
 
         scrollRect = scrollGo.GetComponent<ScrollRect>();
         scrollRect.horizontal = false;
@@ -428,7 +428,7 @@ public sealed class CraftingHelpPanelUI : MonoBehaviour
         sbRt.pivot = new Vector2(1f, 0.5f);
         sbRt.sizeDelta = new Vector2(12f, -10f);
         sbRt.anchoredPosition = new Vector2(-4f, 0f);
-        sbGo.GetComponent<Image>().color = new Color(0.14f, 0.14f, 0.18f, 0.92f);
+        sbGo.GetComponent<Image>().color = new Color(0.22f, 0.14f, 0.09f, 0.95f);
 
         var handleArea = new GameObject("SlidingArea", typeof(RectTransform));
         handleArea.layer = gameObject.layer;
@@ -613,7 +613,7 @@ public sealed class CraftingHelpPanelUI : MonoBehaviour
         var go = new GameObject("Section_" + title, typeof(RectTransform), typeof(Image), typeof(LayoutElement));
         go.layer = gameObject.layer;
         go.transform.SetParent(contentContainer, false);
-        go.GetComponent<Image>().color = new Color(0.24f, 0.17f, 0.11f, 0.96f);
+        go.GetComponent<Image>().color = new Color(0.30f, 0.19f, 0.12f, 0.98f);
         go.GetComponent<LayoutElement>().preferredHeight = 40f;
 
         TMP_Text txt = CreateLabel((RectTransform)go.transform, "Label", $"{title} ({count})", 20, FontStyles.Bold, accentColor, TextAlignmentOptions.MidlineLeft);

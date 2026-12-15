@@ -182,6 +182,8 @@ public sealed class GridCraftingUI : MonoBehaviour
         {
             GridIngredient cell = controller.GetCell(i);
 
+            int displayAmount = GridCraftingDragSource.GetDisplayedCellAmount(i, cell.amount);
+
             SetIcon(ingredientIcons[i], cell.itemId, $"Cell {i}");
 
             TMP_Text amountLabel = ingredientAmounts[i];
@@ -191,8 +193,8 @@ public sealed class GridCraftingUI : MonoBehaviour
                 amountLabel.gameObject.SetActive(true);
                 amountLabel.enabled = true;
 
-                amountLabel.text = cell.itemId > 0 && cell.amount > 0
-                    ? cell.amount.ToString()
+                amountLabel.text = cell.itemId > 0 && displayAmount > 0
+                    ? displayAmount.ToString()
                     : "";
 
                 if (cell.itemId > 0)

@@ -36,10 +36,12 @@ public class TargetHPFollower : MonoBehaviour, IWorldSpaceBillboard
     [SerializeField] private Vector2 worldBarSizeMeters = new Vector2(1.45f, 0.22f);
     [SerializeField] private bool lockYRotationOnly = false;
 
-    [Header("Auto-Hide")]
+    [Header("Auto-Hide & White Damage Trail")]
     public float hideDelay = 4f;
     [SerializeField] private Color highHealthColor = new Color(0.22f, 0.85f, 0.30f, 1f);
     [SerializeField] private Color lowHealthColor = new Color(0.92f, 0.24f, 0.18f, 1f);
+    [SerializeField, Min(0f)] private float delayedWaitTime = CombatHitFeedback.DefaultDelayedWaitTime;
+    [SerializeField, Min(0.1f)] private float delayedShrinkSpeed = CombatHitFeedback.DefaultDelayedShrinkSpeed;
 
     private const float NormalizedCanvasWidth = 160f;
     private const float NormalizedCanvasHeight = 22f;
@@ -48,11 +50,16 @@ public class TargetHPFollower : MonoBehaviour, IWorldSpaceBillboard
     private Transform targetTransform;
     private Collider cachedTargetCollider;
     private Renderer cachedTargetRenderer;
+    private Image delayedFillImage;
     private bool resolvedIsTree;
     private float hideTimer;
     private bool isActive;
     private bool registered;
     private bool barNormalized;
+    private bool hasDisplayedHealth;
+    private float currentHealthRatio = 1f;
+    private float delayedHealthRatio = 1f;
+    private float delayedTimer;
 
     public Transform BillboardTransform => transform;
     public bool LockYRotationOnly => lockYRotationOnly;
@@ -61,8 +68,11 @@ public class TargetHPFollower : MonoBehaviour, IWorldSpaceBillboard
     private void Awake()
     {
         EnsureComponents();
-        isActive = false;
-        gameObject.SetActive(false);
+        // CRITICAL: Never hide ourselves if ShowHP() already marked isActive = true right before SetActive(true) on Hit #1!
+        if (!isActive)
+        {
+            gameObject.SetActive(false);
+        }
     }
 
     private void OnEnable()
@@ -183,6 +193,18 @@ public class TargetHPFollower : MonoBehaviour, IWorldSpaceBillboard
             fillAreaRt.offsetMin = new Vector2(2f, 2f);
             fillAreaRt.offsetMax = new Vector2(-2f, -2f);
 
+            // Pure-white (#FFFFFF) delayed damage trail strictly behind primary Fill
+            var delayedGo = new GameObject("DelayedHealthFill", typeof(RectTransform), typeof(Image));
+            delayedGo.layer = gameObject.layer;
+            delayedGo.transform.SetParent(fillAreaRt, false);
+            var delayedRt = (RectTransform)delayedGo.transform;
+            delayedRt.anchorMin = Vector2.zero;
+            delayedRt.anchorMax = Vector2.one;
+            delayedRt.offsetMin = Vector2.zero;
+            delayedRt.offsetMax = Vector2.zero;
+            var delayedImg = delayedGo.GetComponent<Image>();
+            CombatHitFeedback.EnforcePureWhiteFill(delayedImg);
+
             var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
             fillGo.layer = gameObject.layer;
             fillGo.transform.SetParent(fillAreaRt, false);
@@ -192,6 +214,7 @@ public class TargetHPFollower : MonoBehaviour, IWorldSpaceBillboard
             fillRt.offsetMin = Vector2.zero;
             fillRt.offsetMax = Vector2.zero;
             var fillImg = fillGo.GetComponent<Image>();
+            fillImg.sprite = CombatHitFeedback.GetPureWhiteSprite();
             fillImg.color = highHealthColor;
             fillImg.raycastTarget = false;
 
@@ -207,6 +230,7 @@ public class TargetHPFollower : MonoBehaviour, IWorldSpaceBillboard
 
             hpSlider = slider;
             fillImage = fillImg;
+            delayedFillImage = delayedImg;
         }
         else
         {
@@ -215,6 +239,29 @@ public class TargetHPFollower : MonoBehaviour, IWorldSpaceBillboard
             fillImage = hpSlider != null && hpSlider.fillRect != null
                 ? hpSlider.fillRect.GetComponent<Image>()
                 : barRoot.GetComponentInChildren<Image>(true);
+
+            Transform fillArea = barRoot.Find("FillArea");
+            Transform delayedTf = fillArea != null ? fillArea.Find("DelayedHealthFill") : null;
+            if (delayedTf == null && fillArea != null)
+            {
+                var delayedGo = new GameObject("DelayedHealthFill", typeof(RectTransform), typeof(Image));
+                delayedGo.layer = gameObject.layer;
+                delayedGo.transform.SetParent(fillArea, false);
+                delayedGo.transform.SetAsFirstSibling();
+                var delayedRt = (RectTransform)delayedGo.transform;
+                delayedRt.anchorMin = Vector2.zero;
+                delayedRt.anchorMax = Vector2.one;
+                delayedRt.offsetMin = Vector2.zero;
+                delayedRt.offsetMax = Vector2.zero;
+                delayedTf = delayedGo.transform;
+            }
+            if (delayedTf != null)
+            {
+                delayedFillImage = delayedTf.GetComponent<Image>();
+                CombatHitFeedback.EnforcePureWhiteFill(delayedFillImage);
+                if (fillImage != null && delayedFillImage.transform.parent == fillImage.transform.parent)
+                    delayedFillImage.transform.SetSiblingIndex(Mathf.Min(delayedFillImage.transform.GetSiblingIndex(), fillImage.transform.GetSiblingIndex()));
+            }
         }
     }
 
@@ -366,15 +413,57 @@ public class TargetHPFollower : MonoBehaviour, IWorldSpaceBillboard
 
         transform.position = ComputeWorldAnchor(cam);
 
+        UpdateDelayedTrail(Time.unscaledDeltaTime);
+
         hideTimer -= Time.deltaTime;
         if (hideTimer <= 0f)
             Hide();
+    }
+
+    private void UpdateDelayedTrail(float dt)
+    {
+        if (delayedFillImage == null) return;
+
+        if (delayedHealthRatio > currentHealthRatio)
+        {
+            if (delayedTimer > 0f)
+            {
+                delayedTimer -= dt;
+            }
+            else
+            {
+                delayedHealthRatio = Mathf.MoveTowards(delayedHealthRatio, currentHealthRatio, delayedShrinkSpeed * dt);
+            }
+        }
+        else
+        {
+            delayedHealthRatio = currentHealthRatio;
+        }
+
+        ApplyDelayedRect(delayedHealthRatio);
+    }
+
+    private void ApplyDelayedRect(float ratio)
+    {
+        if (delayedFillImage == null) return;
+        ratio = Mathf.Clamp01(ratio);
+        RectTransform rt = delayedFillImage.rectTransform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = new Vector2(ratio, 1f);
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
     }
 
     // Called whenever a tree, rock, or ore receives gather damage.
     public void ShowHP(Transform treeTransform, float currentHP, float maxHP)
     {
         if (treeTransform == null) return;
+
+        // Mark active BEFORE SetActive(true) so if Awake() fires on Hit #1 it never hides the bar!
+        hideTimer = hideDelay;
+        isActive = true;
+        if (!gameObject.activeSelf) gameObject.SetActive(true);
+
         EnsureComponents();
 
         if (targetTransform != treeTransform)
@@ -383,16 +472,29 @@ public class TargetHPFollower : MonoBehaviour, IWorldSpaceBillboard
             CacheTargetBoundsSources(targetTransform);
             var res = treeTransform.GetComponent<TreeHealths>();
             resolvedIsTree = DetectIsTree(res);
+            hasDisplayedHealth = false;
         }
 
         float safeMax = Mathf.Max(1f, maxHP);
         float clamped = Mathf.Clamp(currentHP, 0f, safeMax);
         float ratio = clamped / safeMax;
 
-        // Activate BEFORE updating Slider/Fill/Scale so UI RectTransforms are live immediately.
-        hideTimer = hideDelay;
-        isActive = true;
-        if (!gameObject.activeSelf) gameObject.SetActive(true);
+        // On Hit #1 (fresh resource bar), start the white trail at 100% so the first hit visibly shows the white chunk.
+        float prevRatio = hasDisplayedHealth ? currentHealthRatio : 1f;
+        if (ratio < prevRatio - 0.0001f)
+        {
+            delayedHealthRatio = Mathf.Max(delayedHealthRatio, prevRatio);
+            delayedTimer = Mathf.Max(0.45f, delayedWaitTime);
+        }
+        else if (!hasDisplayedHealth || ratio > delayedHealthRatio)
+        {
+            delayedHealthRatio = ratio;
+            delayedTimer = 0f;
+        }
+
+        currentHealthRatio = ratio;
+        hasDisplayedHealth = true;
+
         RegisterBillboard();
 
         if (hpSlider != null)
@@ -414,10 +516,15 @@ public class TargetHPFollower : MonoBehaviour, IWorldSpaceBillboard
             if (fillImage.type == Image.Type.Filled)
                 fillImage.fillAmount = ratio;
         }
+        if (delayedFillImage != null)
+        {
+            CombatHitFeedback.EnforcePureWhiteFill(delayedFillImage);
+            ApplyDelayedRect(delayedHealthRatio);
+        }
 
         ApplyConsistentWorldScale();
 
-        Camera cam = WorldSpaceBillboardManager.GetActiveCamera();
+        Camera cam = Application.isPlaying ? WorldSpaceBillboardManager.GetActiveCamera() : Camera.main;
         if (cam != null)
         {
             if (worldCanvas != null && worldCanvas.worldCamera != cam)
@@ -432,6 +539,10 @@ public class TargetHPFollower : MonoBehaviour, IWorldSpaceBillboard
     public void Hide()
     {
         isActive = false;
+        hasDisplayedHealth = false;
+        currentHealthRatio = 1f;
+        delayedHealthRatio = 1f;
+        delayedTimer = 0f;
         UnregisterBillboard();
         if (gameObject != null && gameObject.activeSelf)
             gameObject.SetActive(false);
@@ -439,14 +550,14 @@ public class TargetHPFollower : MonoBehaviour, IWorldSpaceBillboard
 
     private void RegisterBillboard()
     {
-        if (registered) return;
+        if (registered || !Application.isPlaying) return;
         WorldSpaceBillboardManager.Register(this);
         registered = true;
     }
 
     private void UnregisterBillboard()
     {
-        if (!registered) return;
+        if (!registered || !Application.isPlaying) return;
         WorldSpaceBillboardManager.Unregister(this);
         registered = false;
     }

@@ -67,12 +67,15 @@ public class FirstPersonCamera : MonoBehaviour
     private float bobTimer;
 
     private Vector3 startPosition;
+    private Quaternion startRotation = Quaternion.identity;
     private Vector3 bobOffset;
     private Vector3 shakeOffset;
+    private Vector3 shakeEulerOffset;
 
     private float shakeTimer;
     private float shakeDuration;
     private float shakeMagnitude;
+    private float shakeRotMagnitude;
 
     public float MouseX { get; private set; }
     public float MouseY { get; private set; }
@@ -84,7 +87,10 @@ public class FirstPersonCamera : MonoBehaviour
     private void Awake()
     {
         if (cameraEffects != null)
+        {
             startPosition = cameraEffects.localPosition;
+            startRotation = cameraEffects.localRotation;
+        }
 
         if (cameraPivot != null)
             pitch = Mathf.DeltaAngle(
@@ -260,37 +266,73 @@ public class FirstPersonCamera : MonoBehaviour
 
     private void HandleShake()
     {
+        // Use unscaledDeltaTime (only while Time.timeScale > 0) so combat screen shake punches
+        // immediately even during single-player hitstop slow-freeze, while pausing cleanly in menus.
+        float dt = Time.timeScale > 0f ? Time.unscaledDeltaTime : 0f;
         if (!enableShake || shakeTimer <= 0f)
         {
             shakeOffset = Vector3.Lerp(
                 shakeOffset,
                 Vector3.zero,
-                Time.deltaTime * shakeRecoverySpeed
+                dt * shakeRecoverySpeed
+            );
+            shakeEulerOffset = Vector3.Lerp(
+                shakeEulerOffset,
+                Vector3.zero,
+                dt * shakeRecoverySpeed
             );
 
             return;
         }
 
-        shakeTimer -= Time.deltaTime;
+        shakeTimer = Mathf.Max(0f, shakeTimer - dt);
 
         float fade = shakeDuration > 0f
             ? Mathf.Clamp01(shakeTimer / shakeDuration)
             : 0f;
+        float smoothFade = fade * fade;
 
         shakeOffset =
             Random.insideUnitSphere *
             shakeMagnitude *
-            fade;
+            smoothFade;
+
+        if (shakeRotMagnitude > 0.001f)
+        {
+            shakeEulerOffset = new Vector3(
+                Random.Range(-1f, 1f) * shakeRotMagnitude * 0.7f * smoothFade,
+                Random.Range(-1f, 1f) * shakeRotMagnitude * 0.45f * smoothFade,
+                Random.Range(-1f, 1f) * shakeRotMagnitude * smoothFade
+            );
+        }
+        else
+        {
+            shakeEulerOffset = Vector3.zero;
+        }
     }
 
     public void ShakeCamera(float duration, float magnitude)
     {
+        ShakeCamera(duration, magnitude, magnitude * 14f);
+    }
+
+    public void ShakeCamera(float duration, float magnitude, float rotationDegrees)
+    {
         if (!enableShake || duration <= 0f || magnitude <= 0f)
             return;
+
+        // Keep stronger ongoing shake if active; extend timer smoothly.
+        if (shakeTimer > 0f && shakeMagnitude > magnitude)
+        {
+            shakeTimer = Mathf.Max(shakeTimer, duration);
+            shakeDuration = Mathf.Max(shakeDuration, shakeTimer);
+            return;
+        }
 
         shakeDuration = duration;
         shakeTimer = duration;
         shakeMagnitude = magnitude;
+        shakeRotMagnitude = Mathf.Max(0f, rotationDegrees);
     }
 
     // =========================================================
@@ -304,6 +346,8 @@ public class FirstPersonCamera : MonoBehaviour
 
         cameraEffects.localPosition =
             startPosition + bobOffset + shakeOffset;
+        cameraEffects.localRotation =
+            startRotation * Quaternion.Euler(shakeEulerOffset);
     }
 
     // =========================================================

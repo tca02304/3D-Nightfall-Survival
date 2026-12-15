@@ -33,13 +33,13 @@ namespace DucThanh
         [Tooltip("Bật/tắt tính năng tua nhanh")]
         [SerializeField] private bool enableFastForward = true;
 
-        [Tooltip("Phím kích hoạt tua nhanh thời gian (mặc định phím P)")]
-        [SerializeField] private KeyCode fastForwardKey = KeyCode.P;
+        [Tooltip("Phím kích hoạt tua nhanh thời gian (mặc định phím M)")]
+        [SerializeField] private KeyCode fastForwardKey = KeyCode.M;
 
         [Tooltip("Hệ số tua nhanh khi ấn giữ hoặc bật toggle (ví dụ: 60x nghĩa là 1 giây trôi qua 1 giờ trong game)")]
         [SerializeField] private float fastForwardMultiplier = 60f;
 
-        [Tooltip("Nếu tích chọn: Nhấn P một lần để bật/tắt (Toggle). Nếu bỏ tích: Giữ phím P để tua, nhả ra thì quay lại tốc độ bình thường.")]
+        [Tooltip("Nếu tích chọn: Nhấn M một lần để bật/tắt (Toggle). Nếu bỏ tích: Giữ phím M để tua, nhả ra thì quay lại tốc độ bình thường.")]
         [SerializeField] private bool toggleFastForward = false;
 
         private bool isFastForwardActive = false;
@@ -315,14 +315,15 @@ namespace DucThanh
         {
             switch (code)
             {
-                case KeyCode.P: return Key.P;
+                case KeyCode.M: return Key.M;
                 case KeyCode.N: return Key.N;
+                case KeyCode.P: return Key.P;
                 case KeyCode.Space: return Key.Space;
                 case KeyCode.T: return Key.T;
                 case KeyCode.F: return Key.F;
                 default:
                     if (Enum.TryParse(code.ToString(), out Key parsedKey)) return parsedKey;
-                    return Key.P;
+                    return Key.None;
             }
         }
 #endif

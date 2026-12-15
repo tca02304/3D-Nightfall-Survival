@@ -21,6 +21,19 @@ public class DraggableItem : MonoBehaviour,
 
     private int dragAmount;
 
+    public static int GetDisplayedSlotAmount(int slotIndex, int actualAmount)
+    {
+        if (ActiveDrag != null && ActiveDrag.sourceSlot != null && ActiveDrag.sourceSlot.SlotIndex == slotIndex)
+            return Mathf.Max(0, actualAmount - ActiveDrag.dragAmount);
+        return actualAmount;
+    }
+
+    public static void SyncActiveSourceVisual()
+    {
+        if (ActiveDrag != null)
+            ActiveDrag.SyncSourceVisual();
+    }
+
     private void Awake()
     {
         canvas = GetComponentInParent<Canvas>();
@@ -86,11 +99,9 @@ public class DraggableItem : MonoBehaviour,
         }
 
         ActiveDrag = this;
-        bool hideSource = dragAmount >= data.Amount;
-        canvasGroup.alpha = hideSource ? 0f : 1f;
         canvasGroup.blocksRaycasts = false;
-        itemUI?.SetDragHidden(hideSource);
         eventData.eligibleForClick = false;
+        SyncSourceVisual();
         UpdateGhostAmount();
         UpdateGhostPosition(eventData);
     }
@@ -218,9 +229,11 @@ public class DraggableItem : MonoBehaviour,
         UpdateGhostAmount();
         if (dragAmount <= 0)
             CompleteExternalDrop();
+        else
+            SyncSourceVisual();
     }
 
-    // Transfer exactly one Item into an empty Slot or a compatible stack
+    // Transfer exactly one Item into an empty Slot, a compatible stack, or place 1 back into the source Slot.
     public bool TryPlaceOneOnSlot(int targetSlotIndex)
     {
         InventoryManager inventory = InventoryManager.Instance;
@@ -230,13 +243,31 @@ public class DraggableItem : MonoBehaviour,
 
         int sourceIndex = sourceSlot.SlotIndex;
         if (sourceIndex < 0 || sourceIndex >= inventory.Slots.Count ||
-            targetSlotIndex < 0 || targetSlotIndex >= inventory.Slots.Count ||
-            sourceIndex == targetSlotIndex)
+            targetSlotIndex < 0 || targetSlotIndex >= inventory.Slots.Count)
             return false;
 
         InventorySlotData source = inventory.Slots[sourceIndex];
+        if (source == null || source.isEmpty() || source.Amount <= 0)
+            return false;
+
+        // Placing 1 item back into the originating slot while dragging:
+        // Source slot still owns the full pending stack in InventoryManager, so reducing dragAmount
+        // leaves 1 more item in the source slot without mutating network/inventory state prematurely.
+        // If the remaining dragged stack is later dropped on an invalid UI spot, CleanupDrag()
+        // merges everything back cleanly into sourceIndex with zero item loss or duplication.
+        if (sourceIndex == targetSlotIndex)
+        {
+            dragAmount = Mathf.Min(Mathf.Max(0, dragAmount - 1), source.Amount);
+            UpdateGhostAmount();
+            if (dragAmount <= 0)
+                CompleteExternalDrop();
+            else
+                SyncSourceVisual();
+            return true;
+        }
+
         InventorySlotData target = inventory.Slots[targetSlotIndex];
-        if (source == null || target == null || source.isEmpty() || source.Amount <= 0)
+        if (target == null)
             return false;
 
         if (!target.isEmpty() &&
@@ -250,6 +281,8 @@ public class DraggableItem : MonoBehaviour,
         UpdateGhostAmount();
         if (dragAmount <= 0)
             CompleteExternalDrop();
+        else
+            SyncSourceVisual();
         return true;
     }
 
@@ -277,24 +310,92 @@ public class DraggableItem : MonoBehaviour,
         UpdateGhostAmount();
         if (dragAmount <= 0)
             CompleteExternalDrop();
+        else
+            SyncSourceVisual();
         return true;
     }
 
-    // Restore the original Icon & Durability bar and remove its ghost without affecting Inventory data
+    // Keep source slot visual strictly synchronized with (actualSlotAmount - dragAmount) during an active drag.
+    private void SyncSourceVisual()
+    {
+        if (ActiveDrag != this || sourceSlot == null)
+            return;
+
+        InventoryManager inventory = InventoryManager.Instance;
+        if (inventory == null || sourceSlot.SlotIndex < 0 || sourceSlot.SlotIndex >= inventory.Slots.Count)
+        {
+            CompleteExternalDrop();
+            return;
+        }
+
+        InventorySlotData slot = inventory.Slots[sourceSlot.SlotIndex];
+        if (slot == null || slot.isEmpty() || slot.Amount <= 0)
+        {
+            CompleteExternalDrop();
+            return;
+        }
+
+        if (dragAmount > slot.Amount)
+        {
+            dragAmount = slot.Amount;
+            UpdateGhostAmount();
+        }
+
+        int shownInSource = Mathf.Max(0, slot.Amount - dragAmount);
+        bool hideSource = shownInSource <= 0;
+
+        if (canvasGroup != null)
+        {
+            canvasGroup.alpha = hideSource ? 0f : 1f;
+            canvasGroup.blocksRaycasts = false;
+        }
+
+        if (itemUI != null)
+        {
+            itemUI.SetDragHidden(hideSource);
+            if (!hideSource)
+                itemUI.SetAmount(shownInSource);
+        }
+    }
+
+    // Restore the original Icon, exact stack count & Durability bar and remove its ghost without affecting Inventory data
     private void CleanupDrag()
     {
+        ItemSlot restoredSlot = sourceSlot;
+
+        if (ActiveDrag == this)
+        {
+            ActiveDrag = null;
+            UIDragGhost.Hide();
+        }
+
         if (canvasGroup != null)
         {
             canvasGroup.blocksRaycasts = true;
             canvasGroup.alpha = 1f;
         }
 
-        itemUI?.SetDragHidden(false);
-
-        if (ActiveDrag == this)
+        if (itemUI != null)
         {
-            ActiveDrag = null;
-            UIDragGhost.Hide();
+            itemUI.SetDragHidden(false);
+            InventoryManager inventory = InventoryManager.Instance;
+            if (inventory != null && restoredSlot != null &&
+                restoredSlot.SlotIndex >= 0 && restoredSlot.SlotIndex < inventory.Slots.Count)
+            {
+                InventorySlotData slot = inventory.Slots[restoredSlot.SlotIndex];
+                if (slot == null || slot.isEmpty() || slot.Amount <= 0)
+                {
+                    itemUI.ClearItem();
+                }
+                else
+                {
+                    ItemData itemData = inventory.GetItemData(slot.ItemId);
+                    if (itemData != null)
+                        itemUI.SetItem(itemData, slot.Amount, slot.CurrentDurability, slot.MaxDurability);
+                    else
+                        itemUI.SetAmount(slot.Amount);
+                }
+            }
         }
     }
 

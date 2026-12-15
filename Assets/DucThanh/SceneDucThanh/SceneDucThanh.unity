@@ -374,7 +374,7 @@ MonoBehaviour:
   startHour: 20
   pauseTime: 0
   enableFastForward: 1
-  fastForwardKey: 112
+  fastForwardKey: 109
   fastForwardMultiplier: 60
   toggleFastForward: 0
   enableDebugKeys: 1
@@ -2931,8 +2931,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playerStats: {fileID: 0}
   healthBarFill: {fileID: 1777870904}
+  delayedHealthFill: {fileID: 0}
   healthSlider: {fileID: 247757340}
   healthText: {fileID: 1180104497}
+  shieldBarContainer: {fileID: 0}
+  shieldBarFill: {fileID: 0}
+  delayedShieldFill: {fileID: 0}
+  shieldText: {fileID: 0}
+  delayedFillColor: {r: 1, g: 1, b: 1, a: 1}
+  delayedWaitTime: 0.5
+  delayedShrinkSpeed: 0.5
   hungerBarFill: {fileID: 1142925608}
   hungerSlider: {fileID: 2134458229}
   hungerText: {fileID: 452646028}

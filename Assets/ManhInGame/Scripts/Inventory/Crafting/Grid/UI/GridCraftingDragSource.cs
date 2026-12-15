@@ -19,11 +19,19 @@ public sealed class GridCraftingDragSource : MonoBehaviour,
     private int dragAmount;
     private Canvas canvas;
     private CanvasGroup canvasGroup;
+    private GridCraftingUI ownerUi;
 
     public static GridCraftingDragSource ActiveDrag { get; private set; }
     public int CellIndex => cellIndex;
     public bool IsResult => isResult;
     public int DragAmount => dragAmount;
+
+    public static int GetDisplayedCellAmount(int index, int actualAmount)
+    {
+        if (ActiveDrag != null && !ActiveDrag.isResult && ActiveDrag.dragging && ActiveDrag.cellIndex == index)
+            return Mathf.Max(0, actualAmount - ActiveDrag.dragAmount);
+        return actualAmount;
+    }
 
     public static void CancelActiveDrag()
     {
@@ -43,6 +51,7 @@ public sealed class GridCraftingDragSource : MonoBehaviour,
     {
         canvasGroup = GetComponent<CanvasGroup>();
         canvas = GetComponentInParent<Canvas>();
+        ownerUi = GetComponentInParent<GridCraftingUI>();
     }
 
     public void OnInitializePotentialDrag(PointerEventData eventData)
@@ -101,14 +110,14 @@ public sealed class GridCraftingDragSource : MonoBehaviour,
             ? new Vector2(selfRect.rect.width * Mathf.Abs(selfRect.lossyScale.x), selfRect.rect.height * Mathf.Abs(selfRect.lossyScale.y))
             : new Vector2(76f, 76f) * scaleFactor;
 
+        if (ownerUi == null) ownerUi = GetComponentInParent<GridCraftingUI>();
         UIDragGhost.Show(image.sprite, amount, eventData.position, size);
         ActiveDrag = this;
         dragging = true;
         dragAmount = amount;
-        bool hideSource = isResult || amount >= availableAmount;
-        canvasGroup.alpha = hideSource ? 0f : 1f;
         canvasGroup.blocksRaycasts = false;
         eventData.eligibleForClick = false;
+        SyncSourceVisual();
         UpdateGhost(eventData);
     }
 
@@ -128,6 +137,25 @@ public sealed class GridCraftingDragSource : MonoBehaviour,
         if (!dragging || ActiveDrag != this || isResult || controller == null || dragAmount <= 0)
             return false;
 
+        // Right-clicking the originating crafting cell while dragging places 1 item back into that cell.
+        if (targetCell == cellIndex)
+        {
+            GridIngredient current = controller.GetCell(cellIndex);
+            if (current.itemId <= 0 || current.amount <= 0)
+            {
+                Cleanup();
+                return false;
+            }
+
+            dragAmount = Mathf.Min(Mathf.Max(0, dragAmount - 1), current.amount);
+            UIDragGhost.UpdateAmount(dragAmount);
+            if (dragAmount <= 0)
+                Cleanup();
+            else
+                SyncSourceVisual();
+            return true;
+        }
+
         int moved = controller.TryMoveAmountBetweenCells(cellIndex, targetCell, 1);
         if (moved <= 0)
             return false;
@@ -136,6 +164,8 @@ public sealed class GridCraftingDragSource : MonoBehaviour,
         UIDragGhost.UpdateAmount(dragAmount);
         if (dragAmount <= 0)
             Cleanup();
+        else
+            SyncSourceVisual();
         return true;
     }
 
@@ -152,7 +182,47 @@ public sealed class GridCraftingDragSource : MonoBehaviour,
         UIDragGhost.UpdateAmount(dragAmount);
         if (dragAmount <= 0)
             Cleanup();
+        else
+            SyncSourceVisual();
         return true;
+    }
+
+    private void SyncSourceVisual()
+    {
+        if (!dragging || ActiveDrag != this || controller == null)
+            return;
+
+        if (isResult)
+        {
+            if (canvasGroup != null)
+            {
+                canvasGroup.alpha = 0f;
+                canvasGroup.blocksRaycasts = false;
+            }
+            return;
+        }
+
+        GridIngredient cell = controller.GetCell(cellIndex);
+        if (cell.itemId <= 0 || cell.amount <= 0)
+        {
+            Cleanup();
+            return;
+        }
+
+        if (dragAmount > cell.amount)
+        {
+            dragAmount = cell.amount;
+            UIDragGhost.UpdateAmount(dragAmount);
+        }
+
+        int shown = Mathf.Max(0, cell.amount - dragAmount);
+        if (canvasGroup != null)
+        {
+            canvasGroup.alpha = shown <= 0 ? 0f : 1f;
+            canvasGroup.blocksRaycasts = false;
+        }
+
+        ownerUi?.Refresh();
     }
 
     public bool DropOnInventory(int targetSlotIndex)
@@ -195,6 +265,7 @@ public sealed class GridCraftingDragSource : MonoBehaviour,
 
     private void Cleanup()
     {
+        bool wasActive = dragging || ActiveDrag == this;
         dragging = false;
         dragAmount = 0;
         if (canvasGroup != null)
@@ -207,5 +278,7 @@ public sealed class GridCraftingDragSource : MonoBehaviour,
             ActiveDrag = null;
             UIDragGhost.Hide();
         }
+        if (wasActive && ownerUi != null && ownerUi.isActiveAndEnabled)
+            ownerUi.Refresh();
     }
 }

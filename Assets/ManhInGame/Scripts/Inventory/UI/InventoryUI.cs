@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 public class InventoryUI : MonoBehaviour
@@ -41,6 +42,26 @@ public class InventoryUI : MonoBehaviour
             }
         }
         CacheInventorySlots();
+        NormalizeEquipmentPlaceholderLabels();
+    }
+
+    private void NormalizeEquipmentPlaceholderLabels()
+    {
+        Transform equipRoot = transform.Find("EquipmentSlots");
+        if (equipRoot == null) return;
+        foreach (var tmp in equipRoot.GetComponentsInChildren<TMP_Text>(true))
+        {
+            if (tmp == null || tmp.name != "PlaceholderText") continue;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Overflow;
+            tmp.margin = Vector4.zero;
+            RectTransform rt = tmp.rectTransform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = Vector2.zero;
+        }
     }
 
     void Start()
@@ -210,8 +231,15 @@ public class InventoryUI : MonoBehaviour
                 continue;
             }
 
-            // [FIX] Show sprite, amount, and durability bar.
-            itemUI.SetItem(itemData, data.Amount, data.CurrentDurability, data.MaxDurability);
+            // [FIX] Show sprite, amount (respecting any active split-1 drag), and durability bar.
+            int displayAmount = DraggableItem.GetDisplayedSlotAmount(i, data.Amount);
+            itemUI.SetItem(itemData, displayAmount > 0 ? displayAmount : data.Amount, data.CurrentDurability, data.MaxDurability);
+            if (DraggableItem.ActiveDrag != null &&
+                DraggableItem.ActiveDrag.sourceSlot != null &&
+                DraggableItem.ActiveDrag.sourceSlot.SlotIndex == i)
+            {
+                DraggableItem.SyncActiveSourceVisual();
+            }
         }
 
         // [KEEP] Existing shared CursorSlot UI logic.
