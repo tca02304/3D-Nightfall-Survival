@@ -724,6 +724,11 @@ public static class GameItemsCatalogVerifier
             {
                 errors.Add($"Custom shader '{sh.name}' ({sp}) is NOT in GraphicsSettings.asset AlwaysIncludedShaders (risk of stripping in .exe build).");
             }
+            string shaderText = System.IO.File.Exists(sp) ? System.IO.File.ReadAllText(sp) : "";
+            if (shaderText.Contains("Universal Render Pipeline/Lit"))
+            {
+                errors.Add($"Custom shader '{sh.name}' ({sp}) references 'Universal Render Pipeline/Lit' (causes 1M+ shader variants build failure when AlwaysIncluded).");
+            }
             report.Add($"[SHADER] {sh.name,-28} | error={ShaderUtil.ShaderHasError(sh)} | alwaysIncluded={graphicsAssetText.Contains(guid)}");
         }
 

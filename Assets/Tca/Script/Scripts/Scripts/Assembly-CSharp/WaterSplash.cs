@@ -15,7 +15,7 @@ public class WaterSplash : MonoBehaviour
 
 	private void SlowUpdate()
 	{
-		if (World.Instance == null || World.Instance.water == null)
+		if (splashFx == null || World.Instance == null || World.Instance.water == null)
 		{
 			return;
 		}
@@ -26,13 +26,15 @@ public class WaterSplash : MonoBehaviour
 			if (position.y > y)
 			{
 				Vector3 forward = position - lastPos;
-				Object.Instantiate(splashFx, base.transform.position, Quaternion.LookRotation(forward));
+				Quaternion rot = forward.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(forward) : Quaternion.identity;
+				Object.Instantiate(splashFx, base.transform.position, rot);
 			}
 		}
 		else if (position.y < y)
 		{
 			Vector3 forward2 = position - lastPos;
-			Object.Instantiate(splashFx, base.transform.position, Quaternion.LookRotation(forward2));
+			Quaternion rot2 = forward2.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(forward2) : Quaternion.identity;
+			Object.Instantiate(splashFx, base.transform.position, rot2);
 		}
 		lastPos = position;
 	}
