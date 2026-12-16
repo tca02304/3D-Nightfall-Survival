@@ -96,6 +96,14 @@ namespace Nightfall.Stats
                 return true;
             }
 
+            if (TryFindNativeVisualEyes(headBone, out Transform nativeL, out Transform nativeR))
+            {
+                leftEye = nativeL.gameObject;
+                rightEye = nativeR.gameObject;
+                SyncLayer();
+                return true;
+            }
+
             // Clean up any partial eye state before rebuilding cleanly.
             RemoveExistingEyes(headBone);
 
@@ -116,6 +124,42 @@ namespace Nightfall.Stats
 
             SyncLayer();
             return HasEyesAttached;
+        }
+
+        /// <summary>
+        /// Finds the native eye meshes imported with NewPlayerVisual.prefab ("Eye" and "Eye (1)")
+        /// without modifying their materials or spawning duplicate spheres on top of them.
+        /// </summary>
+        public static bool TryFindNativeVisualEyes(Transform head, out Transform left, out Transform right)
+        {
+            left = null;
+            right = null;
+            if (head == null) return false;
+
+            Transform first = null;
+            Transform second = null;
+            for (int i = 0; i < head.childCount; i++)
+            {
+                Transform c = head.GetChild(i);
+                if (c.name == "Eye" || c.name.StartsWith("Eye (", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    if (first == null) first = c;
+                    else if (second == null) { second = c; break; }
+                }
+            }
+            if (first == null || second == null) return false;
+
+            if (first.localPosition.x <= second.localPosition.x)
+            {
+                left = first;
+                right = second;
+            }
+            else
+            {
+                left = second;
+                right = first;
+            }
+            return true;
         }
 
         public static void BuildEyesOnHead(

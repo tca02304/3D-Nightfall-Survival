@@ -1,4 +1,3 @@
-using Nightfall.Stats;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -21,12 +20,9 @@ public class MobHealthBar : MonoBehaviour
 
     private Transform barTransform;
     private Image fillImage;
-    private Image delayedFillImage;
     private Text hpText;
     private Camera targetCamera;
     private float targetFill = 1f;
-    private float delayedFill = 1f;
-    private float delayedTimer = 0f;
     private bool isDead = false;
 
     private void Awake()
@@ -73,14 +69,11 @@ public class MobHealthBar : MonoBehaviour
         // 2. BILLBOARD: Luôn luôn quay mặt đối diện chuẩn xác với Camera
         barTransform.rotation = targetCamera.transform.rotation;
 
-        // 3. Thanh máu chính tụt ngay; lớp trắng phía sau co mượt về sau
+        // 3. Hiệu ứng rút máu mượt mà
         if (fillImage != null)
         {
-            if (targetFill < fillImage.fillAmount)
-                fillImage.fillAmount = targetFill;
-            else
-                fillImage.fillAmount = Mathf.Lerp(fillImage.fillAmount, targetFill, Time.deltaTime * 10f);
-
+            fillImage.fillAmount = Mathf.Lerp(fillImage.fillAmount, targetFill, Time.deltaTime * 10f);
+            
             // Đổi màu theo lượng máu còn lại
             if (fillImage.fillAmount > 0.5f)
             {
@@ -90,20 +83,6 @@ public class MobHealthBar : MonoBehaviour
             {
                 fillImage.color = Color.Lerp(lowHealthColor, midHealthColor, fillImage.fillAmount * 2f);
             }
-        }
-
-        if (delayedFillImage != null)
-        {
-            if (delayedFill > targetFill)
-            {
-                if (delayedTimer > 0f) delayedTimer -= Time.unscaledDeltaTime;
-                else delayedFill = Mathf.MoveTowards(delayedFill, targetFill, CombatHitFeedback.DefaultDelayedShrinkSpeed * Time.unscaledDeltaTime);
-            }
-            else
-            {
-                delayedFill = targetFill;
-            }
-            delayedFillImage.fillAmount = delayedFill;
         }
     }
 
@@ -134,19 +113,7 @@ public class MobHealthBar : MonoBehaviour
 
     private void UpdateBarDisplay(float current, float max)
     {
-        float nextFill = (max > 0) ? Mathf.Clamp01(current / max) : 0f;
-        if (nextFill < targetFill)
-        {
-            delayedFill = Mathf.Max(delayedFill, targetFill);
-            delayedTimer = CombatHitFeedback.DefaultDelayedWaitTime;
-            if (fillImage != null) fillImage.fillAmount = nextFill;
-            if (delayedFillImage != null) delayedFillImage.fillAmount = delayedFill;
-        }
-        else if (nextFill > delayedFill)
-        {
-            delayedFill = nextFill;
-        }
-        targetFill = nextFill;
+        targetFill = (max > 0) ? Mathf.Clamp01(current / max) : 0f;
 
         if (hpText != null)
         {
@@ -164,7 +131,7 @@ public class MobHealthBar : MonoBehaviour
         }
 
         // Tắt AI và Animator
-        var navAI = GetComponent<NavMeshEnemyAI>();
+        var navAI = GetComponent<NavMeshGoblinAI>();
         if (navAI != null) navAI.enabled = false;
 
         var gAI = GetComponent<GoblinAI>();
@@ -219,19 +186,6 @@ public class MobHealthBar : MonoBehaviour
         Image bgImg = bgObj.AddComponent<Image>();
         bgImg.sprite = whiteSprite;
         bgImg.color = backgroundColor;
-
-        // 2.5. Delayed White Trail Fill (Nằm ngay sau thanh máu chính)
-        GameObject delayedObj = new GameObject("DelayedFill");
-        delayedObj.transform.SetParent(barTransform, false);
-        RectTransform delayedRect = delayedObj.AddComponent<RectTransform>();
-        delayedRect.anchorMin = new Vector2(0.03f, 0.15f);
-        delayedRect.anchorMax = new Vector2(0.97f, 0.85f);
-        delayedRect.sizeDelta = Vector2.zero;
-        delayedFillImage = delayedObj.AddComponent<Image>();
-        CombatHitFeedback.EnforcePureWhiteFill(delayedFillImage);
-        delayedFillImage.type = Image.Type.Filled;
-        delayedFillImage.fillMethod = Image.FillMethod.Horizontal;
-        delayedFillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
 
         // 3. Foreground Fill Image (Thanh máu)
         GameObject fillObj = new GameObject("Fill");

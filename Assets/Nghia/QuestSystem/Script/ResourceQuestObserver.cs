@@ -3,90 +3,39 @@ using UnityEngine;
 
 public class ResourceQuestObserver : MonoBehaviour
 {
-    private ResourceInventory legacyInventory;
-    private bool usingInventoryManager;
+    private ResourceInventory inventory;
 
     private int previousWood;
     private int previousStone;
 
     private void Start()
     {
-        if (InventoryManager.Instance != null)
-        {
-            usingInventoryManager = true;
-            previousWood = CountFromInventoryManager(ResourceType.Wood);
-            previousStone = CountFromInventoryManager(ResourceType.Stone);
-            InventoryManager.Instance.OnInventoryChanged += HandleInventoryManagerChanged;
-            Debug.Log("[Quest] Resource Observer đã đăng ký với InventoryManager.");
-            return;
-        }
+        inventory = ResourceInventory.Instance;
 
-        legacyInventory = ResourceInventory.Instance;
-
-        if (legacyInventory == null)
+        if (inventory == null)
         {
-            Debug.LogWarning(
-                "[Quest] Không tìm thấy InventoryManager hoặc ResourceInventory!"
+            Debug.LogError(
+                "[Quest] Không tìm thấy ResourceInventory!"
             );
             return;
         }
 
         // Lấy số lượng hiện tại làm mốc ban đầu.
-        previousWood = legacyInventory.GetAmount(ResourceType.Wood);
-        previousStone = legacyInventory.GetAmount(ResourceType.Stone);
+        previousWood = inventory.GetAmount(ResourceType.Wood);
+        previousStone = inventory.GetAmount(ResourceType.Stone);
 
         // Đăng ký lắng nghe sự kiện.
-        legacyInventory.OnResourceChanged += HandleResourceChanged;
+        inventory.OnResourceChanged += HandleResourceChanged;
 
-        Debug.Log("[Quest] Resource Observer đã đăng ký với ResourceInventory (fallback).");
+        Debug.Log("[Quest] Resource Observer đã đăng ký.");
     }
 
     private void OnDestroy()
     {
-        if (usingInventoryManager && InventoryManager.Instance != null)
+        if (inventory != null)
         {
-            InventoryManager.Instance.OnInventoryChanged -= HandleInventoryManagerChanged;
+            inventory.OnResourceChanged -= HandleResourceChanged;
         }
-        if (legacyInventory != null)
-        {
-            legacyInventory.OnResourceChanged -= HandleResourceChanged;
-        }
-    }
-
-    private static int CountFromInventoryManager(ResourceType type)
-    {
-        var inv = InventoryManager.Instance;
-        if (inv == null) return 0;
-        int total = 0;
-        var slots = inv.Slots;
-        for (int i = 0; i < slots.Count; i++)
-        {
-            var slot = slots[i];
-            if (slot == null || slot.isEmpty() || slot.Amount <= 0) continue;
-            string code = slot.ItemCode;
-            if (string.IsNullOrEmpty(code) && ItemDatabase.Instance != null)
-            {
-                var def = ItemDatabase.Instance.GetDefinitionById(slot.ItemId);
-                if (def != null) code = def.ItemCode;
-            }
-            if (type == ResourceType.Stone &&
-                (slot.ItemId == 6 || string.Equals(code, "stone", System.StringComparison.OrdinalIgnoreCase)))
-            {
-                total += slot.Amount;
-            }
-            else if (type == ResourceType.Wood &&
-                (slot.ItemId == 1 || (!string.IsNullOrEmpty(code) && code.StartsWith("wood", System.StringComparison.OrdinalIgnoreCase))))
-            {
-                total += slot.Amount;
-            }
-        }
-        return total;
-    }
-
-    private void HandleInventoryManagerChanged()
-    {
-        HandleResourceChanged(ResourceType.Wood, CountFromInventoryManager(ResourceType.Wood));
-        HandleResourceChanged(ResourceType.Stone, CountFromInventoryManager(ResourceType.Stone));
     }
 
     private void HandleResourceChanged(

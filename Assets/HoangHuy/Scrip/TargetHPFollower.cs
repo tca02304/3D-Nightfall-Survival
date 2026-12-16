@@ -1,4 +1,4 @@
-﻿using Nightfall.Stats;
+using Nightfall.Stats;
 using UnityEngine;
 using UnityEngine.UI;
 

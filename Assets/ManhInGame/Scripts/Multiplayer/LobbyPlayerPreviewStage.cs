@@ -2,16 +2,13 @@ using System.Collections.Generic;
 using Nightfall.Stats;
 using UnityEngine;
 using UnityEngine.UI;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 namespace Nightfall.Multiplayer
 {
     /// <summary>
     /// Full-screen shared 3D Multiplayer Lobby Stage (4 standing spots in a horizontal row, Party Animals style).
-    /// Renders all 4 players standing together on a warm Nightfall Survival cabin/camp stage via ONE high-res
-    /// 4x MSAA RenderTexture camera, with live PlayerColorCustomization, smooth Head + Pupil cursor tracking,
+    /// Renders all 4 players standing naturally facing forward on a warm Nightfall Survival cabin/camp stage via ONE high-res
+    /// 4x MSAA RenderTexture camera, with live PlayerColorCustomization (synced via Photon Fusion),
     /// and exact screen-space head projection for overhead names & golden Ready checkmarks.
     /// </summary>
     [DisallowMultipleComponent]
@@ -21,19 +18,14 @@ namespace Nightfall.Multiplayer
 
         [Header("Player Visual Source")]
         [SerializeField] private GameObject playerPrefab;
+        [Tooltip("Optional override. When empty, the Animator Controller of the Player prefab root is reused (Generic rig, Avatar = None).")]
+        [SerializeField] private RuntimeAnimatorController lobbyAnimatorController;
 
         [Header("Shared 3D Stage Render Quality")]
         [SerializeField, Range(640, 2560)] private int renderWidth = 1600;
         [SerializeField, Range(360, 1440)] private int renderHeight = 900;
         [SerializeField] private int msaaSamples = 4;
         [SerializeField] private Color studioBackgroundColor = new Color(0.11f, 0.12f, 0.16f, 1f);
-
-        [Header("Head & Eye Mouse Tracking")]
-        [SerializeField, Range(0f, 35f)] private float maxHeadYaw = 22f;
-        [SerializeField, Range(0f, 22f)] private float maxHeadPitch = 13f;
-        [SerializeField, Range(0f, 0.25f)] private float maxPupilShiftX = 0.14f;
-        [SerializeField, Range(0f, 0.20f)] private float maxPupilShiftY = 0.09f;
-        [SerializeField, Min(1f)] private float trackingSmoothSpeed = 10f;
 
         private sealed class SlotRig
         {
@@ -43,18 +35,6 @@ namespace Nightfall.Multiplayer
             public Transform turntable;
             public GameObject characterGo;
             public Renderer padGlowRenderer;
-            public Transform headBone;
-            public Quaternion headBaseLocalRot;
-            public Quaternion headLastAppliedLocalRot;
-            public bool hasHeadBase;
-            public Transform leftPupil;
-            public Transform rightPupil;
-            public Vector3 leftPupilBasePos;
-            public Vector3 rightPupilBasePos;
-            public float baseYaw;
-            public float userYaw;
-            public float targetUserYaw;
-            public Vector2 currentLook;
             public float characterHeight = 2.0f;
         }
 
@@ -68,6 +48,7 @@ namespace Nightfall.Multiplayer
         private bool built;
 
         public bool IsBuilt => built && stageRoot != null && stageCamera != null;
+        public bool HasPlayerPrefab => playerPrefab != null;
         public int ActiveRenderWidth => renderWidth;
         public int ActiveRenderHeight => renderHeight;
         public int ActiveMsaaSamples => msaaSamples;
@@ -129,20 +110,18 @@ namespace Nightfall.Multiplayer
                 BuildCharacterSlot(i);
             }
 
-            // 2. Position the 4 standing spots cleanly left-to-right from the camera's perspective (+Z looking toward -Z => +X is screen-left)
+            // 2. Position the 4 standing spots cleanly left-to-right, all facing straight forward (yaw = 0)
             float h = Mathf.Max(1.6f, stageCharHeight);
             float spacing = h * 0.78f;
             float[] xFactors = { 1.5f, 0.5f, -0.5f, -1.5f };
-            float[] yawAngles = { -10f, -3f, 3f, 10f };
 
             for (int i = 0; i < MaxSlots; i++)
             {
                 SlotRig s = slots[i];
-                s.baseYaw = yawAngles[i];
                 if (s.spotRoot != null)
                     s.spotRoot.localPosition = new Vector3(xFactors[i] * spacing, 0f, 0f);
                 if (s.turntable != null)
-                    s.turntable.localRotation = Quaternion.Euler(0f, s.baseYaw, 0f);
+                    s.turntable.localRotation = Quaternion.identity;
             }
 
             // 3. Build warm Nightfall Survival 3D cabin/camp backdrop & lighting scaled cleanly to character height
@@ -167,8 +146,19 @@ namespace Nightfall.Multiplayer
             SlotRig s = slots[index];
             s.active = occupied;
 
+            bool becameActive = s.characterGo != null && !s.characterGo.activeSelf && occupied;
             if (s.characterGo != null && s.characterGo.activeSelf != occupied)
                 s.characterGo.SetActive(occupied);
+
+            if (becameActive && s.characterGo != null)
+            {
+                var anim = s.characterGo.GetComponentInChildren<Animator>(true);
+                if (anim != null && anim.runtimeAnimatorController != null)
+                {
+                    ApplyIdleAnimatorParameters(anim);
+                    anim.Update(0.02f);
+                }
+            }
 
             int clamped = PlayerColorCustomization.ClampIndex(colorIndex);
             if (occupied && s.characterGo != null)
@@ -227,23 +217,18 @@ namespace Nightfall.Multiplayer
 
         public void AddUserYaw(int index, float deltaYaw)
         {
-            if (index < 0 || index >= MaxSlots || slots[index] == null || !slots[index].active) return;
-            slots[index].targetUserYaw += deltaYaw;
+            // Intentionally disabled: lobby characters stand naturally facing straight forward.
         }
 
         public void ResetUserYaw(int index)
         {
-            if (index < 0 || index >= MaxSlots || slots[index] == null) return;
-            slots[index].targetUserYaw = 0f;
+            if (index < 0 || index >= MaxSlots || slots[index] == null || slots[index].turntable == null) return;
+            slots[index].turntable.localRotation = Quaternion.identity;
         }
 
         public RenderTexture GetSlotRenderTexture(int index) => stageRenderTexture;
 
-        public bool HasSlotHeadAndEyes(int index)
-        {
-            if (index < 0 || index >= MaxSlots || slots[index] == null) return false;
-            return slots[index].headBone != null && slots[index].leftPupil != null && slots[index].rightPupil != null;
-        }
+        public bool HasSlotHeadAndEyes(int index) => false;
 
         public void RenderStageNow()
         {
@@ -274,25 +259,47 @@ namespace Nightfall.Multiplayer
 
             if (playerPrefab != null)
             {
-                Transform srcVisual = FindChildRecursive(playerPrefab.transform, "newPlayer") ?? playerPrefab.transform;
-                s.characterGo = Instantiate(srcVisual.gameObject, s.turntable);
-                s.characterGo.name = $"LobbyCharacter_{index}";
+                Transform srcVisual = FindChildRecursive(playerPrefab.transform, "NewPlayerVisual")
+                                      ?? FindChildRecursive(playerPrefab.transform, "newPlayer")
+                                      ?? playerPrefab.transform;
+
+                // Mirror the Player.prefab hierarchy (Animator root -> "GameObject" -> "NewPlayerVisual" -> Armature)
+                // so the Generic clips (paths "GameObject/NewPlayerVisual/Armature/...") bind identically in the Lobby.
+                s.characterGo = new GameObject($"LobbyCharacter_{index}");
+                s.characterGo.transform.SetParent(s.turntable, false);
                 s.characterGo.transform.localPosition = Vector3.zero;
                 s.characterGo.transform.localRotation = Quaternion.identity;
                 s.characterGo.transform.localScale = Vector3.one;
+
+                var pathHolder = new GameObject("GameObject");
+                pathHolder.transform.SetParent(s.characterGo.transform, false);
+
+                GameObject visual = Instantiate(srcVisual.gameObject, pathHolder.transform);
+                visual.name = "NewPlayerVisual";
+                visual.transform.localPosition = Vector3.zero;
+                visual.transform.localRotation = Quaternion.identity;
+                visual.transform.localScale = Vector3.one;
+
+                // Any Animator copied with the visual would fight the holder Animator; only the holder animates.
+                foreach (var stray in visual.GetComponentsInChildren<Animator>(true))
+                    DestroyImmediate(stray);
 
                 StripNonVisualComponents(s.characterGo);
                 SetLayerRecursive(s.characterGo, 0);
                 HideUnassignedArmorMeshes(s.characterGo);
                 EnsurePreviewEyes(s.characterGo, playerPrefab);
-                CacheHeadAndPupils(s);
 
-                var anim = s.characterGo.GetComponentInChildren<Animator>(true);
+                var anim = ConfigureLobbyAnimator(s.characterGo, playerPrefab, index);
                 if (anim != null)
                 {
                     anim.enabled = true;
+                    anim.applyRootMotion = false;
                     anim.updateMode = AnimatorUpdateMode.UnscaledTime;
                     anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                    anim.Rebind();
+                    ApplyIdleAnimatorParameters(anim);
+                    // Advance with a small per-slot phase offset so all 4 characters breathe naturally in arms-down Idle
+                    anim.Update(0.05f + index * 0.45f);
                 }
 
                 // Ground character cleanly at y = 0 using actual main body ("Cube") SkinnedMeshRenderer bounds
@@ -503,6 +510,50 @@ namespace Nightfall.Multiplayer
             r.SetPropertyBlock(mpb);
         }
 
+        private Animator ConfigureLobbyAnimator(GameObject characterGo, GameObject sourcePrefab, int slotIndex)
+        {
+            if (characterGo == null) return null;
+
+            Animator srcAnim = sourcePrefab != null
+                ? (sourcePrefab.GetComponent<Animator>() ?? sourcePrefab.GetComponentInChildren<Animator>(true))
+                : null;
+
+            Animator anim = characterGo.GetComponent<Animator>();
+            if (anim == null)
+                anim = characterGo.AddComponent<Animator>();
+
+            RuntimeAnimatorController targetCtrl = lobbyAnimatorController != null
+                ? lobbyAnimatorController
+                : (srcAnim != null ? srcAnim.runtimeAnimatorController : anim.runtimeAnimatorController);
+
+            // Generic rig: Avatar must stay None so clips drive the real bone localRotations without retargeting.
+            anim.avatar = null;
+            if (targetCtrl != null)
+                anim.runtimeAnimatorController = targetCtrl;
+
+            return anim;
+        }
+
+        private static void ApplyIdleAnimatorParameters(Animator anim)
+        {
+            if (anim == null || anim.runtimeAnimatorController == null) return;
+            foreach (var p in anim.parameters)
+            {
+                if (p.name == "Speed" && p.type == AnimatorControllerParameterType.Float)
+                    anim.SetFloat(p.nameHash, 0f);
+                else if (p.name == "Grounded" && p.type == AnimatorControllerParameterType.Bool)
+                    anim.SetBool(p.nameHash, true);
+                else if (p.name == "Jumping" && p.type == AnimatorControllerParameterType.Bool)
+                    anim.SetBool(p.nameHash, false);
+                else if (p.name == "Eating" && p.type == AnimatorControllerParameterType.Bool)
+                    anim.SetBool(p.nameHash, false);
+                else if (p.name == "Charging" && p.type == AnimatorControllerParameterType.Bool)
+                    anim.SetBool(p.nameHash, false);
+                else if (p.name == "AnimationSpeed" && p.type == AnimatorControllerParameterType.Float)
+                    anim.SetFloat(p.nameHash, 1f);
+            }
+        }
+
         private static bool TryGetBodyBounds(GameObject characterGo, out Bounds bounds)
         {
             bounds = default;
@@ -532,6 +583,19 @@ namespace Nightfall.Multiplayer
         {
             Transform head = FindChildRecursive(characterGo.transform, "Head");
             if (head == null) return;
+
+            // If the model already has built-in eye meshes (e.g., NewPlayerVisual.prefab), keep ALL of them on layer 0.
+            bool foundNativeEye = false;
+            for (int i = 0; i < head.childCount; i++)
+            {
+                Transform child = head.GetChild(i);
+                if (child != null && child.name.IndexOf("Eye", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    SetLayerRecursive(child.gameObject, 0);
+                    foundNativeEye = true;
+                }
+            }
+            if (foundNativeEye) return;
 
             Transform existingL = head.Find(PlayerEyesVisual.LeftEyeName);
             Transform existingR = head.Find(PlayerEyesVisual.RightEyeName);
@@ -563,101 +627,6 @@ namespace Nightfall.Multiplayer
 
             if (left != null) SetLayerRecursive(left, 0);
             if (right != null) SetLayerRecursive(right, 0);
-        }
-
-        private static void CacheHeadAndPupils(SlotRig s)
-        {
-            if (s.characterGo == null) return;
-            s.headBone = FindChildRecursive(s.characterGo.transform, "Head");
-            if (s.headBone == null) return;
-
-            s.headBaseLocalRot = s.headBone.localRotation;
-            s.headLastAppliedLocalRot = s.headBaseLocalRot;
-            s.hasHeadBase = true;
-
-            Transform eyeL = s.headBone.Find(PlayerEyesVisual.LeftEyeName) ?? s.headBone.Find("PreviewEye_L");
-            Transform eyeR = s.headBone.Find(PlayerEyesVisual.RightEyeName) ?? s.headBone.Find("PreviewEye_R");
-            s.leftPupil = eyeL != null ? eyeL.Find("Pupil") : null;
-            s.rightPupil = eyeR != null ? eyeR.Find("Pupil") : null;
-            if (s.leftPupil != null) s.leftPupilBasePos = s.leftPupil.localPosition;
-            if (s.rightPupil != null) s.rightPupilBasePos = s.rightPupil.localPosition;
-        }
-
-        private void LateUpdate()
-        {
-            if (!built || stageCamera == null) return;
-
-            Vector2 mousePos = ReadMouseScreenPosition();
-            float dt = Mathf.Min(0.05f, Time.unscaledDeltaTime);
-
-            for (int i = 0; i < MaxSlots; i++)
-            {
-                SlotRig s = slots[i];
-                if (s == null || !s.active || s.turntable == null) continue;
-
-                s.userYaw = Mathf.Lerp(s.userYaw, s.targetUserYaw, dt * 12f);
-                s.turntable.localRotation = Quaternion.Euler(0f, s.baseYaw + s.userYaw, 0f);
-
-                Vector2 targetLook = ComputeNormalizedMouseOffsetForSlot(s, mousePos);
-
-                float wrappedYaw = Mathf.Abs(Mathf.DeltaAngle(0f, s.userYaw));
-                float frontWeight = 1f - Mathf.SmoothStep(55f, 115f, wrappedYaw);
-                targetLook *= frontWeight;
-
-                s.currentLook = Vector2.Lerp(s.currentLook, targetLook, dt * trackingSmoothSpeed);
-
-                if (s.headBone != null)
-                {
-                    if (s.hasHeadBase && Quaternion.Angle(s.headBone.localRotation, s.headLastAppliedLocalRot) < 0.01f)
-                    {
-                        s.headBone.localRotation = s.headBaseLocalRot;
-                    }
-                    float yawDeg = -s.currentLook.x * maxHeadYaw;
-                    float pitchDeg = -s.currentLook.y * maxHeadPitch;
-                    Quaternion worldDelta = Quaternion.AngleAxis(yawDeg, s.turntable.up) *
-                                            Quaternion.AngleAxis(pitchDeg, s.turntable.right);
-                    s.headBone.rotation = worldDelta * s.headBone.rotation;
-                    s.headLastAppliedLocalRot = s.headBone.localRotation;
-                }
-
-                Vector3 pupilShift = new Vector3(-s.currentLook.x * maxPupilShiftX, s.currentLook.y * maxPupilShiftY, 0f);
-                if (s.leftPupil != null)
-                    s.leftPupil.localPosition = s.leftPupilBasePos + pupilShift;
-                if (s.rightPupil != null)
-                    s.rightPupil.localPosition = s.rightPupilBasePos + pupilShift;
-            }
-        }
-
-        private Vector2 ComputeNormalizedMouseOffsetForSlot(SlotRig s, Vector2 mouseScreenPos)
-        {
-            float screenW = Mathf.Max(1f, Screen.width);
-            float screenH = Mathf.Max(1f, Screen.height);
-
-            Vector2 headScreenCenter = new Vector2(screenW * 0.5f, screenH * 0.58f);
-            if (stageCamera != null && s.spotRoot != null)
-            {
-                Vector3 headWorld = s.headBone != null
-                    ? s.headBone.position
-                    : s.spotRoot.position + new Vector3(0f, s.characterHeight * 0.82f, 0f);
-                Vector3 vp = stageCamera.WorldToViewportPoint(headWorld);
-                if (vp.z > 0.01f)
-                {
-                    headScreenCenter = new Vector2(vp.x * screenW, vp.y * screenH);
-                }
-            }
-
-            float nx = Mathf.Clamp((mouseScreenPos.x - headScreenCenter.x) / (screenW * 0.36f), -1f, 1f);
-            float ny = Mathf.Clamp((mouseScreenPos.y - headScreenCenter.y) / (screenH * 0.36f), -1f, 1f);
-            return new Vector2(nx, ny);
-        }
-
-        private static Vector2 ReadMouseScreenPosition()
-        {
-#if ENABLE_INPUT_SYSTEM
-            if (Mouse.current != null)
-                return Mouse.current.position.ReadValue();
-#endif
-            return Input.mousePosition;
         }
 
         private static void StripNonVisualComponents(GameObject root)

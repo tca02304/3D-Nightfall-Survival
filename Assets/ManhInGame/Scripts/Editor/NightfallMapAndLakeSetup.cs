@@ -27,6 +27,8 @@ public static class NightfallMapAndLakeSetup
     private const string TerrainLayersDir = "Assets/ManhInGame/TerrainLayers";
 
     private const string TexBaseDir = "Assets/HoangHuy/Enviroment Can sua/Game Buffs/Free Stylized Textures/Textures";
+    private const string PureDirtAlbedoPath = "Assets/Asset3D/Texture2D/Ground026_2K_Color.png";
+    private const string PureDirtNormalPath = "Assets/Asset3D/Texture2D/Ground026_2K_Normal.png";
     private const string GrassBladeTexPath = "Assets/HoangHuy/Enviroment Can sua/StylizedGrass/Textures/grassblade.png";
     private const string GrassAltTexPath = "Assets/Asset3D/Texture2D/Grass.png";
 
@@ -933,14 +935,14 @@ public static class NightfallMapAndLakeSetup
 
     private static TerrainLayer[] CreateOrUpdateTerrainLayers(StringBuilder sb)
     {
-        var specs = new (string file, string folder, string prefix, Vector2 tile, float smooth)[]
+        var specs = new (string file, string albedoPath, string normalPath, Vector2 tile, float smooth)[]
         {
-            ("TL_LushGrass.terrainlayer",    "Grass_37",                  "Grass_37",                  new Vector2(12f, 12f), 0.06f),
-            ("TL_ForestFloor.terrainlayer",  "Forest_Ground_38",          "Forest_Ground_38",          new Vector2(14f, 14f), 0.08f),
-            ("TL_RockyDirt.terrainlayer",    "Rocky_Dirt_2",              "Rocky_Dirt_2",              new Vector2(10f, 10f), 0.10f),
-            ("TL_CliffRock.terrainlayer",    "Cliff_Rock_Surface_21",     "Cliff_Rock_Surface_21",     new Vector2(16f, 16f), 0.14f),
-            ("TL_ShoreSand.terrainlayer",    "Rippled_Sand_2",            "Rippled_Sand_2",            new Vector2(9f, 9f),   0.12f),
-            ("TL_LakebedRock.terrainlayer",  "Underwater_Rock_Surface_3", "Underwater_Rock_Surface_3", new Vector2(10f, 10f), 0.20f)
+            ("TL_LushGrass.terrainlayer",    $"{TexBaseDir}/Grass_37/Grass_37_Albedo.png",                                       $"{TexBaseDir}/Grass_37/Grass_37_Normal.png",                                       new Vector2(12f, 12f), 0.06f),
+            ("TL_ForestFloor.terrainlayer",  PureDirtAlbedoPath,                                                                 PureDirtNormalPath,                                                                 new Vector2(14f, 14f), 0.08f),
+            ("TL_RockyDirt.terrainlayer",    $"{TexBaseDir}/Rocky_Dirt_2/Rocky_Dirt_2_Albedo.png",                               $"{TexBaseDir}/Rocky_Dirt_2/Rocky_Dirt_2_Normal.png",                               new Vector2(10f, 10f), 0.10f),
+            ("TL_CliffRock.terrainlayer",    $"{TexBaseDir}/Cliff_Rock_Surface_21/Cliff_Rock_Surface_21_Albedo.png",             $"{TexBaseDir}/Cliff_Rock_Surface_21/Cliff_Rock_Surface_21_Normal.png",             new Vector2(16f, 16f), 0.14f),
+            ("TL_ShoreSand.terrainlayer",    $"{TexBaseDir}/Rippled_Sand_2/Rippled_Sand_2_Albedo.png",                           $"{TexBaseDir}/Rippled_Sand_2/Rippled_Sand_2_Normal.png",                           new Vector2(9f, 9f),   0.12f),
+            ("TL_LakebedRock.terrainlayer",  $"{TexBaseDir}/Underwater_Rock_Surface_3/Underwater_Rock_Surface_3_Albedo.png",     $"{TexBaseDir}/Underwater_Rock_Surface_3/Underwater_Rock_Surface_3_Normal.png",     new Vector2(10f, 10f), 0.20f)
         };
 
         var result = new TerrainLayer[specs.Length];
@@ -955,11 +957,8 @@ public static class NightfallMapAndLakeSetup
                 AssetDatabase.CreateAsset(layer, path);
             }
 
-            string albedoPath = $"{TexBaseDir}/{s.folder}/{s.prefix}_Albedo.png";
-            string normalPath = $"{TexBaseDir}/{s.folder}/{s.prefix}_Normal.png";
-
-            Texture2D albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(albedoPath);
-            Texture2D normal = LoadNormalTextureIfValid(normalPath);
+            Texture2D albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(s.albedoPath);
+            Texture2D normal = LoadNormalTextureIfValid(s.normalPath);
 
             layer.diffuseTexture = albedo;
             layer.normalMapTexture = normal;
@@ -972,7 +971,7 @@ public static class NightfallMapAndLakeSetup
             result[i] = layer;
         }
 
-        sb.AppendLine($"[OK] Prepared {result.Length} stylized PBR TerrainLayers in {TerrainLayersDir}.");
+        sb.AppendLine($"[OK] Prepared {result.Length} PBR TerrainLayers in {TerrainLayersDir} (pure dirt Ground026_2K primary ground).");
         return result;
     }
 

@@ -22,20 +22,24 @@ public sealed class PlayerRigAttack : MonoBehaviour
     [SerializeField] private bool animateWhenEmptyHand = true;
 
     [Header("Attack 1: Forward-Driven Top-Right -> Bottom-Left (Player-relative degrees)")]
-    [SerializeField] private Vector3 attack1WindUpShoulder = new Vector3(-72f, 24f, 18f);
-    [SerializeField] private Vector3 attack1WindUpHand = new Vector3(-68f, -12f, 14f);
-    [SerializeField] private Vector3 attack1ImpactShoulder = new Vector3(-16f, -38f, -20f);
-    [SerializeField] private Vector3 attack1ImpactHand = new Vector3(-12f, -34f, -22f);
-    [SerializeField] private Vector3 attack1FollowShoulder = new Vector3(-8f, -46f, -24f);
-    [SerializeField] private Vector3 attack1FollowHand = new Vector3(-6f, -42f, -26f);
+    [SerializeField] private Vector3 attack1WindUpShoulder = new Vector3(-42f, 20f, 12f);
+    [SerializeField] private Vector3 attack1WindUpHand = new Vector3(-26f, -8f, 8f);
+    [SerializeField] private Vector3 attack1ImpactShoulder = new Vector3(-14f, -32f, -16f);
+    [SerializeField] private Vector3 attack1ImpactHand = new Vector3(-8f, -24f, -14f);
+    [SerializeField] private Vector3 attack1FollowShoulder = new Vector3(-6f, -38f, -18f);
+    [SerializeField] private Vector3 attack1FollowHand = new Vector3(-4f, -30f, -16f);
 
     [Header("Attack 2: Forward-Driven Top-Left -> Bottom-Right (Player-relative degrees)")]
-    [SerializeField] private Vector3 attack2WindUpShoulder = new Vector3(-68f, -30f, -18f);
-    [SerializeField] private Vector3 attack2WindUpHand = new Vector3(-64f, 20f, -16f);
-    [SerializeField] private Vector3 attack2ImpactShoulder = new Vector3(-16f, 30f, 20f);
-    [SerializeField] private Vector3 attack2ImpactHand = new Vector3(-12f, 32f, 20f);
-    [SerializeField] private Vector3 attack2FollowShoulder = new Vector3(-8f, 38f, 24f);
-    [SerializeField] private Vector3 attack2FollowHand = new Vector3(-6f, 40f, 24f);
+    [SerializeField] private Vector3 attack2WindUpShoulder = new Vector3(-40f, -24f, -12f);
+    [SerializeField] private Vector3 attack2WindUpHand = new Vector3(-24f, 14f, -10f);
+    [SerializeField] private Vector3 attack2ImpactShoulder = new Vector3(-14f, 26f, 16f);
+    [SerializeField] private Vector3 attack2ImpactHand = new Vector3(-8f, 24f, 14f);
+    [SerializeField] private Vector3 attack2FollowShoulder = new Vector3(-6f, 32f, 18f);
+    [SerializeField] private Vector3 attack2FollowHand = new Vector3(-4f, 30f, 16f);
+
+    [Header("Safety Clamps (prevent >180 backward arm flip on any rig)")]
+    [SerializeField] private Vector3 maxShoulderAngles = new Vector3(52f, 48f, 32f);
+    [SerializeField] private Vector3 maxHandAngles = new Vector3(36f, 42f, 30f);
 
     [Header("Legacy serialized fields (retained for prefab compatibility)")]
     [SerializeField] private Vector3 shoulderEuler = new Vector3(-45f, -14f, 10f);
@@ -104,9 +108,9 @@ public sealed class PlayerRigAttack : MonoBehaviour
     // Restore only if our previous output is still present, never overwrite a new Animator pose.
     private void Restore()
     {
-        if (handApplied && rightHand != null && Quaternion.Angle(rightHand.localRotation, handAfter) < 0.1f)
+        if (handApplied && rightHand != null && Quaternion.Angle(rightHand.localRotation, handAfter) < 2.0f)
             rightHand.localRotation = handBefore;
-        if (shoulderApplied && rightShoulder != null && Quaternion.Angle(rightShoulder.localRotation, shoulderAfter) < 0.1f)
+        if (shoulderApplied && rightShoulder != null && Quaternion.Angle(rightShoulder.localRotation, shoulderAfter) < 2.0f)
             rightShoulder.localRotation = shoulderBefore;
         handApplied = shoulderApplied = false;
     }
@@ -159,10 +163,27 @@ public sealed class PlayerRigAttack : MonoBehaviour
         }
 
         EvaluateRigAngles(t, combo, out Vector3 sEuler, out Vector3 hEuler);
-        Apply(rightShoulder, sEuler * shoulderRotationScale, out shoulderBefore, out shoulderAfter);
+        Vector3 clampedShoulder = ClampAngles(sEuler * shoulderRotationScale, maxShoulderAngles);
+        Vector3 clampedHand = ClampAngles(hEuler * handRotationScale, maxHandAngles);
+
+        // Guard against frame-to-frame accumulation if Animator did not overwrite the bone this frame.
+        if (shoulderApplied && Quaternion.Angle(rightShoulder.localRotation, shoulderAfter) < 2.0f)
+            rightShoulder.localRotation = shoulderBefore;
+        if (handApplied && Quaternion.Angle(rightHand.localRotation, handAfter) < 2.0f)
+            rightHand.localRotation = handBefore;
+
+        Apply(rightShoulder, clampedShoulder, out shoulderBefore, out shoulderAfter);
         shoulderApplied = true;
-        Apply(rightHand, hEuler * handRotationScale, out handBefore, out handAfter);
+        Apply(rightHand, clampedHand, out handBefore, out handAfter);
         handApplied = true;
+    }
+
+    private static Vector3 ClampAngles(Vector3 euler, Vector3 maxAbs)
+    {
+        return new Vector3(
+            Mathf.Clamp(euler.x, -Mathf.Abs(maxAbs.x), Mathf.Abs(maxAbs.x)),
+            Mathf.Clamp(euler.y, -Mathf.Abs(maxAbs.y), Mathf.Abs(maxAbs.y)),
+            Mathf.Clamp(euler.z, -Mathf.Abs(maxAbs.z), Mathf.Abs(maxAbs.z)));
     }
 
     private void EvaluateRigAngles(float t, int comboIndex, out Vector3 sEuler, out Vector3 hEuler)
@@ -220,9 +241,12 @@ public sealed class PlayerRigAttack : MonoBehaviour
     private void Apply(Transform bone, Vector3 euler, out Quaternion before, out Quaternion after)
     {
         before = bone.localRotation;
-        Quaternion reference = transform.rotation;
-        Quaternion delta = reference * Quaternion.Euler(euler) * Quaternion.Inverse(reference);
-        bone.rotation = delta * bone.rotation;
+        // Build pure Quaternion delta in Player space (never read/write localEulerAngles to avoid 180-degree gimbal flips).
+        Quaternion worldDelta =
+            Quaternion.AngleAxis(euler.y, transform.up) *
+            Quaternion.AngleAxis(euler.x, transform.right) *
+            Quaternion.AngleAxis(euler.z, transform.forward);
+        bone.rotation = worldDelta * bone.rotation;
         after = bone.localRotation;
     }
 

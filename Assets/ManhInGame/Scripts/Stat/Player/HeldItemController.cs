@@ -59,6 +59,8 @@ namespace Nightfall.Stats
         [SerializeField] private Vector3 worldAxeEuler = new Vector3(55f, 90f, 90f);
         [SerializeField] private Vector3 worldPickaxeEuler = new Vector3(55f, 90f, 90f);
         [SerializeField] private Vector3 worldSwordEuler = new Vector3(45f, 90f, 90f);
+        [SerializeField] private bool gripWeaponsAndToolsAtHandle = true;
+        [SerializeField, Range(0.05f, 0.35f)] private float handleGripRatio = 0.18f;
         [SerializeField] private HeldItemPose[] worldPoses = Array.Empty<HeldItemPose>();
         [Header("V32 - Per-item camera swing")]
         [SerializeField] private HeldItemSwingProfile[] swingProfiles = Array.Empty<HeldItemSwingProfile>();
@@ -336,6 +338,7 @@ namespace Nightfall.Stats
             if (armor) size = Mathf.Min(size, Mathf.Max(.01f, maxArmorHandSize));
             lastHandSize = size;
             FitSize(content.transform, size, armor || (centerWorldPrefabGeometry && definition.HeldVisualPrefab == null), armor);
+            AlignWorldVisualGrip(content.transform, definition.ItemCode, isWeapon, isTool, armor, gripWeaponsAndToolsAtHandle, handleGripRatio);
             worldVisual.transform.localPosition = offset;
             foreach (var renderer in worldVisual.GetComponentsInChildren<MeshRenderer>())
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
@@ -447,6 +450,79 @@ namespace Nightfall.Stats
             if (largest > .0001f) content.localScale *= desired / largest;
             if (!centerGeometry) return;
             if (ArmorGeometry.TryBounds(content, out bounds) && content.parent != null)
+            {
+                content.localPosition -= content.parent.InverseTransformVector(bounds.center - content.parent.position);
+            }
+        }
+
+        // Place the exact handle/hilt of weapons & tools (or palm center of all other items) directly at WorldHandSocket (0,0,0),
+        // regardless of where the source prefab's pivot lies or whether HeldVisualPrefab skipped FitSize centering.
+        private static void AlignWorldVisualGrip(Transform content, string itemCode, bool isWeapon, bool isTool, bool armor, bool gripAtHandle, float gripRatio)
+        {
+            if (content == null || content.parent == null) return;
+
+            if (!armor && gripAtHandle && (isWeapon || isTool))
+            {
+                var mf = content.GetComponentInChildren<MeshFilter>(true);
+                if (mf != null && mf.sharedMesh != null)
+                {
+                    Mesh mesh = mf.sharedMesh;
+                    Bounds mb = mesh.bounds;
+                    Vector3 sz = mb.size;
+                    int longest = 0;
+                    if (sz.y > sz.x && sz.y >= sz.z) longest = 1;
+                    else if (sz.z > sz.x && sz.z > sz.y) longest = 2;
+
+                    float majorLen = longest == 0 ? sz.x : (longest == 1 ? sz.y : sz.z);
+                    float minorLen = longest == 0 ? Mathf.Max(sz.y, sz.z) : (longest == 1 ? Mathf.Max(sz.x, sz.z) : Mathf.Max(sz.x, sz.y));
+                    if (majorLen >= 0.0001f && majorLen >= minorLen * 1.15f)
+                    {
+                        Vector3 axisLocal = longest == 0 ? Vector3.right : (longest == 1 ? Vector3.up : Vector3.forward);
+                        Vector3[] verts = mesh.vertices;
+                        float minProj = float.MaxValue, maxProj = float.MinValue;
+                        for (int i = 0; i < verts.Length; i++)
+                        {
+                            float d = Vector3.Dot(verts[i], axisLocal);
+                            if (d < minProj) minProj = d;
+                            if (d > maxProj) maxProj = d;
+                        }
+                        float span = Mathf.Max(0.0001f, maxProj - minProj);
+                        float minSpread = 0f, maxSpread = 0f;
+                        int minCnt = 0, maxCnt = 0;
+                        for (int i = 0; i < verts.Length; i++)
+                        {
+                            float proj = Vector3.Dot(verts[i], axisLocal);
+                            float t = (proj - minProj) / span;
+                            float perp = (verts[i] - axisLocal * proj).magnitude;
+                            if (t < 0.22f) { minSpread += perp; minCnt++; }
+                            else if (t > 0.78f) { maxSpread += perp; maxCnt++; }
+                        }
+                        float avgMin = minCnt > 0 ? minSpread / minCnt : 0f;
+                        float avgMax = maxCnt > 0 ? maxSpread / maxCnt : 0f;
+
+                        string lower = string.IsNullOrEmpty(itemCode) ? string.Empty : itemCode.ToLowerInvariant();
+                        bool isBow = lower.Contains("bow");
+                        bool isSword = IsSwordCode(itemCode);
+                        // Swords taper to a narrow tip (wider hilt/guard); axes & pickaxes are narrow at the wooden handle.
+                        bool handleAtMin = isSword ? (avgMin >= avgMax) : (avgMin <= avgMax);
+                        float effectiveRatio = isBow ? 0.50f : Mathf.Clamp(gripRatio, 0.05f, 0.35f);
+
+                        float gripProj = handleAtMin
+                            ? Mathf.Lerp(minProj, maxProj, effectiveRatio)
+                            : Mathf.Lerp(maxProj, minProj, effectiveRatio);
+
+                        // Exact grip point in mesh-local space (centered on minor axes, positioned at handle along major axis)
+                        Vector3 gripPointMesh = mb.center + axisLocal * (gripProj - Vector3.Dot(mb.center, axisLocal));
+                        Vector3 gripWorld = mf.transform.TransformPoint(gripPointMesh);
+                        Vector3 gripInParent = content.parent.InverseTransformPoint(gripWorld);
+                        content.localPosition -= gripInParent;
+                        return;
+                    }
+                }
+            }
+
+            // All other items (food, materials, blocks, armor, etc.): center geometry cleanly in the right hand palm.
+            if (ArmorGeometry.TryBounds(content, out Bounds bounds))
             {
                 content.localPosition -= content.parent.InverseTransformVector(bounds.center - content.parent.position);
             }

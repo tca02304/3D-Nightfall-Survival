@@ -84,9 +84,8 @@ public class UiSetting : UiBase
 
     public void OnVolumeChanged(float value)
     {
-        float clamped = Mathf.Clamp01(value);
-        Nightfall.Stats.GameplayAudioManager.SetGlobalVolume(clamped);
-        PlayerPrefs.SetFloat("Volume", clamped);
+        Debug.Log("Âm lượng hiện tại: " + value);
+        // Code điều chỉnh AudioMixer
     }
 
     public void OnFullscreenToggled(bool isFullscreen)

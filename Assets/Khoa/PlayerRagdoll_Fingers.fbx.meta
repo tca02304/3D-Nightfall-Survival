@@ -145,12 +145,12 @@ ModelImporter:
       parentName: Torso 1
       position: {x: -0.75699204, y: 2.0897632, z: -0.0000002514571}
       rotation: {x: -0.010545343, y: -0.010990292, z: 0.72064686, w: 0.693135}
-      scale: {x: 1.5051439, y: 0.6805019, z: 1.0000008}
+      scale: {x: 1, y: 1, z: 1}
     - name: Hand.L
       parentName: Shoulder.L
       position: {x: -0.00000018882594, y: 2.056074, z: 0.000000004656613}
       rotation: {x: 0.0318272, y: 0.70664227, z: 0.013519099, w: 0.70672554}
-      scale: {x: 0.9999715, y: 1.0150348, z: 0.98909736}
+      scale: {x: 1, y: 1, z: 1}
     - name: Hand.L_end
       parentName: Hand.L
       position: {x: -0, y: 2.6612356, z: 0}
@@ -235,12 +235,12 @@ ModelImporter:
       parentName: Torso 1
       position: {x: 0.75699204, y: 2.0897632, z: -0.0000002514571}
       rotation: {x: -0.010545343, y: 0.010990292, z: -0.72064686, w: 0.693135}
-      scale: {x: 1.5202574, y: 0.67094386, z: 1.0000008}
+      scale: {x: 1, y: 1, z: 1}
     - name: Hand.R
       parentName: Shoulder.R
       position: {x: 0.00000018882594, y: 2.056074, z: 0.000000004656613}
       rotation: {x: -0.030987622, y: 0.7066842, z: 0.0129970275, w: -0.7067307}
-      scale: {x: 0.9999721, y: 1.0095658, z: 0.99322826}
+      scale: {x: 1, y: 1, z: 1}
     - name: Hand.R_end
       parentName: Hand.R
       position: {x: -0, y: 2.6612356, z: 0}
@@ -392,7 +392,7 @@ ModelImporter:
     rootMotionBoneName: 
     hasTranslationDoF: 0
     hasExtraRoot: 0
-    skeletonHasParents: 1
+    skeletonHasParents: 0
   lastHumanDescriptionAvatarSource: {instanceID: 0}
   autoGenerateAvatarMappingIfUnspecified: 1
   animationType: 2

@@ -8,7 +8,7 @@ namespace Nightfall.Multiplayer
 {
     /// <summary>
     /// Full-screen 3D Stage Multiplayer Room UI (Party Animals–inspired layout):
-    /// - Shared full-screen 4x MSAA 3D survival cabin stage with 4 standing spots & cursor eye tracking
+    /// - Shared full-screen 4x MSAA 3D survival cabin stage with 4 standing spots facing straight forward
     /// - Floating overhead nameplates ("YOU" / player name) + golden Ready checkmark above each 3D model
     /// - Top-Left: Circular "X" Leave Room button back to Home
     /// - Top-Center: Large Room Code pill (auto-generated & auto-hosted on open, click to Copy)
@@ -98,7 +98,7 @@ namespace Nightfall.Multiplayer
                 manager.OnPlayerListChanged += HandlePlayersChanged;
                 manager.DetectInstalledNetworkingSdks();
 
-                if (previewStage != null && manager.PlayerPrefab != null)
+                if (previewStage != null && !previewStage.HasPlayerPrefab && manager.PlayerPrefab != null)
                     previewStage.SetPlayerPrefab(manager.PlayerPrefab);
             }
 

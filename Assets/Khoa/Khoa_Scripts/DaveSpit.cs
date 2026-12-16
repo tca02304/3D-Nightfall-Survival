@@ -33,7 +33,6 @@ public class DaveSpit : MonoBehaviour
     private const float FacingAngle = 15f; // lệch ít hơn góc này mới khạc
 
     private Animator animator;
-    private NavMeshEnemyAI ai;   // có thể không có
     private EnemyStats stats;    // có thể không có
     private NavMeshAgent agent;  // dùng để cho Dave đứng lại khi khạc
     private Transform player;
@@ -46,12 +45,11 @@ public class DaveSpit : MonoBehaviour
     private bool holdStill;       // đang ngắm hoặc đang khạc -> đứng yên
     private const float SpitDuration = 0.9f; // AttackRange chạy khoảng 0.9 giây rồi về Idle
 
-    private bool IsDead => (stats != null && stats.IsDead) || (ai != null && ai.IsDead);
+    private bool IsDead => stats != null && stats.IsDead;
 
     private void Awake()
     {
         animator = GetComponent<Animator>();
-        ai = GetComponent<NavMeshEnemyAI>();
         stats = GetComponent<EnemyStats>();
         agent = GetComponent<NavMeshAgent>();
 
@@ -69,9 +67,6 @@ public class DaveSpit : MonoBehaviour
         holdStill = false;
         if (attackLayer < 0 || IsDead) return;
         if (player == null && !FindPlayer()) return;
-
-        // Đang cắn cận chiến thì không khạc
-        if (ai != null && ai.currentState == NavMeshEnemyAI.AIState.Attack) return;
 
         Vector3 toPlayer = player.position - transform.position;
         if (toPlayer.magnitude > attackRange) return;

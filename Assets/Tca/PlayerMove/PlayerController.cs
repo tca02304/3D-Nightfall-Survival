@@ -201,6 +201,7 @@ namespace DucThanh
 
         public bool IsCharacterGrounded => characterController != null && characterController.isGrounded;
         public float VerticalVelocity => verticalVelocity;
+        public float NormalizedAnimSpeed => Mathf.Clamp(horizontalVelocity.magnitude / Mathf.Max(0.01f, walkSpeed), 0f, 1.5f);
 
         private bool wasGroundedForLanding = true;
         private float airborneTimeForLanding;
@@ -638,7 +639,10 @@ namespace DucThanh
             if (combatAudio != null) combatAudio.BeginSwing(swingSequence);
 
             if (animator != null && HasAnimatorTrigger(animator, AttackHash))
+            {
+                animator.ResetTrigger(AttackHash);
                 animator.SetTrigger(AttackHash);
+            }
 
             if (UsesCoreCombat)
             {

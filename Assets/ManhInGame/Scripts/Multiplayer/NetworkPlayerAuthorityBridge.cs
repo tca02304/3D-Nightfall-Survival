@@ -50,6 +50,8 @@ namespace Nightfall.Multiplayer
         private static readonly int GroundedHash = Animator.StringToHash("Grounded");
         private static readonly int JumpingHash = Animator.StringToHash("Jumping");
         private static readonly int EatingHash = Animator.StringToHash("Eating");
+        private static readonly int AttackHash = Animator.StringToHash("Attack");
+        private static readonly int AnimationSpeedHash = Animator.StringToHash("AnimationSpeed");
 
         public bool IsLocalAuthority => isLocalAuthority;
         public int NetworkPlayerId => networkPlayerId;
@@ -121,7 +123,7 @@ namespace Nightfall.Multiplayer
             if (!local)
             {
                 // Make remote player's body, armor, and eyes visible on Default layer (0) to local player's camera!
-                Transform bodyRoot = transform.Find("GameObject/newPlayer");
+                Transform bodyRoot = transform.Find("GameObject/NewPlayerVisual") ?? transform.Find("GameObject/newPlayer");
                 if (bodyRoot != null)
                 {
                     foreach (var smr in bodyRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true))
@@ -155,14 +157,16 @@ namespace Nightfall.Multiplayer
             }
 
             Vector3 vel = playerController != null ? playerController.Velocity : Vector3.zero;
-            float horizSpeed = new Vector2(vel.x, vel.z).magnitude;
+            float animMoveSpeed = playerController != null
+                ? playerController.NormalizedAnimSpeed
+                : new Vector2(vel.x, vel.z).magnitude / 5f;
 
             return new PlayerNetworkStateSnapshot
             {
                 playerId = networkPlayerId,
                 position = transform.position,
                 yaw = transform.eulerAngles.y,
-                moveSpeed = horizSpeed,
+                moveSpeed = animMoveSpeed,
                 grounded = playerController == null || playerController.IsCharacterGrounded,
                 jumping = playerController != null && !playerController.IsCharacterGrounded && playerController.VerticalVelocity > 0.5f,
                 consuming = playerController != null && playerController.IsConsuming,
@@ -203,9 +207,26 @@ namespace Nightfall.Multiplayer
             if (snapshot.attackSequence != lastAppliedAttackSequence)
             {
                 lastAppliedAttackSequence = snapshot.attackSequence;
-                if (rigAttack != null)
+                if (animator != null && HasAnimatorTrigger(animator, AttackHash))
+                {
+                    animator.ResetTrigger(AttackHash);
+                    animator.SetTrigger(AttackHash);
+                }
+                if (rigAttack != null && rigAttack.isActiveAndEnabled)
                     rigAttack.TriggerNetworkAttack(snapshot.attackComboIndex);
             }
+        }
+
+        private static bool HasAnimatorTrigger(Animator anim, int hash)
+        {
+            if (anim == null || anim.runtimeAnimatorController == null) return false;
+            var parameters = anim.parameters;
+            for (int i = 0; i < parameters.Length; i++)
+            {
+                if (parameters[i].nameHash == hash && parameters[i].type == AnimatorControllerParameterType.Trigger)
+                    return true;
+            }
+            return false;
         }
 
         private void Update()
@@ -227,10 +248,11 @@ namespace Nightfall.Multiplayer
 
             if (animator != null && animator.runtimeAnimatorController != null)
             {
-                animator.SetFloat(SpeedHash, targetSnapshot.moveSpeed);
+                animator.SetFloat(SpeedHash, targetSnapshot.moveSpeed, 0.05f, Time.deltaTime);
                 animator.SetBool(GroundedHash, targetSnapshot.grounded);
                 animator.SetBool(JumpingHash, targetSnapshot.jumping);
                 animator.SetBool(EatingHash, targetSnapshot.consuming);
+                animator.SetFloat(AnimationSpeedHash, targetSnapshot.moveSpeed > 1.05f ? 1.3f : 1f);
             }
         }
     }

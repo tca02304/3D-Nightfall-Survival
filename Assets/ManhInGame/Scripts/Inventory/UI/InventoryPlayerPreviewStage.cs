@@ -127,8 +127,10 @@ public sealed class InventoryPlayerPreviewStage : MonoBehaviour
 
         if (playerPrefab != null)
         {
-            // CRITICAL: newPlayer lives nested at Player/GameObject/newPlayer — MUST search recursively!
-            Transform srcVisual = FindChildRecursive(playerPrefab.transform, "newPlayer") ?? playerPrefab.transform;
+            // Search for NewPlayerVisual first (replaced visual), falling back to legacy newPlayer
+            Transform srcVisual = FindChildRecursive(playerPrefab.transform, "NewPlayerVisual")
+                                  ?? FindChildRecursive(playerPrefab.transform, "newPlayer")
+                                  ?? playerPrefab.transform;
             characterGo = Instantiate(srcVisual.gameObject, turntable);
             characterGo.name = "InventoryPreviewCharacter";
             characterGo.transform.localPosition = Vector3.zero;
@@ -312,6 +314,13 @@ public sealed class InventoryPlayerPreviewStage : MonoBehaviour
         {
             SetLayerRecursive(existingL.gameObject, 0);
             SetLayerRecursive(existingR.gameObject, 0);
+            return;
+        }
+
+        if (PlayerEyesVisual.TryFindNativeVisualEyes(head, out Transform nativeL, out Transform nativeR))
+        {
+            SetLayerRecursive(nativeL.gameObject, 0);
+            SetLayerRecursive(nativeR.gameObject, 0);
             return;
         }
 

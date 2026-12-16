@@ -14,8 +14,6 @@ public class QuestGuideController : MonoBehaviour
 
     private ResourceType currentGuideType;
     private bool isGuiding;
-    private bool subscribedToInventoryManager;
-    private bool subscribedToLegacyInventory;
 
     private void Awake()
     {
@@ -25,78 +23,26 @@ public class QuestGuideController : MonoBehaviour
 
     private void Start()
     {
-        if (playerTarget == null)
-        {
-            var playerObj = GameObject.FindWithTag("Player");
-            if (playerObj != null) playerTarget = playerObj.transform;
-        }
-
-        // Ưu tiên tích hợp với InventoryManager hiện tại của project; giữ tương thích ResourceInventory cũ nếu có.
-        if (InventoryManager.Instance != null)
-        {
-            InventoryManager.Instance.OnInventoryChanged += HandleInventoryManagerChanged;
-            subscribedToInventoryManager = true;
-        }
+        // Đăng ký Observer
         if (ResourceInventory.Instance != null)
         {
             ResourceInventory.Instance.OnResourceChanged += HandleResourceChanged;
-            subscribedToLegacyInventory = true;
         }
-        if (!subscribedToInventoryManager && !subscribedToLegacyInventory)
+        else
         {
-            Debug.LogWarning("[Quest Guide] Không tìm thấy InventoryManager hoặc ResourceInventory lúc Start.");
+            Debug.LogError(
+                "[Quest Guide] Không tìm thấy ResourceInventory!"
+            );
         }
     }
 
     private void OnDestroy()
     {
-        if (subscribedToInventoryManager && InventoryManager.Instance != null)
-        {
-            InventoryManager.Instance.OnInventoryChanged -= HandleInventoryManagerChanged;
-        }
-        if (subscribedToLegacyInventory && ResourceInventory.Instance != null)
+        // Hủy đăng ký Observer
+        if (ResourceInventory.Instance != null)
         {
             ResourceInventory.Instance.OnResourceChanged -= HandleResourceChanged;
         }
-    }
-
-    private int GetResourceAmount(ResourceType type)
-    {
-        if (InventoryManager.Instance != null)
-        {
-            int total = 0;
-            var slots = InventoryManager.Instance.Slots;
-            for (int i = 0; i < slots.Count; i++)
-            {
-                var slot = slots[i];
-                if (slot == null || slot.isEmpty() || slot.Amount <= 0) continue;
-                string code = slot.ItemCode;
-                if (string.IsNullOrEmpty(code) && ItemDatabase.Instance != null)
-                {
-                    var def = ItemDatabase.Instance.GetDefinitionById(slot.ItemId);
-                    if (def != null) code = def.ItemCode;
-                }
-                if (type == ResourceType.Stone &&
-                    (slot.ItemId == 6 || string.Equals(code, "stone", System.StringComparison.OrdinalIgnoreCase)))
-                {
-                    total += slot.Amount;
-                }
-                else if (type == ResourceType.Wood &&
-                    (slot.ItemId == 1 || (!string.IsNullOrEmpty(code) && code.StartsWith("wood", System.StringComparison.OrdinalIgnoreCase))))
-                {
-                    total += slot.Amount;
-                }
-            }
-            return total;
-        }
-        return ResourceInventory.Instance != null ? ResourceInventory.Instance.GetAmount(type) : 0;
-    }
-
-    private void HandleInventoryManagerChanged()
-    {
-        if (!isGuiding) return;
-        int amount = GetResourceAmount(currentGuideType);
-        if (amount > 0) HandleResourceChanged(currentGuideType, amount);
     }
 
     // ==========================================
@@ -118,22 +64,22 @@ public class QuestGuideController : MonoBehaviour
         // Kiểm tra mục tiêu
         if (target == null)
         {
-            Debug.LogWarning(
+            Debug.LogError(
                 "[Quest Guide] Chưa gán mục tiêu " + type
             );
             return;
         }
 
-        if (InventoryManager.Instance == null && ResourceInventory.Instance == null)
+        if (ResourceInventory.Instance == null)
         {
-            Debug.LogWarning(
-                "[Quest Guide] InventoryManager và ResourceInventory đều chưa được khởi tạo!"
+            Debug.LogError(
+                "[Quest Guide] ResourceInventory chưa được khởi tạo!"
             );
             return;
         }
 
         // Không hướng dẫn nếu đã có tài nguyên
-        if (GetResourceAmount(type) > 0)
+        if (ResourceInventory.Instance.GetAmount(type) > 0)
         {
             HideGuide();
             return;
@@ -186,7 +132,7 @@ public class QuestGuideController : MonoBehaviour
             HideGuide();
 
             // Chuyển sang hướng dẫn Wood
-            if (GetResourceAmount(ResourceType.Wood) == 0)
+            if (ResourceInventory.Instance.GetAmount(ResourceType.Wood) == 0)
             {
                 ShowWoodGuide();
             }
