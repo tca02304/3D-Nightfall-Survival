@@ -41,6 +41,12 @@ public class Map : MonoBehaviour
 
 	private float mapRatio;
 
+	private float mapRatioX;
+
+	private float mapRatioZ;
+
+	private Vector3 terrainOrigin;
+
 	private Vector3 maxPos;
 
 	public Material mapTextureMaterial;
@@ -73,9 +79,27 @@ public class Map : MonoBehaviour
 	public void GenerateMap()
 	{
 		mapSize = map.sizeDelta.x;
+		float mapSizeY = map.sizeDelta.y;
 		int mapChunkSize = MapGenerator.mapChunkSize;
-		float num = MapGenerator.worldScale;
-		mapRatio = mapSize / ((float)mapChunkSize * num);
+		float scaleX = MapGenerator.worldScale;
+		float scaleZ = MapGenerator.worldScale;
+		terrainOrigin = Vector3.zero;
+
+		MapDisplay display = Object.FindFirstObjectByType<MapDisplay>();
+		if (display != null && display.meshFilter != null)
+		{
+			Transform meshTr = display.meshFilter.transform;
+			terrainOrigin = meshTr.position;
+			if (Mathf.Abs(meshTr.lossyScale.x) > 0.001f) scaleX = Mathf.Abs(meshTr.lossyScale.x);
+			if (Mathf.Abs(meshTr.lossyScale.z) > 0.001f) scaleZ = Mathf.Abs(meshTr.lossyScale.z);
+		}
+
+		float worldSpanX = (float)(mapChunkSize - 1) * scaleX;
+		float worldSpanZ = (float)(mapChunkSize - 1) * scaleZ;
+		mapRatioX = mapSize / worldSpanX;
+		mapRatioZ = mapSizeY / worldSpanZ;
+		mapRatio = mapRatioX;
+
 		Texture2D texture2D = TextureGenerator.ColorTextureFromHeightMap(MapGenerator.Instance.heightMap, MapGenerator.Instance.textureData);
 		texture2D.minimumMipmapLevel = 0;
 		if (mapTextureMaterial != null)
@@ -96,7 +120,7 @@ public class Map : MonoBehaviour
 			mapRender.material = null;
 			mapRender.color = Color.white;
 		}
-		maxPos = new Vector3(mapSize / 2f, mapSize / 2f);
+		maxPos = new Vector3(mapSize / 2f, mapSizeY / 2f);
 	}
 
 	private void Update()
@@ -177,6 +201,8 @@ public class Map : MonoBehaviour
 		{
 			Cursor.visible = true;
 			Cursor.lockState = CursorLockMode.None;
+			ShowPlayers();
+			UpdateMap();
 		}
 		else
 		{
@@ -206,9 +232,7 @@ public class Map : MonoBehaviour
 	{
 		if ((bool)PlayerMovement.Instance)
 		{
-			Vector3 position = PlayerMovement.Instance.transform.position;
-			Vector3 vector = new Vector3(position.x, position.z, 0f);
-			playerIcon.transform.localPosition = vector * mapRatio;
+			playerIcon.transform.localPosition = WorldPositionToMap(PlayerMovement.Instance.transform.position);
 			float y = PlayerMovement.Instance.orientation.eulerAngles.y;
 			playerIcon.transform.localRotation = Quaternion.Euler(0f, 0f, 0f - y);
 		}
@@ -216,7 +240,9 @@ public class Map : MonoBehaviour
 
 	private Vector3 WorldPositionToMap(Vector3 worldPos)
 	{
-		return new Vector3(worldPos.x, worldPos.z, 0f) * mapRatio;
+		float rx = mapRatioX > 0f ? mapRatioX : mapRatio;
+		float rz = mapRatioZ > 0f ? mapRatioZ : mapRatio;
+		return new Vector3((worldPos.x - terrainOrigin.x) * rx, (worldPos.z - terrainOrigin.z) * rz, 0f);
 	}
 
 	public MapMarker AddMarker(Transform t, MarkerType markerType, Texture texture, Color col, string name = "", float scale = 1f)

@@ -69,7 +69,10 @@ public class LootContainerInteract : MonoBehaviour, Interactable, SharedObject
 
 	public void LocalExecute()
 	{
-		AchievementManager.Instance.OpenChest();
+		if (AchievementManager.Instance != null)
+		{
+			AchievementManager.Instance.OpenChest();
+		}
 	}
 
 	public void AllExecute()
@@ -85,6 +88,10 @@ public class LootContainerInteract : MonoBehaviour, Interactable, SharedObject
 			if (testPowerup && powerupToTest != null)
 			{
 				randomPowerup = powerupToTest;
+			}
+			if (randomPowerup == null)
+			{
+				return;
 			}
 			int nextId = ItemManager.Instance.GetNextId();
 			ItemManager.Instance.DropPowerupAtPosition(randomPowerup.id, base.transform.position, nextId);

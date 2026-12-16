@@ -27,16 +27,20 @@ public class CauldronSync : Chest
 		InventoryItem inventoryItem = CanProcess();
 		if (!processing && inventoryItem != null)
 		{
-			ItemFuel fuel = cells[fuelCellId].fuel;
+			ItemFuel fuel = cells[fuelCellId] != null ? cells[fuelCellId].fuel : null;
+			float speed = (fuel != null && fuel.speedMultiplier > 0f) ? fuel.speedMultiplier : 1f;
 			totalProcessTime = 0f;
 			currentProcessTime = 0f;
-			timeToProcess = inventoryItem.processTime / fuel.speedMultiplier;
+			timeToProcess = Mathf.Max(0.1f, inventoryItem.processTime / speed);
 			processing = true;
 		}
-		if ((bool)CauldronUI.Instance && OtherInput.Instance.currentChest == this)
+		if ((bool)CauldronUI.Instance && OtherInput.Instance != null && OtherInput.Instance.currentChest == this)
 		{
 			CauldronUI.Instance.CopyChest(OtherInput.Instance.currentChest);
-			CauldronUI.Instance.processBar.transform.localScale = new Vector3(currentProcessTime / timeToProcess, 1f, 1f);
+			if (CauldronUI.Instance.processBar != null)
+			{
+				CauldronUI.Instance.processBar.transform.localScale = new Vector3(currentProcessTime / timeToProcess, 1f, 1f);
+			}
 		}
 	}
 
@@ -80,6 +84,10 @@ public class CauldronSync : Chest
 			return;
 		}
 		InventoryItem inventoryItem = CanProcess();
+		if (inventoryItem == null)
+		{
+			return;
+		}
 		int[] array = ingredientCells;
 		foreach (int num in array)
 		{
@@ -90,7 +98,7 @@ public class CauldronSync : Chest
 			InventoryItem.CraftRequirement[] requirements = inventoryItem.requirements;
 			for (int j = 0; j < requirements.Length; j++)
 			{
-				if (requirements[j].item.id == cells[num].id)
+				if (requirements[j].item != null && requirements[j].item.id == cells[num].id)
 				{
 					UseMaterial(cells[num], num);
 					break;
@@ -100,7 +108,7 @@ public class CauldronSync : Chest
 		UseFuel(cells[fuelCellId]);
 		AddMaterial(cells[resultCellId], inventoryItem.id);
 		UpdateCraftables();
-		if ((bool)CauldronUI.Instance && OtherInput.Instance.currentChest == this)
+		if ((bool)CauldronUI.Instance && OtherInput.Instance != null && OtherInput.Instance.currentChest == this)
 		{
 			CauldronUI.Instance.CopyChest(OtherInput.Instance.currentChest);
 		}
@@ -108,6 +116,10 @@ public class CauldronSync : Chest
 
 	private void UseMaterial(InventoryItem materialItem, int cellId)
 	{
+		if (materialItem == null)
+		{
+			return;
+		}
 		materialItem.amount--;
 		if (materialItem.amount <= 0)
 		{
@@ -122,18 +134,27 @@ public class CauldronSync : Chest
 
 	private void UseFuel(InventoryItem fuelItem)
 	{
-		ItemFuel fuel = fuelItem.fuel;
-		fuel.currentUses--;
-		if (fuel.currentUses <= 0)
+		if (fuelItem == null)
 		{
-			fuelItem.amount--;
-			fuel.currentUses = fuel.maxUses;
-			ClientSend.ChestUpdate(base.id, 0, fuelItem.id, fuelItem.amount);
+			return;
 		}
-		if (fuelItem.amount <= 0)
+		ItemFuel fuel = fuelItem.fuel;
+		if (fuel != null)
 		{
-			fuelItem = null;
-			ClientSend.ChestUpdate(base.id, 0, -1, 0);
+			fuel.currentUses--;
+			if (fuel.currentUses <= 0)
+			{
+				fuelItem.amount--;
+				fuel.currentUses = fuel.maxUses;
+				if (fuelItem.amount <= 0)
+				{
+					ClientSend.ChestUpdate(base.id, 0, -1, 0);
+				}
+				else
+				{
+					ClientSend.ChestUpdate(base.id, 0, fuelItem.id, fuelItem.amount);
+				}
+			}
 		}
 	}
 
@@ -189,6 +210,10 @@ public class CauldronSync : Chest
 			{
 				list.Add(cells[num]);
 			}
+		}
+		if (CauldronUI.Instance == null || CauldronUI.Instance.processableFood == null)
+		{
+			return null;
 		}
 		InventoryItem[] processableFood = CauldronUI.Instance.processableFood;
 		foreach (InventoryItem inventoryItem in processableFood)

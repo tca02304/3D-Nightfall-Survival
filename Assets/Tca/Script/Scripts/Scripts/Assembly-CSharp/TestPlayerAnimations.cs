@@ -27,11 +27,9 @@ public class TestPlayerAnimations : MonoBehaviour
 
 	public GameObject dashFx;
 
-	private float moveSpeed = 15f;
 
 	private float rotationSpeed = 13f;
 
-	private float animationBlendSpeed = 8f;
 
 	public GameObject weapon;
 

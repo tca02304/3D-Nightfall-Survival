@@ -103,7 +103,10 @@ public class MobServerDragon : MobServer
 		serverReadyToAttack = false;
 		Invoke("GetReady", 4f);
 		SyncFindNextPosition();
-		ServerSend.DragonUpdate(0);
+		if (ClientSend.IsOnline())
+		{
+			ServerSend.DragonUpdate(0);
+		}
 	}
 
 	private Vector3 FlyingToGrounded()
@@ -111,11 +114,14 @@ public class MobServerDragon : MobServer
 		hpOnLanding = mob.hitable.hp;
 		int num = (int)((float)mob.hitable.maxHp * 0.33f);
 		startFlightHp = hpOnLanding - num;
-		Debug.LogError("flight hp: " + startFlightHp);
+		Debug.Log("flight hp: " + startFlightHp);
 		currentAttacks = 0;
 		nAttacksBeforeFlight = Random.Range(6, 12);
 		((BobMob)mob).StartLanding();
-		ServerSend.DragonUpdate(1);
+		if (ClientSend.IsOnline())
+		{
+			ServerSend.DragonUpdate(1);
+		}
 		return Boat.Instance.dragonLandingPosition.position;
 	}
 
@@ -124,7 +130,7 @@ public class MobServerDragon : MobServer
 		if (mob.hitable.hp < startFlightHp)
 		{
 			GroundedToFlight();
-			Debug.LogError("Forcing flight since 30% taken");
+			Debug.Log("Forcing flight since 30% taken");
 			return;
 		}
 		if (currentAttacks >= nAttacksBeforeFlight)
@@ -139,11 +145,19 @@ public class MobServerDragon : MobServer
 			currentAttacks = 0;
 			return;
 		}
-		int id = GetRandomAlivePlayer().id;
+		PlayerManager targetPlayer = GetRandomAlivePlayer();
+		if (targetPlayer == null || mob.attackAnimations == null || mob.attackAnimations.Length == 0)
+		{
+			return;
+		}
+		int id = targetPlayer.id;
 		mob.SetTarget(id);
 		int num = Random.Range(0, mob.attackAnimations.Length);
 		mob.Attack(mob.targetPlayerId, num);
-		ServerSend.MobAttack(mob.GetId(), mob.targetPlayerId, num);
+		if (ClientSend.IsOnline())
+		{
+			ServerSend.MobAttack(mob.GetId(), mob.targetPlayerId, num);
+		}
 		serverReadyToAttack = false;
 		Invoke("GetReady", mob.attackTimes[num] + Random.Range(0f, mob.attackCooldown));
 		currentAttacks++;

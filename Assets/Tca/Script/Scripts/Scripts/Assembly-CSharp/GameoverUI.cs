@@ -25,24 +25,46 @@ public class GameoverUI : MonoBehaviour
 
 	private void InitStats()
 	{
+		if (statPrefab == null || statsParent == null)
+		{
+			return;
+		}
+		if (statPrefabs == null)
+		{
+			statPrefabs = new List<StatPrefab>();
+		}
 		for (int i = 0; i < Player.allStats.Length; i++)
 		{
-			statPrefabs.Add(Object.Instantiate(statPrefab, statsParent).GetComponent<StatPrefab>());
+			StatPrefab sp = Object.Instantiate(statPrefab, statsParent).GetComponent<StatPrefab>();
+			if (sp != null)
+			{
+				statPrefabs.Add(sp);
+			}
 		}
 	}
 
 	private void FillStats()
 	{
-		int num = page;
-		Dictionary<string, int> obj = GameManager.instance.stats[num];
+		if (GameManager.instance == null || GameManager.instance.stats == null || page < 0 || page >= GameManager.instance.stats.Length)
+		{
+			return;
+		}
+		Dictionary<string, int> obj = GameManager.instance.stats[page];
+		if (obj == null)
+		{
+			return;
+		}
 		int num2 = 0;
 		foreach (KeyValuePair<string, int> item in obj)
 		{
 			if (num2 == 0)
 			{
-				nameText.text = GameManager.players[item.Value].username ?? "";
+				if (nameText != null)
+				{
+					nameText.text = (GameManager.players.TryGetValue(item.Value, out PlayerManager pm) && pm != null && pm.username != null) ? pm.username : "Player";
+				}
 			}
-			else
+			else if (statPrefabs != null && num2 - 1 < statPrefabs.Count && statPrefabs[num2 - 1] != null)
 			{
 				statPrefabs[num2 - 1].SetStat(item);
 			}
@@ -61,6 +83,10 @@ public class GameoverUI : MonoBehaviour
 
 	private void HeaderText()
 	{
+		if (header == null || GameManager.instance == null)
+		{
+			return;
+		}
 		int winnerId = GameManager.instance.winnerId;
 		switch (winnerId)
 		{
@@ -74,7 +100,7 @@ public class GameoverUI : MonoBehaviour
 			header.text = "Draw...";
 			return;
 		}
-		string username = GameManager.players[winnerId].username;
+		string username = (GameManager.players.TryGetValue(winnerId, out PlayerManager pm) && pm != null) ? pm.username : "Player";
 		username = Truncate(username, 10);
 		header.text = username + " won!";
 	}

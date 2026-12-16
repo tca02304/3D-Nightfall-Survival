@@ -29,29 +29,59 @@ public class ShrineBoss : MonoBehaviour, SharedObject, Interactable
 	public void AllExecute()
 	{
 		started = true;
-		Object.Instantiate(destroyShrineFx, base.transform.position, destroyShrineFx.transform.rotation);
-		Invoke("RemoveFromResources", 1.33f);
+		if (destroyShrineFx != null)
+		{
+			Object.Instantiate(destroyShrineFx, base.transform.position, destroyShrineFx.transform.rotation);
+		}
+		Invoke("RemoveFromResources", 1.6f);
 	}
 
 	public void ServerExecute(int fromClient)
 	{
 		started = true;
-		Invoke("SpawnBoss", 1.3f);
-		Object.Instantiate(destroyShrineFx, base.transform.position, destroyShrineFx.transform.rotation);
-		ServerSend.SendChatMessage(-1, "", "<color=orange>" + GameManager.players[fromClient].username + " summoned <color=red>" + boss.name);
+		Invoke("SpawnBoss", 1.25f);
+		string username = "Player";
+		if (GameManager.players != null && GameManager.players.TryGetValue(fromClient, out PlayerManager pm) && pm != null && !string.IsNullOrEmpty(pm.username))
+		{
+			username = pm.username;
+		}
+		string bossName = boss != null ? boss.name : "Boss";
+		string msg = "<color=orange>" + username + " summoned <color=red>" + bossName;
+		if (ClientSend.IsOnline())
+		{
+			ServerSend.SendChatMessage(-1, "", msg);
+		}
+		else if (ChatBox.Instance != null)
+		{
+			ChatBox.Instance.AppendMessage(-1, msg, "");
+		}
 	}
 
 	private void SpawnBoss()
 	{
-		int nextId = MobManager.Instance.GetNextId();
-		float bossMultiplier = 0.9f + 0.1f * (float)GameManager.instance.GetPlayersAlive();
-		float multiplier = 1.5f;
-		if (Random.Range(0f, 1f) < 0.2f)
+		if (boss == null || MobSpawner.Instance == null || MobManager.Instance == null)
 		{
-			multiplier = 1.5f;
+			return;
 		}
+		int nextId = MobManager.Instance.GetNextId();
+		int aliveCount = GameManager.instance != null ? Mathf.Max(1, GameManager.instance.GetPlayersAlive()) : 1;
+		float bossMultiplier = 0.9f + 0.1f * (float)aliveCount;
+		float multiplier = 1.5f;
 		Vector3 position = base.transform.position;
-		MobSpawner.Instance.ServerSpawnNewMob(nextId, boss.id, position, multiplier, bossMultiplier, Mob.BossType.BossShrine);
+		int groundMask = LayerMask.GetMask("Ground");
+		if (groundMask != 0 && Physics.Raycast(position + Vector3.up * 10f, Vector3.down, out RaycastHit hit, 30f, groundMask, QueryTriggerInteraction.Ignore))
+		{
+			position = hit.point + Vector3.up * 0.2f;
+		}
+		int mobTypeId = MobSpawner.Instance.ResolveMobTypeId(boss);
+		if (mobTypeId >= 0)
+		{
+			MobSpawner.Instance.ServerSpawnNewMob(nextId, mobTypeId, position, multiplier, bossMultiplier, Mob.BossType.BossShrine);
+		}
+		else if (boss.mobPrefab != null)
+		{
+			MobSpawner.Instance.SpawnMobPrefab(position, boss.mobPrefab, nextId, multiplier, bossMultiplier, Mob.BossType.BossShrine);
+		}
 	}
 
 	private void RemoveFromResources()

@@ -17,50 +17,50 @@ public class CameraShaker : MonoBehaviour
 	{
 		Instance = this;
 		shaker = GetComponent<Shaker>();
+		if (shaker == null)
+		{
+			shaker = GetComponentInChildren<Shaker>(true);
+		}
+	}
+
+	private void PlayShake(ShakePreset preset, float? strengthScale = null)
+	{
+		if (!CurrentSettings.cameraShake || shaker == null || preset == null)
+		{
+			return;
+		}
+		ShakeInstance instance = shaker.Shake(preset);
+		if (instance != null && strengthScale.HasValue)
+		{
+			instance.StrengthScale = strengthScale.Value;
+		}
 	}
 
 	public void DamageShake(float shakeRatio)
 	{
-		if (CurrentSettings.cameraShake)
-		{
-			shakeRatio *= 2f;
-			shakeRatio = Mathf.Clamp(shakeRatio, 0.2f, 1f);
-			shaker.Shake(damagePreset).StrengthScale = shakeRatio;
-		}
+		shakeRatio = Mathf.Clamp(shakeRatio * 2f, 0.2f, 1f);
+		PlayShake(damagePreset, shakeRatio);
 	}
 
 	public void StepShake(float shakeRatio)
 	{
-		if (CurrentSettings.cameraShake)
-		{
-			shaker.Shake(stepShakePreset).StrengthScale = shakeRatio;
-		}
+		PlayShake(stepShakePreset, shakeRatio);
 	}
 
 	public void ChargeShake(float shakeRatio)
 	{
-		if (CurrentSettings.cameraShake)
-		{
-			shakeRatio = Mathf.Clamp(shakeRatio, 0.2f, 1f);
-			shaker.Shake(chargePreset).StrengthScale = shakeRatio;
-		}
+		shakeRatio = Mathf.Clamp(shakeRatio, 0.2f, 1f);
+		PlayShake(chargePreset, shakeRatio);
 	}
 
 	public void ShakeWithPreset(ShakePreset preset)
 	{
-		if (CurrentSettings.cameraShake)
-		{
-			shaker.Shake(preset);
-		}
+		PlayShake(preset);
 	}
 
 	public void ShakeWithPresetAndRatio(ShakePreset preset, float shakeRatio)
 	{
-		if (CurrentSettings.cameraShake)
-		{
-			shakeRatio *= 2f;
-			shakeRatio = Mathf.Clamp(shakeRatio, 0.2f, 1f);
-			shaker.Shake(preset).StrengthScale = shakeRatio;
-		}
+		shakeRatio = Mathf.Clamp(shakeRatio * 2f, 0.2f, 1f);
+		PlayShake(preset, shakeRatio);
 	}
 }

@@ -15,11 +15,24 @@ public class Chest : MonoBehaviour
 
 	public int id { get; set; }
 
+	private void Awake()
+	{
+		EnsureInitialized();
+	}
+
 	private void Start()
 	{
-		locked = new bool[chestSize];
+		EnsureInitialized();
 		animator = GetComponent<Animator>();
-		if (cells == null || cells.Length == 0)
+	}
+
+	public void EnsureInitialized()
+	{
+		if (locked == null || locked.Length < chestSize)
+		{
+			locked = new bool[chestSize];
+		}
+		if (cells == null || cells.Length < chestSize)
 		{
 			cells = new InventoryItem[chestSize];
 		}
@@ -61,6 +74,7 @@ public class Chest : MonoBehaviour
 	public void InitChest(List<InventoryItem> items, ConsistentRandom rand)
 	{
 		cells = new InventoryItem[chestSize];
+		locked = new bool[chestSize];
 		List<int> list = new List<int>();
 		for (int i = 0; i < chestSize; i++)
 		{
@@ -68,9 +82,14 @@ public class Chest : MonoBehaviour
 		}
 		foreach (InventoryItem item in items)
 		{
-			int num = rand.Next(0, list.Count);
-			list.Remove(num);
-			cells[num] = item;
+			if (list.Count == 0)
+			{
+				break;
+			}
+			int idx = rand.Next(0, list.Count);
+			int slot = list[idx];
+			list.RemoveAt(idx);
+			cells[slot] = item;
 		}
 	}
 }

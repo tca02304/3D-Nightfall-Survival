@@ -7,11 +7,15 @@ public class CountPlayersOnBoat : MonoBehaviour
 
 	private void OnTriggerEnter(Collider other)
 	{
+		if (players == null)
+		{
+			players = new List<PlayerManager>();
+		}
 		GameObject gameObject = other.gameObject;
 		if (gameObject.layer == LayerMask.NameToLayer("Player"))
 		{
 			PlayerManager component = gameObject.GetComponent<PlayerManager>();
-			if ((bool)component)
+			if ((bool)component && !players.Contains(component))
 			{
 				players.Add(component);
 			}
@@ -20,6 +24,10 @@ public class CountPlayersOnBoat : MonoBehaviour
 
 	private void OnTriggerExit(Collider other)
 	{
+		if (players == null)
+		{
+			return;
+		}
 		GameObject gameObject = other.gameObject;
 		if (gameObject.layer == LayerMask.NameToLayer("Player"))
 		{

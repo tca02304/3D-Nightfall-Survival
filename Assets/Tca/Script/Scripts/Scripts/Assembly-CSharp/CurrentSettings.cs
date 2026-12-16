@@ -49,6 +49,7 @@ public class CurrentSettings : MonoBehaviour
 		UpdateCamShake(SaveManager.Instance.state.cameraShake);
 		UpdateFov(SaveManager.Instance.state.fov);
 		UpdateSens(SaveManager.Instance.state.sensMultiplier);
+		UpdateInverted(SaveManager.Instance.state.invertedMouseHor, SaveManager.Instance.state.invertedMouseVert);
 		UpdateGrass(SaveManager.Instance.state.grass);
 		UpdateTutorial(SaveManager.Instance.state.tutorial);
 		UpdateShadowQuality(SaveManager.Instance.state.shadowQuality);
@@ -202,7 +203,7 @@ public class CurrentSettings : MonoBehaviour
 	{
 		SaveManager.Instance.state.bloom = i;
 		SaveManager.Instance.Save();
-		PPController.Instance.SetBloom(i);
+		if (PPController.Instance != null) PPController.Instance.SetBloom(i);
 		MonoBehaviour.print("updating bloom");
 	}
 
@@ -210,7 +211,7 @@ public class CurrentSettings : MonoBehaviour
 	{
 		SaveManager.Instance.state.motionBlur = b;
 		SaveManager.Instance.Save();
-		PPController.Instance.SetMotionBlur(b);
+		if (PPController.Instance != null) PPController.Instance.SetMotionBlur(b);
 		MonoBehaviour.print("updating motion blur");
 	}
 
@@ -218,7 +219,7 @@ public class CurrentSettings : MonoBehaviour
 	{
 		SaveManager.Instance.state.ambientOcclusion = b;
 		SaveManager.Instance.Save();
-		PPController.Instance.SetAO(b);
+		if (PPController.Instance != null) PPController.Instance.SetAO(b);
 		MonoBehaviour.print("updating AO");
 	}
 
@@ -229,10 +230,12 @@ public class CurrentSettings : MonoBehaviour
 			Resolution currentResolution = Screen.currentResolution;
 			width = currentResolution.width;
 			height = currentResolution.height;
-			refreshRate = currentResolution.refreshRate;
+			refreshRate = Mathf.RoundToInt((float)currentResolution.refreshRateRatio.value);
 			MonoBehaviour.print("finding custom res");
 		}
-		Screen.SetResolution(width, height, SaveManager.Instance.state.fullscreen, refreshRate);
+		FullScreenMode mode = SaveManager.Instance.state.fullscreen ? (FullScreenMode)SaveManager.Instance.state.fullscreenMode : FullScreenMode.Windowed;
+		RefreshRate rate = new RefreshRate { numerator = (uint)Mathf.Max(refreshRate, 1), denominator = 1u };
+		Screen.SetResolution(width, height, mode, rate);
 		SaveManager.Instance.state.resolution = new Vector2(width, height);
 		SaveManager.Instance.Save();
 		MonoBehaviour.print("Updated screen resoltion");
@@ -282,7 +285,7 @@ public class CurrentSettings : MonoBehaviour
 	{
 		SaveManager.Instance.state.music = i;
 		SaveManager.Instance.Save();
-		MusicController.Instance.SetVolume((float)i / 10f);
+		if (MusicController.Instance != null) MusicController.Instance.SetVolume((float)i / 10f);
 		music = (float)SaveManager.Instance.state.music / 10f;
 		MonoBehaviour.print("updated music");
 	}

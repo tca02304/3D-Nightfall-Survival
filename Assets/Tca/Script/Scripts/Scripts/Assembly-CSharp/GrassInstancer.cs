@@ -30,6 +30,10 @@ public class GrassInstancer : MonoBehaviour
 
 	private float nextRetryTime;
 
+	private Bounds boatBounds;
+
+	private bool hasBoatBounds;
+
 	private void Awake()
 	{
 		groundMask = LayerMask.GetMask("Ground");
@@ -62,7 +66,7 @@ public class GrassInstancer : MonoBehaviour
 
 	private void Update()
 	{
-		if (grassMesh == null || grassMaterial == null)
+		if (!CurrentSettings.grass || grassMesh == null || grassMaterial == null)
 		{
 			return;
 		}
@@ -104,6 +108,7 @@ public class GrassInstancer : MonoBehaviour
 		batchCounts.Clear();
 
 		float waterY = (World.Instance != null && World.Instance.water != null) ? World.Instance.water.position.y : 6.1f;
+		CacheBoatBounds();
 		int minX = Mathf.FloorToInt((center.x - renderRadius) / cellSize);
 		int maxX = Mathf.CeilToInt((center.x + renderRadius) / cellSize);
 		int minZ = Mathf.FloorToInt((center.z - renderRadius) / cellSize);
@@ -173,7 +178,16 @@ public class GrassInstancer : MonoBehaviour
 		{
 			return null;
 		}
-		if (hit.collider.GetComponentInParent<Cave>() != null || hit.collider.name.Contains("Cave"))
+		if (!hit.collider.CompareTag("Terrain")
+			|| hit.collider.GetComponentInParent<Cave>() != null
+			|| hit.collider.GetComponentInParent<Boat>() != null
+			|| hit.collider.GetComponentInParent<BuildInfo>() != null
+			|| hit.collider.name.Contains("Cave")
+			|| hit.collider.name.Contains("Boat"))
+		{
+			return null;
+		}
+		if (IsInsideBoatArea(hit.point))
 		{
 			return null;
 		}
@@ -191,6 +205,49 @@ public class GrassInstancer : MonoBehaviour
 		float scaleY = Mathf.Lerp(0.75f, 1.35f, h1);
 		Vector3 pos = hit.point - Vector3.up * 0.05f;
 		return Matrix4x4.TRS(pos, rot, new Vector3(scaleXZ, scaleY, scaleXZ));
+	}
+
+	private void CacheBoatBounds()
+	{
+		if (hasBoatBounds || Boat.Instance == null)
+		{
+			return;
+		}
+		Collider[] cols = Boat.Instance.GetComponentsInChildren<Collider>(includeInactive: true);
+		bool initialized = false;
+		Bounds b = default;
+		for (int i = 0; i < cols.Length; i++)
+		{
+			if (cols[i] == null || cols[i].isTrigger)
+			{
+				continue;
+			}
+			if (!initialized)
+			{
+				b = cols[i].bounds;
+				initialized = true;
+			}
+			else
+			{
+				b.Encapsulate(cols[i].bounds);
+			}
+		}
+		if (initialized)
+		{
+			b.Expand(new Vector3(3f, 20f, 3f));
+			boatBounds = b;
+			hasBoatBounds = true;
+		}
+	}
+
+	private bool IsInsideBoatArea(Vector3 point)
+	{
+		if (!hasBoatBounds)
+		{
+			return false;
+		}
+		return point.x >= boatBounds.min.x && point.x <= boatBounds.max.x
+			&& point.z >= boatBounds.min.z && point.z <= boatBounds.max.z;
 	}
 
 	private static float Hash(int x, int z, int seed)

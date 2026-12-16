@@ -12,7 +12,6 @@ public class ThreadManagerServer : MonoBehaviour
 
 	public static ThreadManagerServer Instance;
 
-	private int minPlayerAmount = 3;
 
 	public static void ExecuteOnMainThread(Action _action)
 	{
@@ -30,6 +29,10 @@ public class ThreadManagerServer : MonoBehaviour
 
 	private void Awake()
 	{
+		if (Instance != null && Instance != this)
+		{
+			return;
+		}
 		Instance = this;
 		InvokeRepeating("TimeoutUpdate", 1f, 1f);
 	}

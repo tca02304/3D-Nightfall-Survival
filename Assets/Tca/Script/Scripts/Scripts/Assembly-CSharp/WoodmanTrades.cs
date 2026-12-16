@@ -16,16 +16,10 @@ public class WoodmanTrades : ScriptableObject
 
 		public int CompareTo(object obj)
 		{
-			Trade trade = (Trade)obj;
-			if (item.id > trade.item.id)
-			{
-				return 1;
-			}
-			if (item.id < trade.item.id)
-			{
-				return -1;
-			}
-			return 0;
+			Trade trade = obj as Trade;
+			int idA = item != null ? item.id : int.MaxValue;
+			int idB = (trade != null && trade.item != null) ? trade.item.id : int.MaxValue;
+			return idA.CompareTo(idB);
 		}
 	}
 
@@ -35,13 +29,20 @@ public class WoodmanTrades : ScriptableObject
 	{
 		List<Trade> list = new List<Trade>();
 		List<Trade> list2 = new List<Trade>();
-		Trade[] array = trades;
-		foreach (Trade item in array)
+		if (trades == null || trades.Length == 0)
 		{
-			list2.Add(item);
+			return list;
+		}
+		Trade[] array = trades;
+		foreach (Trade tradeEntry in array)
+		{
+			if (tradeEntry != null && tradeEntry.item != null)
+			{
+				list2.Add(tradeEntry);
+			}
 		}
 		int num = rand.Next(min, max);
-		for (int j = 0; j < num && j < trades.Length; j++)
+		for (int j = 0; j < num && list2.Count > 0; j++)
 		{
 			Trade trade = list2[rand.Next(0, list2.Count)];
 			Trade trade2 = new Trade();

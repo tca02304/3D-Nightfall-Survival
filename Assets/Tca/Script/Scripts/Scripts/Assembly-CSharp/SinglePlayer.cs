@@ -12,7 +12,6 @@ public class SinglePlayer : MonoBehaviour
 
 	private Vector3 grabPoint;
 
-	private float dragForce = 700000f;
 
 	private SpringJoint grabJoint;
 

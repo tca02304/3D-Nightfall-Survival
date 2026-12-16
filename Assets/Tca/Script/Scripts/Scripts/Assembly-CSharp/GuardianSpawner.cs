@@ -32,7 +32,6 @@ public class GuardianSpawner : MonoBehaviour
 
 	private int type = 1;
 
-	private int maxTypes = 5;
 
 	private Vector3[] shrines;
 

@@ -11,6 +11,10 @@ public class PlayerPing : MonoBehaviour
 
 	private void Awake()
 	{
+		if (pingText == null)
+		{
+			pingText = GetComponentInChildren<TextMeshProUGUI>(true);
+		}
 		desiredScale = 1f;
 		base.transform.localScale = Vector3.zero;
 		Invoke("HidePing", 5f);
@@ -18,11 +22,22 @@ public class PlayerPing : MonoBehaviour
 
 	public void SetPing(string username, string item)
 	{
-		pingText.text = username + "\n<size=75>" + item;
+		if (pingText == null)
+		{
+			pingText = GetComponentInChildren<TextMeshProUGUI>(true);
+		}
+		if (pingText != null)
+		{
+			pingText.text = username + "\n<size=75>" + item;
+		}
 	}
 
 	private void Update()
 	{
+		if (PlayerMovement.Instance == null || PlayerMovement.Instance.playerCam == null)
+		{
+			return;
+		}
 		localScale = Mathf.Lerp(localScale, desiredScale, Time.deltaTime * 10f);
 		float num = Vector3.Distance(base.transform.position, PlayerMovement.Instance.playerCam.position);
 		if (num < 7f)

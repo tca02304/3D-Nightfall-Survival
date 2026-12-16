@@ -20,8 +20,6 @@ public class HitableInspector : MonoBehaviour
 
 	private Vector3 desiredPosition;
 
-	private float speed = 2f;
-
 	private Hitable currentResource;
 
 	private bool show;
@@ -51,11 +49,45 @@ public class HitableInspector : MonoBehaviour
 		{
 			hp.fontMaterial.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
 		}
-		if (maxBar != null) maxBar.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
-		if (hpBar != null) hpBar.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
-		if (overlay != null) overlay.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
-		if (info != null) info.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
-		if (hp != null) hp.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
+		base.transform.localScale = Vector3.one * 0.0105f;
+		if (maxBar != null)
+		{
+			maxBar.rectTransform.sizeDelta = new Vector2(132f, 18f);
+			maxBar.color = new Color(0.38f, 0.04f, 0.04f, 0.95f);
+			maxBar.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
+		}
+		if (hpBar != null)
+		{
+			hpBar.color = new Color(0.28f, 0.78f, 0.14f, 1f);
+			hpBar.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
+		}
+		if (overlay != null)
+		{
+			if (maxBar != null && overlay.transform.parent == maxBar.transform && maxBar.transform.parent != null)
+			{
+				overlay.transform.SetParent(maxBar.transform.parent, false);
+			}
+			overlay.rectTransform.SetAsFirstSibling();
+			overlay.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+			overlay.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+			overlay.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+			overlay.rectTransform.anchoredPosition = new Vector2(0f, 11f);
+			overlay.rectTransform.sizeDelta = new Vector2(166f, 58f);
+			overlay.color = new Color(0f, 0f, 0f, 0.58f);
+			overlay.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
+		}
+		if (info != null)
+		{
+			info.color = Color.white;
+			info.fontSize = 20f;
+			info.rectTransform.anchoredPosition = new Vector2(0f, 24f);
+			info.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
+		}
+		if (hp != null)
+		{
+			hp.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
+			hp.gameObject.SetActive(false);
+		}
 	}
 
 	private void ApplyAlwaysOnTopMaterial(Image img)
@@ -73,7 +105,7 @@ public class HitableInspector : MonoBehaviour
 		}
 	}
 
-	private void Update()
+	private void LateUpdate()
 	{
 		if (!PlayerMovement.Instance)
 		{
@@ -88,7 +120,13 @@ public class HitableInspector : MonoBehaviour
 				bool isEnemy = component.gameObject.layer == LayerMask.NameToLayer("Enemy");
 				bool isBuiltObject = component.CompareTag("Build")
 					|| hitInfo.collider.CompareTag("Build")
+					|| component.CompareTag("NoHpBar")
+					|| hitInfo.collider.CompareTag("NoHpBar")
 					|| component.GetComponentInParent<Interactable>() != null
+					|| component.GetComponentInParent<BuildDestruction>() != null
+					|| component.GetComponentInParent<SpawnChestsInLocations>() != null
+					|| component.transform.root.name.Contains("House")
+					|| component.transform.root.name.Contains("Cart")
 					|| (ResourceManager.Instance != null && ResourceManager.Instance.builds != null && ResourceManager.Instance.builds.ContainsKey(component.GetId()));
 				if (isEnemy || isBuiltObject)
 				{
@@ -112,50 +150,26 @@ public class HitableInspector : MonoBehaviour
 					info.CrossFadeAlpha(1f, 0.25f, ignoreTimeScale: true);
 					info.text = component.entityName;
 				}
-				if (hp != null) hp.CrossFadeAlpha(1f, 0.25f, ignoreTimeScale: true);
+				if (hp != null) hp.CrossFadeAlpha(0f, 0f, ignoreTimeScale: true);
 				if (overlay != null) overlay.CrossFadeAlpha(1f, 0.25f, ignoreTimeScale: true);
 				if (hpBar != null)
 				{
 					hpBar.transform.localScale = new Vector3(Mathf.Clamp01((float)currentResource.hp / Mathf.Max(1, currentResource.maxHp)), 1f, 1f);
 				}
+
+				Vector3 objCenter = hitInfo.collider != null ? hitInfo.collider.bounds.center : currentResource.transform.position;
+				Vector3 toCam = playerCam.position - objCenter;
+				toCam.y = 0f;
+				toCam = toCam.sqrMagnitude > 0.0001f ? toCam.normalized : -playerCam.forward;
+				float baseY = currentResource.transform.position.y;
+				float desiredY = Mathf.Clamp(objCenter.y + 0.2f, baseY + 1.15f, baseY + 2.0f);
+				float halfExtent = hitInfo.collider != null ? Mathf.Min(1.6f, Mathf.Max(hitInfo.collider.bounds.extents.x, hitInfo.collider.bounds.extents.z)) : 0.5f;
+				base.transform.position = new Vector3(objCenter.x, desiredY, objCenter.z) + toCam * (halfExtent + 0.35f);
 			}
 			if ((bool)currentResource)
 			{
-				Vector3 targetPos = hitInfo.point;
-				Vector3 toCam = playerCam.position - targetPos;
-				toCam.y = 0f;
-				if (toCam.sqrMagnitude > 0.0001f)
-				{
-					toCam.Normalize();
-				}
-				else
-				{
-					toCam = -playerCam.forward;
-					toCam.y = 0f;
-					toCam.Normalize();
-				}
-
-				float desiredY = hitInfo.point.y + 0.4f;
-				if (currentResource.gameObject.layer == LayerMask.NameToLayer("Enemy"))
-				{
-					float topY = hitInfo.collider.ClosestPoint(hitInfo.collider.transform.position + Vector3.up * 10f).y;
-					desiredY = topY + 0.45f;
-				}
-				else
-				{
-					float minY = currentResource.transform.position.y + 1.1f;
-					float maxY = playerCam.position.y + 0.8f;
-					desiredY = Mathf.Clamp(desiredY, minY, Mathf.Max(minY, maxY));
-				}
-
 				ratio = Mathf.Clamp01((float)currentResource.hp / Mathf.Max(1, currentResource.maxHp));
-				if (hp != null)
-				{
-					hp.text = $"{currentResource.hp}/{currentResource.maxHp}";
-				}
-				float pushDist = Mathf.Min(0.65f, hitInfo.distance * 0.45f);
-				Vector3 position = new Vector3(targetPos.x, desiredY, targetPos.z) + toCam * pushDist;
-				base.transform.position = position;
+				base.transform.rotation = playerCam.rotation;
 			}
 			else
 			{

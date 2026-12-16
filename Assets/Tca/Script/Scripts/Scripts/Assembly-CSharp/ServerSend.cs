@@ -233,6 +233,7 @@ public class ServerSend
 
     public static void DropItemAtPosition(int itemId, int amount, int objectID, Vector3 pos)
     {
+        if (Server.clients == null || LocalClient.instance == null) return;
         using (Packet packet = new Packet(28))
         {
             packet.Write(itemId);
@@ -507,6 +508,10 @@ public class ServerSend
 
     public static void MobSpawn(Vector3 pos, int mobType, int mobId, float multiplier, float bossMultiplier, int guardianType)
     {
+        if (LocalClient.instance == null)
+        {
+            return;
+        }
         using (Packet packet = new Packet(30))
         {
             packet.Write(pos);
@@ -661,6 +666,10 @@ public class ServerSend
 
     public static void GameOver(int winnerId = -2)
     {
+        if (LocalClient.instance == null)
+        {
+            return;
+        }
         using (Packet packet = new Packet(12))
         {
             packet.Write(winnerId);

@@ -23,7 +23,7 @@ public class FurnaceSync : Chest
 
 	public override void UpdateCraftables()
 	{
-		if (processing && CanProcess() && (currentFuel.id != cells[0].id || currentMetal.id != cells[1].id))
+		if (processing && CanProcess() && (currentFuel == null || currentMetal == null || currentFuel.id != cells[0].id || currentMetal.id != cells[1].id))
 		{
 			StartProcessing();
 		}
@@ -31,10 +31,13 @@ public class FurnaceSync : Chest
 		{
 			StartProcessing();
 		}
-		if (FurnaceUI.Instance != null && OtherInput.Instance.currentChest == this)
+		if (FurnaceUI.Instance != null && OtherInput.Instance != null && OtherInput.Instance.currentChest == this)
 		{
 			FurnaceUI.Instance.CopyChest(OtherInput.Instance.currentChest);
-			FurnaceUI.Instance.processBar.transform.localScale = new Vector3(currentProcessTime / timeToProcess, 1f, 1f);
+			if (FurnaceUI.Instance.processBar != null)
+			{
+				FurnaceUI.Instance.processBar.transform.localScale = new Vector3(currentProcessTime / timeToProcess, 1f, 1f);
+			}
 		}
 	}
 
@@ -42,10 +45,11 @@ public class FurnaceSync : Chest
 	{
 		currentFuel = cells[0];
 		currentMetal = cells[1];
-		ItemFuel fuel = currentFuel.fuel;
+		ItemFuel fuel = currentFuel != null ? currentFuel.fuel : null;
+		float speed = (fuel != null && fuel.speedMultiplier > 0f) ? fuel.speedMultiplier : 1f;
 		totalProcessTime = 0f;
 		currentProcessTime = 0f;
-		timeToProcess = currentMetal.processTime / fuel.speedMultiplier;
+		timeToProcess = Mathf.Max(0.1f, currentMetal.processTime / speed);
 		processing = true;
 	}
 
@@ -87,6 +91,10 @@ public class FurnaceSync : Chest
 	{
 		if (LocalClient.serverOwner || !ClientSend.IsOnline())
 		{
+			if (cells == null || cells.Length < 3 || cells[1] == null || cells[1].processedItem == null || cells[0] == null)
+			{
+				return;
+			}
 			int processedItemId = cells[1].processedItem.id;
 			UseMaterial(cells[1]);
 			UseFuel(cells[0]);
@@ -97,6 +105,10 @@ public class FurnaceSync : Chest
 
 	private void UseMaterial(InventoryItem materialItem)
 	{
+		if (materialItem == null)
+		{
+			return;
+		}
 		materialItem.amount--;
 		if (materialItem.amount <= 0)
 		{
@@ -111,18 +123,27 @@ public class FurnaceSync : Chest
 
 	private void UseFuel(InventoryItem fuelItem)
 	{
-		ItemFuel fuel = fuelItem.fuel;
-		fuel.currentUses--;
-		if (fuel.currentUses <= 0)
+		if (fuelItem == null)
 		{
-			fuelItem.amount--;
-			fuel.currentUses = fuel.maxUses;
-			ClientSend.ChestUpdate(base.id, 0, fuelItem.id, fuelItem.amount);
+			return;
 		}
-		if (fuelItem.amount <= 0)
+		ItemFuel fuel = fuelItem.fuel;
+		if (fuel != null)
 		{
-			fuelItem = null;
-			ClientSend.ChestUpdate(base.id, 0, -1, 0);
+			fuel.currentUses--;
+			if (fuel.currentUses <= 0)
+			{
+				fuelItem.amount--;
+				fuel.currentUses = fuel.maxUses;
+				if (fuelItem.amount <= 0)
+				{
+					ClientSend.ChestUpdate(base.id, 0, -1, 0);
+				}
+				else
+				{
+					ClientSend.ChestUpdate(base.id, 0, fuelItem.id, fuelItem.amount);
+				}
+			}
 		}
 	}
 

@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 4918264173551851}
   - component: {fileID: 135875609422105747}
   - component: {fileID: 54371939378208658}
-  m_Layer: 16
+  m_Layer: 17
   m_Name: Hitbox
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -92,6 +92,7 @@ GameObject:
   - component: {fileID: 4470112387431263}
   - component: {fileID: 198313026266067498}
   - component: {fileID: 199621510681728303}
+  - component: {fileID: 145811613486609821}
   m_Layer: 0
   m_Name: Circle
   m_TagString: Untagged
@@ -2447,6 +2448,19 @@ ParticleSystemRenderer:
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
   m_MaskInteraction: 0
+--- !u!114 &145811613486609821
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1618682377417806}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fb71eaf6d4f42209ff6aeb0db022b31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  time: 1
 --- !u!1 &1703437598541787
 GameObject:
   m_ObjectHideFlags: 0
@@ -4824,6 +4838,8 @@ GameObject:
   - component: {fileID: 198061268324235159}
   - component: {fileID: 199587765826080250}
   - component: {fileID: 82044625135789424}
+  - component: {fileID: 2940146318585305368}
+  - component: {fileID: 4087235707363527646}
   m_Layer: 0
   m_Name: TitanGroundAttack
   m_TagString: Untagged
@@ -7259,6 +7275,38 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &2940146318585305368
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1709254077376921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e87113516fd7ae5ed1f1df5ad0fcdd2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  sounds:
+  - {fileID: 8300000, guid: 1f1c8b47c69ba14419771b3b9f1d6f13, type: 3}
+  maxPitch: 0.8
+  minPitch: 1.2
+  playOnAwake: 1
+--- !u!114 &4087235707363527646
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1709254077376921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c7620b9fe3baecfef41d4c7ff8d2ea6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  customShake: {fileID: 0}
+  maxDistance: 100
+  shakeM: 3
 --- !u!1 &1724804207875695
 GameObject:
   m_ObjectHideFlags: 0
@@ -7269,8 +7317,10 @@ GameObject:
   m_Component:
   - component: {fileID: 4705390221481576}
   - component: {fileID: 198977153420339851}
+  - component: {fileID: 5629492805894119289}
   - component: {fileID: 199336590748365959}
   - component: {fileID: 82161607090078389}
+  - component: {fileID: 4019537441725761206}
   m_Layer: 0
   m_Name: EnemyHitFxJuice
   m_TagString: Untagged
@@ -9658,6 +9708,23 @@ ParticleSystem:
         m_PostInfinity: 2
         m_RotationOrder: 4
     vectorLabel1_3: W
+--- !u!114 &5629492805894119289
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1724804207875695}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e87113516fd7ae5ed1f1df5ad0fcdd2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  sounds:
+  - {fileID: 8300000, guid: af26b307f46218548b6d9e8cd9bed94a, type: 3}
+  maxPitch: 0.8
+  minPitch: 1.2
+  playOnAwake: 1
 --- !u!199 &199336590748365959
 ParticleSystemRenderer:
   serializedVersion: 6
@@ -9832,6 +9899,24 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &4019537441725761206
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1724804207875695}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7dc85b551138058dfeddf2b0a9f214c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  particles: []
+  audio: {fileID: 5629492805894119289}
+  normalHit:
+  - {fileID: 8300000, guid: af26b307f46218548b6d9e8cd9bed94a, type: 3}
+  critHit:
+  - {fileID: 8300000, guid: 074d5f66ee95c1c49aa963219b1bcad4, type: 3}
 --- !u!1 &1730242686860875
 GameObject:
   m_ObjectHideFlags: 0

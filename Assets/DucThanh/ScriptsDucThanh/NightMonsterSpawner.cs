@@ -491,6 +491,7 @@ namespace DucThanh
 
             Vector3 center = playerTransform != null ? playerTransform.position : transform.position;
 
+            Vector3 lastCandidate = center;
             for (int attempt = 0; attempt < maxPlacementAttempts; attempt++)
             {
                 // Chọn một góc ngẫu nhiên và bán kính ngẫu nhiên trong vành đai [minRadius, maxRadius]
@@ -498,6 +499,7 @@ namespace DucThanh
                 float distance = UnityEngine.Random.Range(config.MinSpawnRadius, config.MaxSpawnRadius);
 
                 Vector3 candidate = center + new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
+                lastCandidate = candidate;
 
                 // 1. Ưu tiên chiếu vị trí lên NavMesh nếu có dữ liệu NavMesh
                 if (useNavMeshIfAvailable && NavMesh.SamplePosition(candidate, out NavMeshHit hit, 8f, NavMesh.AllAreas))
@@ -514,13 +516,11 @@ namespace DucThanh
                     result = groundHit.point;
                     return true;
                 }
-
-                // 3. Fallback dự phòng: Dùng ngay độ cao của người chơi
-                result = new Vector3(candidate.x, center.y, candidate.z);
-                return true;
             }
 
-            return false;
+            // 3. Fallback dự phòng: Dùng ngay độ cao của người chơi nếu hết số lần thử
+            result = new Vector3(lastCandidate.x, center.y, lastCandidate.z);
+            return true;
         }
 
         private void CleanDeadEnemiesFromList()

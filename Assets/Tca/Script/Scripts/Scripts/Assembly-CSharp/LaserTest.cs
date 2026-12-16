@@ -32,7 +32,9 @@ public class LaserTest : MonoBehaviour
 
 	private Vector3 currentPos;
 
+#pragma warning disable 0414
 	private bool hitSomething;
+#pragma warning restore 0414
 
 	private void Awake()
 	{

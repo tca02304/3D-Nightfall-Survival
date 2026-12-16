@@ -37,7 +37,6 @@ public class OnlinePlayer : MonoBehaviour
 
     private float rotationSpeed = 13f;
 
-    private float animationBlendSpeed = 8f;
 
     public GameObject weapon;
 

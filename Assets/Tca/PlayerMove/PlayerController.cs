@@ -72,7 +72,9 @@ namespace DucThanh
         [Header("Weapon")]
         [SerializeField] private bool hasWeapon = false;
         [SerializeField] private bool requireWeapon = false;
+#pragma warning disable 0414
         [SerializeField] private bool autoSetupKatana = true;
+#pragma warning restore 0414
 
         // =========================================================
         // COMPONENTS

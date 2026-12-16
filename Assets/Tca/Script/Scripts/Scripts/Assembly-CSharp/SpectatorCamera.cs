@@ -8,7 +8,9 @@ public class SpectatorCamera : MonoBehaviour
 
 	private int targetId;
 
+#pragma warning disable 0414
 	private string targetName;
+#pragma warning restore 0414
 
 	public static SpectatorCamera Instance { get; private set; }
 

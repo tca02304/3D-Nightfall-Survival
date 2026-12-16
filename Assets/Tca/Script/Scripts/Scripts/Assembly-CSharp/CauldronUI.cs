@@ -34,7 +34,10 @@ public class CauldronUI : InventoryExtensions
 	private void Awake()
 	{
 		Instance = this;
-		base.gameObject.SetActive(value: false);
+		if (OtherInput.Instance == null || OtherInput.Instance.craftingState != OtherInput.CraftingState.Cauldron)
+		{
+			base.gameObject.SetActive(value: false);
+		}
 	}
 
 	public void CopyChest(Chest c)

@@ -250,7 +250,11 @@ public class InventoryUI : MonoBehaviour
 	{
 		if (!(item == null))
 		{
-			ClientSend.DropItem(item.id, item.amount);
+			int itemId = ItemManager.Instance != null ? ItemManager.Instance.ResolveOrRegisterItemId(item) : item.id;
+			if (itemId >= 0)
+			{
+				ClientSend.DropItem(itemId, Mathf.Max(1, item.amount));
+			}
 		}
 	}
 

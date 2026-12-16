@@ -121,9 +121,9 @@ public class DebugNet : MonoBehaviour
         text += $"\nactive mobs: {MobManager.Instance.GetActiveEnemies()} /  / {GameLoop.currentMobCap}";
         text += $"\nhp multiplier: {GameManager.instance.MobHpMultiplier()}";
         text += $"\ndamage multiplier: {GameManager.instance.MobDamageMultiplier()}";
-        uint num5 = Profiler.GetTotalAllocatedMemory() / 1048576;
-        uint num6 = Profiler.GetTotalReservedMemory() / 1048576;
-        _ = Profiler.GetTotalUnusedReservedMemory() / 1048576;
+        long num5 = Profiler.GetTotalAllocatedMemoryLong() / 1048576L;
+        long num6 = Profiler.GetTotalReservedMemoryLong() / 1048576L;
+        _ = Profiler.GetTotalUnusedReservedMemoryLong() / 1048576L;
         text += $"\nramTotal: {num5}mb | {num6}mb / {SystemInfo.systemMemorySize}mb";
         text += $"\nServer host: Offline Local";
         text += $"\nMy server id: {LocalClient.instance.myId}";

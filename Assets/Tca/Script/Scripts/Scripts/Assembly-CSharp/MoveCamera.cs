@@ -57,7 +57,6 @@ public class MoveCamera : MonoBehaviour
 
 	private float bobMultiplier = 1f;
 
-	private readonly float bobConstant = 0.2f;
 
 	public Camera mainCam;
 
@@ -326,17 +325,21 @@ public class MoveCamera : MonoBehaviour
 
 	private void PlayerCamera()
 	{
+		if (player == null)
+		{
+			return;
+		}
 		UpdateBob();
 		MoveGun();
 		base.transform.position = player.transform.position + bobOffset + desyncOffset + vaultOffset + offset;
-		if (!cinematic)
+		if (!cinematic && playerInput != null)
 		{
 			Vector3 euler = playerInput.cameraRot;
 			euler.x = Mathf.Clamp(euler.x, -90f, 90f);
 			base.transform.rotation = Quaternion.Euler(euler);
 			desyncOffset = Vector3.Lerp(desyncOffset, Vector3.zero, Time.deltaTime * 15f);
 			vaultOffset = Vector3.Slerp(vaultOffset, Vector3.zero, Time.deltaTime * 7f);
-			if (PlayerMovement.Instance.IsCrouching())
+			if (PlayerMovement.Instance != null && PlayerMovement.Instance.IsCrouching())
 			{
 				desiredTilt = 6f;
 			}
@@ -353,7 +356,7 @@ public class MoveCamera : MonoBehaviour
 
 	private void MoveGun()
 	{
-		if ((bool)rb && !(Mathf.Abs(rb.linearVelocity.magnitude) < 4f) && PlayerMovement.Instance.grounded)
+		if ((bool)rb && !(Mathf.Abs(rb.linearVelocity.magnitude) < 4f) && PlayerMovement.Instance != null && PlayerMovement.Instance.grounded)
 		{
 			PlayerMovement.Instance.IsCrouching();
 		}

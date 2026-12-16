@@ -178,7 +178,7 @@ public class Client
     public Client(int clientId)
     {
         id = clientId;
-        if (NetworkController.Instance.networkType == NetworkController.NetworkType.Classic)
+        if (NetworkController.Instance != null && NetworkController.Instance.networkType == NetworkController.NetworkType.Classic)
         {
             tcp = new TCP(id);
             udp = new UDP(id);

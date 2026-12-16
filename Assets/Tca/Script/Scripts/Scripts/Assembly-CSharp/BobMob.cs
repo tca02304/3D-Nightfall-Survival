@@ -27,29 +27,33 @@ public class BobMob : Mob
 		state = DragonState.Flying;
 		base.hitable = GetComponent<Hitable>();
 		base.animator = GetComponent<Animator>();
-		if (LocalClient.serverOwner)
+		if (LocalClient.serverOwner || !ClientSend.IsOnline())
 		{
-			if (mobType.behaviour == MobType.MobBehaviour.Enemy)
+			if (mobType != null)
 			{
-				base.gameObject.AddComponent<MobServerEnemy>();
-			}
-			else if (mobType.behaviour == MobType.MobBehaviour.Neutral)
-			{
-				base.gameObject.AddComponent<MobServerNeutral>();
-			}
-			else if (mobType.behaviour == MobType.MobBehaviour.EnemyMeleeAndRanged)
-			{
-				base.gameObject.AddComponent<MobServerEnemyMeleeAndRanged>();
-			}
-			else if (mobType.behaviour == MobType.MobBehaviour.Dragon)
-			{
-				base.gameObject.AddComponent<MobServerDragon>();
+				if (mobType.behaviour == MobType.MobBehaviour.Enemy)
+				{
+					base.gameObject.AddComponent<MobServerEnemy>();
+				}
+				else if (mobType.behaviour == MobType.MobBehaviour.Neutral)
+				{
+					base.gameObject.AddComponent<MobServerNeutral>();
+				}
+				else if (mobType.behaviour == MobType.MobBehaviour.EnemyMeleeAndRanged)
+				{
+					base.gameObject.AddComponent<MobServerEnemyMeleeAndRanged>();
+				}
+				else if (mobType.behaviour == MobType.MobBehaviour.Dragon)
+				{
+					base.gameObject.AddComponent<MobServerDragon>();
+				}
 			}
 		}
-		base.attackTimes = new float[attackAnimations.Length];
-		for (int i = 0; i < attackAnimations.Length; i++)
+		int clipCount = attackAnimations != null ? attackAnimations.Length : 0;
+		base.attackTimes = new float[clipCount];
+		for (int i = 0; i < clipCount; i++)
 		{
-			base.attackTimes[i] = attackAnimations[i].length;
+			base.attackTimes[i] = attackAnimations[i] != null ? attackAnimations[i].length : 1.5f;
 		}
 	}
 

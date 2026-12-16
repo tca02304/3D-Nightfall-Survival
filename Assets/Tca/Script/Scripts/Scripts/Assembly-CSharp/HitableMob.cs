@@ -23,7 +23,7 @@ public class HitableMob : Hitable
 			int num = (int)(maxFractionHit * (float)maxHp);
 			if (damage > num)
 			{
-				Debug.LogError("reducing damage from: " + damage + ", to: " + num);
+				Debug.Log("reducing damage from: " + damage + ", to: " + num);
 				damage = num;
 			}
 		}
@@ -37,9 +37,12 @@ public class HitableMob : Hitable
 		{
 			component.MakeRagdoll(dir);
 		}
-		MobManager.Instance.RemoveMob(id);
+		if (MobManager.Instance != null)
+		{
+			MobManager.Instance.RemoveMob(id);
+		}
 		Object.Destroy(base.gameObject);
-		if (mob.mobType.boss && base.localHit)
+		if (mob != null && mob.mobType != null && mob.mobType.boss && base.localHit && AchievementManager.Instance != null)
 		{
 			AchievementManager.Instance.AddKill(PlayerStatus.WeaponHitType.Melee, mob);
 		}
@@ -47,7 +50,7 @@ public class HitableMob : Hitable
 
 	protected override void ExecuteHit()
 	{
-		if (LocalClient.serverOwner)
+		if (LocalClient.serverOwner && mobServer != null)
 		{
 			mobServer.TookDamage();
 		}

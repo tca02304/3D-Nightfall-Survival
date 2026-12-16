@@ -9,7 +9,9 @@ public class DayUi : MonoBehaviour
 
 	private Vector3 defaultScale;
 
+#pragma warning disable 0414
 	private bool done;
+#pragma warning restore 0414
 
 	private float fadeTime = 2f;
 

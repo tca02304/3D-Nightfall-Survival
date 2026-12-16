@@ -1458,7 +1458,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &2760747962217090803
 Transform:
   m_ObjectHideFlags: 0
@@ -1481,13 +1481,13 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4442259927925243490}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 032d2aeae45ea27e80508f3369b53c3a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   structurePrefabs:
-  - prefab: {fileID: 1709254077376921, guid: 966cd779b82b1894b8af89faa0dbc69f, type: 3}
+  - prefab: {fileID: 1709254077376921, guid: a7c4e91b3d2846f092c1e58b4d70f3a2, type: 3}
     weight: 1
   maxCaves: 5
   minCaves: 5
@@ -1852,8 +1852,6 @@ MonoBehaviour:
     weight: 0.2
   - prefab: {fileID: 1709254077376921, guid: 499d3491238fbf349a0c908b95fc49d0, type: 3}
     weight: 0.1
-  - prefab: {fileID: 1709254077376921, guid: 7071a5672db581441a1e80e48cfea4f3, type: 3}
-    weight: 0.07
   mapGenerator: {fileID: 0}
   spawnThreshold: 0.75
   noiseDistribution:

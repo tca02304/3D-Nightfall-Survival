@@ -99,10 +99,19 @@ public class GameManager : MonoBehaviour
         else if (instance != this)
         {
             UnityEngine.Object.Destroy(this);
+            return;
         }
+        Time.timeScale = 1f;
+        OtherInput.lockCamera = false;
+        gameOver = false;
+        started = false;
         players = new Dictionary<int, PlayerManager>();
         currentDay = 0;
         state = GameState.Loading;
+        if (ItemManager.Instance != null)
+        {
+            ItemManager.Instance.ResetWorldItems();
+        }
     }
 
     private void Start()
@@ -264,11 +273,15 @@ public class GameManager : MonoBehaviour
                 }
             }
             int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
+            if (Server.clients == null)
+            {
+                Server.clients = new Dictionary<int, Client>();
+            }
             if (!Server.clients.ContainsKey(localId))
             {
                 Server.clients.Add(localId, new Client(localId));
             }
-            if (Server.clients[localId].player == null)
+            if (Server.clients[localId].player == null || Server.clients[localId].player.dead)
             {
                 Server.clients[localId].player = new Player(localId, "Player", Color.black);
             }
@@ -276,7 +289,10 @@ public class GameManager : MonoBehaviour
             List<Vector3> spawns = FindSurvivalSpawnPositions(1);
             Vector3 spawnPos = spawns.Count > 0 ? spawns[0] : new Vector3(0f, 50f, 0f);
             SpawnPlayer(localId, "Player", Color.black, spawnPos, 0f);
-            LoadingScreen.Instance.FinishLoading();
+            if (LoadingScreen.Instance != null)
+            {
+                LoadingScreen.Instance.FinishLoading();
+            }
             StartGame();
         }
     }
@@ -420,11 +436,17 @@ public class GameManager : MonoBehaviour
 
     public void KillPlayer(int id, Vector3 pos)
     {
-        PlayerManager playerManager = players[id];
+        if (!players.TryGetValue(id, out PlayerManager playerManager) || playerManager == null)
+        {
+            return;
+        }
         playerManager.dead = true;
         playerManager.gameObject.SetActive(value: false);
         pos = playerManager.transform.position;
-        UnityEngine.Object.Instantiate(playerRagdoll, pos, playerManager.transform.rotation).GetComponent<PlayerRagdoll>().SetRagdoll(id, -playerManager.transform.forward);
+        if (playerRagdoll != null)
+        {
+            UnityEngine.Object.Instantiate(playerRagdoll, pos, playerManager.transform.rotation).GetComponent<PlayerRagdoll>()?.SetRagdoll(id, -playerManager.transform.forward);
+        }
     }
 
     public Vector3 GetGravePosition(int playerId)
@@ -575,7 +597,12 @@ public class GameManager : MonoBehaviour
 
     public void GameOver(int winnerId, float time = 4f)
     {
-        Debug.LogError("game over");
+        if (gameOver)
+        {
+            return;
+        }
+        gameOver = true;
+        Debug.Log("Game Over triggered, winnerId=" + winnerId);
         this.winnerId = winnerId;
         Invoke("ShowEndScreen", time);
         if (MusicController.Instance != null)
@@ -590,9 +617,12 @@ public class GameManager : MonoBehaviour
 
     public void LeaveGame()
     {
+        Time.timeScale = 1f;
+        Cursor.visible = true;
+        Cursor.lockState = CursorLockMode.None;
         if (LocalClient.serverOwner)
         {
-            Debug.LogError("Host left game");
+            Debug.Log("Host left game");
             HostLeftGame();
         }
         else if (NetworkController.Instance != null)
@@ -603,16 +633,21 @@ public class GameManager : MonoBehaviour
         {
             LobbyVisuals.Instance.CloseLobby();
         }
-        SceneManager.LoadScene("Menu");
+        gameSettings = null;
         if (LocalClient.instance != null)
         {
             LocalClient.instance.serverHost = default;
         }
         LocalClient.serverOwner = false;
+        SceneManager.LoadScene("Menu");
     }
 
     private void HostLeftGame()
     {
+        if (Server.clients == null)
+        {
+            return;
+        }
         int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
         foreach (Client value in Server.clients.Values)
         {
@@ -627,6 +662,10 @@ public class GameManager : MonoBehaviour
     private void ShowEndScreen()
     {
         state = GameState.GameOver;
+        if (stats == null || nStatsPlayers <= 0)
+        {
+            BuildLocalStats();
+        }
         if (gameoverUi != null)
         {
             gameoverUi.SetActive(value: true);
@@ -635,8 +674,58 @@ public class GameManager : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
     }
 
+    private void BuildLocalStats()
+    {
+        int maxCount = Mathf.Max(NetworkController.maxPlayers, 1);
+        stats = new Dictionary<string, int>[maxCount];
+        int index = 0;
+
+        if (Server.clients != null)
+        {
+            foreach (Client client in Server.clients.Values)
+            {
+                if (client?.player == null || index >= stats.Length)
+                {
+                    continue;
+                }
+                stats[index] = new Dictionary<string, int>();
+                stats[index].Add("Id", client.player.id);
+                foreach (string key in Player.allStats)
+                {
+                    int val = (client.player.stats != null && client.player.stats.TryGetValue(key, out int s)) ? s : 0;
+                    stats[index].Add(key, val);
+                }
+                index++;
+            }
+        }
+
+        if (index == 0)
+        {
+            foreach (var kv in players)
+            {
+                if (kv.Value == null || index >= stats.Length)
+                {
+                    continue;
+                }
+                stats[index] = new Dictionary<string, int>();
+                stats[index].Add("Id", kv.Key);
+                foreach (string key in Player.allStats)
+                {
+                    stats[index].Add(key, key == "Deaths" && kv.Value.dead ? 1 : 0);
+                }
+                index++;
+            }
+        }
+
+        nStatsPlayers = index;
+    }
+
     public void ReturnToMenu()
     {
+        Time.timeScale = 1f;
+        Cursor.visible = true;
+        Cursor.lockState = CursorLockMode.None;
+        gameSettings = null;
         SceneManager.LoadScene("Menu");
     }
 

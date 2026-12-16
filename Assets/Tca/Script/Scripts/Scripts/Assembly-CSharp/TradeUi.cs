@@ -22,9 +22,13 @@ public class TradeUi : MonoBehaviour
 
 	public void SetTrade(WoodmanTrades.Trade t, bool buy)
 	{
-		name.text = $"{t.item.name} (x{t.amount})";
-		price.text = string.Concat(t.price);
-		itemIcon.texture = t.item.sprite.texture;
+		if (t == null || t.item == null)
+		{
+			return;
+		}
+		if (name != null) name.text = $"{t.item.name} (x{t.amount})";
+		if (price != null) price.text = string.Concat(t.price);
+		if (itemIcon != null && t.item.sprite != null) itemIcon.texture = t.item.sprite.texture;
 		if (buy)
 		{
 			if (InventoryUI.Instance.GetMoney() < t.price)

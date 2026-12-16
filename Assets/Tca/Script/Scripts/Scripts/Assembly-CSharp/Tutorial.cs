@@ -276,6 +276,10 @@ public class Tutorial : MonoBehaviour
 
 	private void FindTree()
 	{
+		if (ResourceManager.Instance == null || ResourceManager.Instance.list == null || PlayerMovement.Instance == null)
+		{
+			return;
+		}
 		float num = float.PositiveInfinity;
 		GameObject gameObject = null;
 		foreach (GameObject value in ResourceManager.Instance.list.Values)
@@ -284,8 +288,8 @@ public class Tutorial : MonoBehaviour
 			{
 				continue;
 			}
-			HitableTree component = value.GetComponent<HitableTree>();
-			if (component != null && component.entityName == "Tree")
+			HitableTree component = value.GetComponentInChildren<HitableTree>(true);
+			if (component != null && component.minTier <= 0 && (component.entityName == "Tree Normal" || component.entityName == "Tree"))
 			{
 				float num2 = Vector3.Distance(value.transform.position, PlayerMovement.Instance.transform.position);
 				if (num2 < num)

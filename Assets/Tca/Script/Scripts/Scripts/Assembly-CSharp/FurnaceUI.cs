@@ -36,7 +36,10 @@ public class FurnaceUI : InventoryExtensions
 	private void Awake()
 	{
 		Instance = this;
-		base.gameObject.SetActive(value: false);
+		if (OtherInput.Instance == null || OtherInput.Instance.craftingState != OtherInput.CraftingState.Furnace)
+		{
+			base.gameObject.SetActive(value: false);
+		}
 	}
 
 	public override void UpdateCraftables()
@@ -77,14 +80,18 @@ public class FurnaceUI : InventoryExtensions
 
 	public void CopyChest(Chest c)
 	{
-		if (!base.gameObject.activeInHierarchy)
+		if (!base.gameObject.activeInHierarchy || OtherInput.Instance == null || OtherInput.Instance.currentChest == null)
 		{
 			return;
 		}
 		InventoryItem[] cells = OtherInput.Instance.currentChest.cells;
 		for (int i = 0; i < cells.Length; i++)
 		{
-			if (c.locked[i])
+			if (i >= synchedCells.Length)
+			{
+				continue;
+			}
+			if (c.locked != null && i < c.locked.Length && c.locked[i])
 			{
 				synchedCells[i].enabled = false;
 			}
@@ -92,20 +99,20 @@ public class FurnaceUI : InventoryExtensions
 			{
 				synchedCells[i].enabled = true;
 			}
-			if (i < synchedCells.Length)
+			if (cells[i] != null)
 			{
-				if (cells[i] != null)
-				{
-					synchedCells[i].currentItem = Object.Instantiate(cells[i]);
-				}
-				else
-				{
-					synchedCells[i].currentItem = null;
-				}
-				synchedCells[i].UpdateCell();
+				synchedCells[i].currentItem = Object.Instantiate(cells[i]);
 			}
+			else
+			{
+				synchedCells[i].currentItem = null;
+			}
+			synchedCells[i].UpdateCell();
 		}
-		processBar.transform.localScale = new Vector3(((FurnaceSync)OtherInput.Instance.currentChest).ProgressRatio(), 1f, 1f);
+		if (processBar != null && OtherInput.Instance.currentChest is FurnaceSync furnaceSync)
+		{
+			processBar.transform.localScale = new Vector3(furnaceSync.ProgressRatio(), 1f, 1f);
+		}
 	}
 
 	private void AddMaterial(InventoryCell cell, int processedItemId)

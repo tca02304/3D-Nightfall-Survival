@@ -120,9 +120,14 @@ public class ClientSend : MonoBehaviour
         {
             int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
             Vector3 pos = PlayerMovement.Instance != null ? PlayerMovement.Instance.transform.position : Vector3.zero;
+            if (Server.clients != null && Server.clients.TryGetValue(localId, out var client) && client?.player?.stats != null && client.player.stats.ContainsKey("Deaths"))
+            {
+                client.player.stats["Deaths"]++;
+            }
             if (GameManager.instance != null)
             {
                 GameManager.instance.KillPlayer(localId, pos);
+                GameManager.instance.CheckIfGameOver();
             }
             return;
         }
@@ -387,17 +392,18 @@ public class ClientSend : MonoBehaviour
     {
         if (!IsOnline())
         {
-            if (ResourceManager.Instance != null && ResourceManager.Instance.list.ContainsKey(objectID))
+            if (ResourceManager.Instance != null && ResourceManager.Instance.list.ContainsKey(objectID) && ResourceManager.Instance.list[objectID] != null)
             {
-                Hitable component = ResourceManager.Instance.list[objectID].GetComponent<Hitable>();
+                Hitable component = ResourceManager.Instance.list[objectID].GetComponentInChildren<Hitable>();
                 if (component != null && component.hp > 0)
                 {
+                    int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
                     int newHp = component.hp - damage;
-                    component.hp = component.Damage(newHp, 0, hitEffect, pos);
                     if (newHp <= 0 && component is HitableResource hitableResource)
                     {
-                        LootExtra.CheckDrop(0, hitableResource);
+                        LootExtra.CheckDrop(localId, hitableResource);
                     }
+                    component.hp = component.Damage(newHp, localId, hitEffect, pos);
                     PlayerStatus.WeaponHitType hitType = (PlayerStatus.WeaponHitType)weaponHitType;
                     if (GameManager.instance != null && hitType != PlayerStatus.WeaponHitType.Rock && hitType != PlayerStatus.WeaponHitType.Undefined)
                     {
@@ -659,12 +665,14 @@ public class ClientSend : MonoBehaviour
     {
         if (!IsOnline())
         {
-            if (ResourceManager.Instance != null && ResourceManager.Instance.list.ContainsKey(objectId))
+            if (ResourceManager.Instance != null && ResourceManager.Instance.list.ContainsKey(objectId) && ResourceManager.Instance.list[objectId] != null)
             {
                 Interactable componentInChildren = ResourceManager.Instance.list[objectId].GetComponentInChildren<Interactable>();
                 if (componentInChildren != null && !componentInChildren.IsStarted())
                 {
+                    int localId = LocalClient.instance != null ? LocalClient.instance.myId : 0;
                     componentInChildren.LocalExecute();
+                    componentInChildren.ServerExecute(localId);
                     componentInChildren.AllExecute();
                 }
             }

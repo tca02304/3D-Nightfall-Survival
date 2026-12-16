@@ -16,7 +16,6 @@ public class TutorialTaskUI : MonoBehaviour
 
 	private float desiredPad;
 
-	private float fadeStart = 1.5f;
 
 	private float fadeTime = 1.5f;
 

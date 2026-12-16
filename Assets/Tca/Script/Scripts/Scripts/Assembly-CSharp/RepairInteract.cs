@@ -73,7 +73,10 @@ public class RepairInteract : MonoBehaviour, Interactable, SharedObject
 
 	public void AllExecute()
 	{
-		Object.Instantiate(repairFx, base.transform.position, Quaternion.identity);
+		if (repairFx != null)
+		{
+			Object.Instantiate(repairFx, base.transform.position, Quaternion.identity);
+		}
 		if (replace)
 		{
 			if ((bool)fixedObject)
@@ -85,8 +88,11 @@ public class RepairInteract : MonoBehaviour, Interactable, SharedObject
 		else
 		{
 			render = GetComponent<MeshRenderer>();
-			render.material = fixedMaterial;
-			render.shadowCastingMode = ShadowCastingMode.On;
+			if (render != null)
+			{
+				if (fixedMaterial != null) render.material = fixedMaterial;
+				render.shadowCastingMode = ShadowCastingMode.On;
+			}
 			base.gameObject.layer = LayerMask.NameToLayer("Object");
 			Collider[] components = GetComponents<Collider>();
 			for (int i = 0; i < components.Length; i++)
@@ -101,15 +107,19 @@ public class RepairInteract : MonoBehaviour, Interactable, SharedObject
 				}
 			}
 		}
-		GameObject[] array = toActive;
-		for (int j = 0; j < array.Length; j++)
+		if (toActive != null)
 		{
-			array[j].SetActive(value: true);
+			for (int j = 0; j < toActive.Length; j++)
+			{
+				if (toActive[j] != null) toActive[j].SetActive(value: true);
+			}
 		}
-		array = toInactive;
-		for (int j = 0; j < array.Length; j++)
+		if (toInactive != null)
 		{
-			array[j].SetActive(value: false);
+			for (int j = 0; j < toInactive.Length; j++)
+			{
+				if (toInactive[j] != null) toInactive[j].SetActive(value: false);
+			}
 		}
 		Object.Destroy(this);
 	}

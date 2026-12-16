@@ -60,6 +60,14 @@ public class OtherInput : MonoBehaviour
 		lockCamera = false;
 		paused = false;
 		chestsOpened = new Dictionary<int, bool>();
+		if (furnace is FurnaceUI fUi && FurnaceUI.Instance == null)
+		{
+			FurnaceUI.Instance = fUi;
+		}
+		if (cauldron is CauldronUI cUi && CauldronUI.Instance == null)
+		{
+			CauldronUI.Instance = cUi;
+		}
 	}
 
 	public void Unpause()
@@ -241,7 +249,7 @@ public class OtherInput : MonoBehaviour
 				}
 				else
 				{
-					Debug.LogError("failed2");
+					Debug.Log("Player-built chest does not grant boat map");
 				}
 			}
 			((ChestUI)chest).CopyChest(currentChest, addMap);

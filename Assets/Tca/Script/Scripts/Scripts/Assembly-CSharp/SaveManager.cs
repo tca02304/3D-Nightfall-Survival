@@ -13,24 +13,35 @@ public class SaveManager : MonoBehaviour
 		if (Instance != null && Instance != this)
 		{
 			Object.Destroy(base.gameObject);
+			return;
 		}
-		else
-		{
-			Instance = this;
-		}
+		Instance = this;
 		Load();
 	}
 
 	public void Save()
 	{
 		PlayerPrefs.SetString("save", Serialize(state));
+		PlayerPrefs.Save();
 	}
 
 	public void Load()
 	{
 		if (PlayerPrefs.HasKey("save"))
 		{
-			state = Deserialize<PlayerSave>(PlayerPrefs.GetString("save"));
+			try
+			{
+				state = Deserialize<PlayerSave>(PlayerPrefs.GetString("save"));
+				if (state == null)
+				{
+					NewSave();
+				}
+			}
+			catch (System.Exception ex)
+			{
+				Debug.LogWarning("[SaveManager] Corrupted save data, recreating default save: " + ex.Message);
+				NewSave();
+			}
 		}
 		else
 		{

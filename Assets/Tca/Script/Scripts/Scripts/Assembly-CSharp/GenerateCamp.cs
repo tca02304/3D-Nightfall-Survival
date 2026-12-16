@@ -190,7 +190,7 @@ public class GenerateCamp : MonoBehaviour
 			vector2.y = 0f;
 			if (Physics.SphereCast(vector + vector2, 1f, Vector3.down, out RaycastHit hitInfo, 400f, whatIsGround))
 			{
-				if (hitInfo.collider.CompareTag("Camp") || hitInfo.collider.GetComponentInParent<Cave>() != null)
+				if (hitInfo.collider.GetComponentInParent<GenerateCamp>() != null || hitInfo.collider.GetComponentInParent<Cave>() != null)
 				{
 					continue;
 				}

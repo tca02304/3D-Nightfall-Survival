@@ -61,6 +61,6 @@ public class ResolutionSetting : Setting
 	public void ApplySetting()
 	{
 		Resolution resolution = resolutions[currentSetting];
-		CurrentSettings.Instance.UpdateResolution(resolution.width, resolution.height, resolution.refreshRate);
+		CurrentSettings.Instance.UpdateResolution(resolution.width, resolution.height, Mathf.RoundToInt((float)resolution.refreshRateRatio.value));
 	}
 }

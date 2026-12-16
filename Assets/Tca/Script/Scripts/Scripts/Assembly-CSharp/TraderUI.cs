@@ -27,11 +27,14 @@ public class TraderUI : MonoBehaviour
 
 	public void SetTrades(List<WoodmanTrades.Trade> buy, List<WoodmanTrades.Trade> sell, WoodmanBehaviour.WoodmanType type)
 	{
-		if (!root.activeInHierarchy)
+		if (root != null && !root.activeInHierarchy)
 		{
 			this.buy = buy;
 			this.sell = sell;
-			title.text = type.ToString() + " Trader";
+			if (title != null)
+			{
+				title.text = type.ToString() + " Trader";
+			}
 			OpenBuy();
 			Show();
 		}

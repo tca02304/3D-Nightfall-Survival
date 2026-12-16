@@ -49,9 +49,28 @@ public class ProjectileController : MonoBehaviour
 				}
 			}
 		}
-		float multiplier = MobManager.Instance.mobs[mobObjectId].multiplier;
-		gameObject.GetComponent<EnemyProjectile>().DisableCollider(colliderDisabledTime);
-		gameObject.GetComponent<EnemyProjectile>().damage = (int)((float)attackDamage * multiplier);
+		float multiplier = 1f;
+		Mob ownerMob = null;
+		if (MobManager.Instance != null && MobManager.Instance.mobs.ContainsKey(mobObjectId))
+		{
+			ownerMob = MobManager.Instance.mobs[mobObjectId];
+			if (ownerMob != null)
+			{
+				multiplier = ownerMob.multiplier;
+			}
+		}
+		EnemyProjectile ep = gameObject.GetComponent<EnemyProjectile>();
+		if (ep != null)
+		{
+			ep.DisableCollider(colliderDisabledTime);
+			ep.damage = (int)((float)attackDamage * multiplier);
+		}
+		GroundRollAttack gra = gameObject.GetComponent<GroundRollAttack>();
+		if (gra != null && ownerMob != null)
+		{
+			gra.ownerMob = ownerMob;
+			gra.hasOwner = true;
+		}
 		MonoBehaviour.print("setting damage to: " + (float)attackDamage * multiplier);
 	}
 }

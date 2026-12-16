@@ -69,7 +69,6 @@ public class Boat : MonoBehaviour
 
 	private bool sinking;
 
-	private float amp = 20f;
 
 	private FinishGameInteract wheelInteract;
 
@@ -138,7 +137,7 @@ public class Boat : MonoBehaviour
 			activeRepairs.Add(repairInteract);
 		}
 		repairs = activeRepairs.ToArray();
-		if (LocalClient.serverOwner)
+		if (LocalClient.serverOwner || !ClientSend.IsOnline())
 		{
 			InvokeRepeating("SlowUpdate", 1f, 1f);
 		}
@@ -162,7 +161,7 @@ public class Boat : MonoBehaviour
 
 	private void SendShipFound()
 	{
-		Debug.LogError("Found ship. Not sending");
+		Debug.Log("Found ship.");
 		FindShip();
 		ClientSend.SendShipStatus(BoatPackets.FindShip);
 	}
@@ -283,40 +282,66 @@ public class Boat : MonoBehaviour
 		{
 			return;
 		}
-		if (MobManager.Instance != null && MobSpawner.Instance != null && dragonBoss != null && dragonSpawnPos != null)
-		{
-			float bossMultiplier = GameManager.instance != null ? (0.85f + 0.15f * (float)GameManager.instance.GetPlayersAlive()) : 1f;
-			int nextId = MobManager.Instance.GetNextId();
-			MobSpawner.Instance.ServerSpawnNewMob(nextId, dragonBoss.id, dragonSpawnPos.position, 1f, bossMultiplier);
-		}
+		// Clear remaining island mobs BEFORE spawning Bob the Dragon so Bob does not kill himself!
 		if (MobManager.Instance != null && MobManager.Instance.mobs != null)
 		{
 			List<Mob> list = new List<Mob>();
 			foreach (Mob value in MobManager.Instance.mobs.Values)
 			{
-				if (value != null)
+				if (value != null && value.GetComponent<Dragon>() == null)
 				{
 					list.Add(value);
 				}
 			}
 			for (int i = 0; i < list.Count; i++)
 			{
-				if (list[i].hitable != null)
+				if (list[i] != null && list[i].hitable != null)
 				{
-					list[i].hitable.Hit(list[i].hitable.maxHp, 1f, 2, list[i].transform.position, -1);
+					list[i].hitable.Hit(list[i].hitable.maxHp * 10, 100f, 2, list[i].transform.position, -1);
 				}
+			}
+		}
+		if (MobManager.Instance != null && MobSpawner.Instance != null && dragonBoss != null && dragonSpawnPos != null)
+		{
+			float bossMultiplier = GameManager.instance != null ? (0.85f + 0.15f * (float)Mathf.Max(1, GameManager.instance.GetPlayersAlive())) : 1f;
+			int nextId = MobManager.Instance.GetNextId();
+			int dragonTypeId = MobSpawner.Instance.ResolveMobTypeId(dragonBoss);
+			if (dragonTypeId >= 0)
+			{
+				MobSpawner.Instance.ServerSpawnNewMob(nextId, dragonTypeId, dragonSpawnPos.position, 1f, bossMultiplier);
+			}
+			else if (dragonBoss.mobPrefab != null)
+			{
+				MobSpawner.Instance.SpawnMobPrefab(dragonSpawnPos.position, dragonBoss.mobPrefab, nextId, 1f, bossMultiplier);
 			}
 		}
 	}
 
 	public void BoatFinished(int interactId)
 	{
+		if (wheel == null)
+		{
+			return;
+		}
 		wheel.SetActive(value: true);
-		wheelPing = Object.Instantiate(objectivePing, wheel.transform.position, Quaternion.identity).GetComponent<ObjectivePing>();
-		wheelPing.SetText("");
-		wheelInteract = wheel.AddComponent<FinishGameInteract>();
+		if (objectivePing != null)
+		{
+			wheelPing = Object.Instantiate(objectivePing, wheel.transform.position, Quaternion.identity).GetComponent<ObjectivePing>();
+			if (wheelPing != null)
+			{
+				wheelPing.SetText("");
+			}
+		}
+		wheelInteract = wheel.GetComponent<FinishGameInteract>();
+		if (wheelInteract == null)
+		{
+			wheelInteract = wheel.AddComponent<FinishGameInteract>();
+		}
 		wheelInteract.SetId(interactId);
-		ResourceManager.Instance.AddObject(interactId, wheelInteract.gameObject);
+		if (ResourceManager.Instance != null)
+		{
+			ResourceManager.Instance.AddObject(interactId, wheelInteract.gameObject);
+		}
 	}
 
 	public bool CheckBoatFullyRepaired()

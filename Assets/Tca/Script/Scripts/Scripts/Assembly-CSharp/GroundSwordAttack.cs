@@ -18,8 +18,6 @@ public class GroundSwordAttack : MonoBehaviour
 
 	private Vector3 rollAxis;
 
-	private float rollSpeed = 10f;
-
 	private void Start()
 	{
 		Debug.LogError("Spawned");

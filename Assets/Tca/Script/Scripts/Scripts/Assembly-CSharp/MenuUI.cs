@@ -70,10 +70,7 @@ public class MenuUI : MonoBehaviour
 
 	public void StartGame()
 	{
-		if (Server.clients == null || Server.clients.Count == 0)
-		{
-			StartLobby();
-		}
+		StartLobby();
 		GameSettings gameSettings = MakeSettings();
 		if (gameSettings.gameMode == GameSettings.GameMode.Versus)
 		{

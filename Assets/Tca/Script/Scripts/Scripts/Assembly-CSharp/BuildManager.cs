@@ -4,8 +4,6 @@ public class BuildManager : MonoBehaviour
 {
 	public int gridSize = 2;
 
-	private int gridWidth = 10;
-
 	public LayerMask whatIsGround;
 
 	private Transform playerCam;
@@ -34,7 +32,9 @@ public class BuildManager : MonoBehaviour
 
 	private Collider ghostCollider;
 
+#pragma warning disable 0414
 	private string debugInfo;
+#pragma warning restore 0414
 
 	private int rotationAngle = 45;
 
@@ -52,9 +52,16 @@ public class BuildManager : MonoBehaviour
 
     private void SetNewItem()
 	{
+        if (filter == null || ghostRenderer == null || currentItem == null)
+        {
+            return;
+        }
         filter.mesh = currentItem.mesh;
         Material material = ghostRenderer.material;
-        material.mainTexture = currentItem.material.mainTexture;
+        if (currentItem.material != null)
+        {
+            material.mainTexture = currentItem.material.mainTexture;
+        }
         ghostRenderer.material = material;
         Object.Destroy(ghostItem.GetComponent<BoxCollider>());
 		ghostCollider = ghostItem.AddComponent<BoxCollider>();
@@ -264,8 +271,11 @@ public class BuildManager : MonoBehaviour
 		if (inventoryItem.grid)
 		{
 			HitableTree component = gameObject.GetComponent<HitableTree>();
-			component.SetDefaultScale(Vector3.one * gridSize);
-			component.PopIn();
+			if (component != null)
+			{
+				component.SetDefaultScale(Vector3.one * gridSize);
+				component.PopIn();
+			}
 		}
 		Hitable hitable = gameObject.GetComponent<Hitable>();
 		if (hitable != null)

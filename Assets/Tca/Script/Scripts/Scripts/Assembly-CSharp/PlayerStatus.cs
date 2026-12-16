@@ -32,7 +32,6 @@ public class PlayerStatus : MonoBehaviour
 
 	private float staminaDrainRate = 12f;
 
-	private float staminaBoost = 1f;
 
 	private bool running;
 

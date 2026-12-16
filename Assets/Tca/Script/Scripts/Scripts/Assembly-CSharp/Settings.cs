@@ -243,7 +243,7 @@ public class Settings : MonoBehaviour
 
 	private void UpdateTutorial()
 	{
-		CurrentSettings.Instance.UpdateTutorial(IntToBool(grass.currentSetting));
+		CurrentSettings.Instance.UpdateTutorial(IntToBool(tutorial.currentSetting));
 	}
 
 	private void UpdateSens()

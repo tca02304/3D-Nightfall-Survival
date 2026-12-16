@@ -8,6 +8,10 @@ public class AchievementManager : MonoBehaviour
 
     private void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            return;
+        }
         Instance = this;
     }
 

@@ -10,7 +10,6 @@ public class Hotbar : MonoBehaviour
 
     public InventoryItem currentItem;
 
-    private int oldActive = -1;
 
     private int currentActive;
 

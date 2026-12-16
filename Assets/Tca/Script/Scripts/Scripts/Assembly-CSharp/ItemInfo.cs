@@ -33,11 +33,18 @@ public class ItemInfo : MonoBehaviour
 			image.color = new Color(0.08f, 0.09f, 0.12f, 0.92f);
 		}
 		padding = 14f;
+		Canvas tooltipCanvas = GetComponent<Canvas>();
+		if (tooltipCanvas == null)
+		{
+			tooltipCanvas = gameObject.AddComponent<Canvas>();
+		}
+		tooltipCanvas.overrideSorting = true;
+		tooltipCanvas.sortingOrder = 500;
 	}
 
 	private void Update()
 	{
-		Vector3 offset = leftCorner ? new Vector3(-6f, -12f, 0f) : new Vector3(0f, -14f, 0f);
+		Vector3 offset = leftCorner ? new Vector3(-6f, 14f, 0f) : new Vector3(0f, 16f, 0f);
 		base.transform.position = Input.mousePosition + offset;
 		FitToText();
 	}
@@ -64,11 +71,11 @@ public class ItemInfo : MonoBehaviour
 		text.rectTransform.sizeDelta = new Vector2(sizeDelta.x - padding, sizeDelta.y - padding * 0.4f);
 		if (leftCorner)
 		{
-			text.transform.localPosition = new Vector3(-sizeDelta.x * 0.5f, -sizeDelta.y * 0.5f, 0f);
+			text.transform.localPosition = new Vector3(-sizeDelta.x * 0.5f, sizeDelta.y * 0.5f, 0f);
 		}
 		else
 		{
-			text.transform.localPosition = new Vector3(0f, -sizeDelta.y * 0.5f, 0f);
+			text.transform.localPosition = new Vector3(0f, sizeDelta.y * 0.5f, 0f);
 		}
 		image.rectTransform.sizeDelta = sizeDelta;
 		image.rectTransform.localPosition = text.transform.localPosition;
@@ -76,6 +83,7 @@ public class ItemInfo : MonoBehaviour
 
 	public void SetText(string t, bool leftCorner = false)
 	{
+		transform.SetAsLastSibling();
 		text.text = t;
 		if (t == "")
 		{

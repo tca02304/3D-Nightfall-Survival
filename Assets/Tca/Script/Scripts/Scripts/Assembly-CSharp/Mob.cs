@@ -137,7 +137,11 @@ public class Mob : MonoBehaviour, SharedObject
 
 	private void FootSteps()
 	{
-		if ((bool)footstepFx && !(Vector3.Distance(PlayerMovement.Instance.playerCam.transform.position, base.transform.position) > 50f))
+		if (footstepFx == null || agent == null || footstepFrequency <= 0f || PlayerMovement.Instance == null || PlayerMovement.Instance.playerCam == null)
+		{
+			return;
+		}
+		if (!(Vector3.Distance(PlayerMovement.Instance.playerCam.transform.position, base.transform.position) > 50f))
 		{
 			float num = agent.velocity.magnitude * 3f;
 			if (num > 20f)

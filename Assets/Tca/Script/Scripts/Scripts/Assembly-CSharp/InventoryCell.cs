@@ -35,7 +35,6 @@ public class InventoryCell : MonoBehaviour, IPointerDownHandler, IEventSystemHan
 
 	private float lastClickTime;
 
-	private float doubleClickThreshold = 0.15f;
 
 	public InventoryItem.ItemTag[] tags;
 

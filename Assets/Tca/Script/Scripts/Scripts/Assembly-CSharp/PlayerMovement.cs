@@ -39,7 +39,9 @@ public class PlayerMovement : MonoBehaviour
 
 	private bool readyToJump = true;
 
+#pragma warning disable 0414
 	private float jumpCooldown = 0.25f;
+#pragma warning restore 0414
 
 	private float jumpForce = 12f;
 

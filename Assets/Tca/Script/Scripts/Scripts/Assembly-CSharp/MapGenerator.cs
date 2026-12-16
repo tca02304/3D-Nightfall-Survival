@@ -23,8 +23,6 @@ public class MapGenerator : MonoBehaviour
 	[Range(0f, 6f)]
 	public int levelOfDetail;
 
-	private static int seed = 105;
-
 	public bool autoUpdate;
 
 	private float[,] falloffMap;
@@ -67,7 +65,7 @@ public class MapGenerator : MonoBehaviour
 		heightMap = GeneratePerlinNoiseMap(seed);
 		GeneratePerlinNoiseMap(seed);
 		textureData.UpdateMeshHeights(terrainMaterial, terrainData.minHeight, terrainData.maxHeight);
-		display = Object.FindObjectOfType<MapDisplay>();
+		display = Object.FindFirstObjectByType<MapDisplay>();
 		if (drawMode == DrawMode.NoiseMap)
 		{
 			display.DrawTexture(TextureGenerator.TextureFromHeightMap(heightMap));
@@ -137,7 +135,7 @@ public class MapGenerator : MonoBehaviour
 	public void DrawMapInEditor()
 	{
 		float[,] array = GeneratePerlinNoiseMap(0);
-		MapDisplay mapDisplay = Object.FindObjectOfType<MapDisplay>();
+		MapDisplay mapDisplay = Object.FindFirstObjectByType<MapDisplay>();
 		if (drawMode == DrawMode.NoiseMap)
 		{
 			mapDisplay.DrawTexture(TextureGenerator.TextureFromHeightMap(array));

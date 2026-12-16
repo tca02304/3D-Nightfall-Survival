@@ -16,22 +16,43 @@ public class Dragon : MonoBehaviour
 
 	private void Start()
 	{
-		MusicController.Instance.FinalBoss();
+		if (MusicController.Instance != null)
+		{
+			MusicController.Instance.FinalBoss();
+		}
 	}
 
 	public void PlayWingFlap()
 	{
-		wingFlap.Randomize(0f);
+		if (wingFlap != null)
+		{
+			wingFlap.Randomize(0f);
+		}
 	}
 
 	private void OnDestroy()
 	{
-		Debug.LogError("Game is over lol");
-		Object.Instantiate(roar, base.transform.position, Quaternion.identity);
-		if (LocalClient.serverOwner)
+		if (!Application.isPlaying || GameManager.instance == null)
+		{
+			return;
+		}
+		Hitable hitable = GetComponent<Hitable>();
+		if (hitable != null && hitable.hp > 0)
+		{
+			return;
+		}
+		Debug.Log("Dragon defeated - Victory!");
+		if (roar != null)
+		{
+			Object.Instantiate(roar, base.transform.position, Quaternion.identity);
+		}
+		if (LocalClient.serverOwner || !ClientSend.IsOnline())
 		{
 			GameManager.instance.GameOver(-3, 8f);
-			ServerSend.GameOver(-3);
+			if (ClientSend.IsOnline())
+			{
+				ServerSend.GameOver(-3);
+			}
 		}
 	}
 }

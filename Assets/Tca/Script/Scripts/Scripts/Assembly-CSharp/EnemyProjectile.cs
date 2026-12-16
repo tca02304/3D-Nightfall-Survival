@@ -48,14 +48,18 @@ public class EnemyProjectile : MonoBehaviour
 		{
 			other.gameObject.CompareTag("Build");
 		}
+		StopAllAudio();
 		Object.Destroy(base.gameObject);
-		if (Vector3.Distance(base.transform.position, PlayerMovement.Instance.playerCam.position) < hideFxDistance)
+		if (hitFx != null && PlayerMovement.Instance != null && PlayerMovement.Instance.playerCam != null && Vector3.Distance(base.transform.position, PlayerMovement.Instance.playerCam.position) < hideFxDistance)
 		{
 			GameObject gameObject = Object.Instantiate(hitFx, base.transform.position, Quaternion.LookRotation(other.GetContact(0).normal));
 			gameObject.transform.rotation = Quaternion.LookRotation(other.GetContact(0).normal);
 			ImpactDamage componentInChildren = gameObject.GetComponentInChildren<ImpactDamage>();
-			componentInChildren.SetDamage(damage);
-			componentInChildren.hitPlayer = hitPlayer;
+			if (componentInChildren != null)
+			{
+				componentInChildren.SetDamage(damage);
+				componentInChildren.hitPlayer = hitPlayer;
+			}
 			if ((bool)spawnPos)
 			{
 				gameObject.transform.position = spawnPos.position;
@@ -65,6 +69,24 @@ public class EnemyProjectile : MonoBehaviour
 
 	private void DestroySelf()
 	{
+		StopAllAudio();
 		Object.Destroy(base.gameObject);
+	}
+
+	private void OnDestroy()
+	{
+		StopAllAudio();
+	}
+
+	private void StopAllAudio()
+	{
+		AudioSource[] sources = GetComponentsInChildren<AudioSource>(includeInactive: true);
+		for (int i = 0; i < sources.Length; i++)
+		{
+			if (sources[i] != null)
+			{
+				sources[i].Stop();
+			}
+		}
 	}
 }

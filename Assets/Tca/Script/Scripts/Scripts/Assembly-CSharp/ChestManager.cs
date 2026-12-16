@@ -116,15 +116,24 @@ public class ChestManager : MonoBehaviour
 
     public void UpdateChest(int chestId, int cellId, int itemId, int amount)
     {
+        if (!chests.TryGetValue(chestId, out Chest targetChest) || targetChest == null)
+        {
+            return;
+        }
+        targetChest.EnsureInitialized();
+        if (cellId < 0 || cellId >= targetChest.cells.Length)
+        {
+            return;
+        }
         InventoryItem inventoryItem = null;
-        if (itemId != -1)
+        if (itemId != -1 && ItemManager.Instance != null && ItemManager.Instance.allItems.TryGetValue(itemId, out InventoryItem baseItem))
         {
             inventoryItem = ScriptableObject.CreateInstance<InventoryItem>();
-            inventoryItem.Copy(ItemManager.Instance.allItems[itemId], amount);
+            inventoryItem.Copy(baseItem, amount);
         }
-        chests[chestId].cells[cellId] = inventoryItem;
-        chests[chestId].locked[cellId] = false;
-        chests[chestId].UpdateCraftables();
+        targetChest.cells[cellId] = inventoryItem;
+        targetChest.locked[cellId] = false;
+        targetChest.UpdateCraftables();
     }
 
     public bool IsChestOpen(int chestId)
@@ -149,16 +158,24 @@ public class ChestManager : MonoBehaviour
 
     private void DropChest(Chest chest)
     {
+        if (chest == null || chest.cells == null)
+        {
+            return;
+        }
         Vector3 position = chest.transform.position;
         InventoryItem[] cells = chest.cells;
         foreach (InventoryItem inventoryItem in cells)
         {
             if (inventoryItem != null)
             {
-                position += Vector3.up * (inventoryItem.mesh.bounds.extents.y * 2f);
+                float lift = (inventoryItem.mesh != null) ? (inventoryItem.mesh.bounds.extents.y * 2f) : 0.5f;
+                position += Vector3.up * lift;
                 int nextId = ItemManager.Instance.GetNextId();
                 ItemManager.Instance.DropItemAtPosition(inventoryItem.id, inventoryItem.amount, position, nextId);
-                ServerSend.DropItemAtPosition(inventoryItem.id, inventoryItem.amount, nextId, position);
+                if (ClientSend.IsOnline())
+                {
+                    ServerSend.DropItemAtPosition(inventoryItem.id, inventoryItem.amount, nextId, position);
+                }
             }
         }
     }
