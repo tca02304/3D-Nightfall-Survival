@@ -22,10 +22,19 @@ namespace Nightfall.Stats
         // Retry once per frame until the asynchronously spawned Player supplies its wallet.
         private void Update() { if (wallet == null) subscribed = false; if (!subscribed) Connect(); }
 
+        public void BindOwner(GoldWallet localWallet)
+        {
+            if (wallet != null && subscribed) wallet.GoldChanged -= Render;
+            subscribed = false;
+            wallet = localWallet;
+            Connect();
+        }
+
         // Subscribe once to the Player's authoritative wallet and paint the initial balance.
         private void Connect()
         {
-            if (wallet == null) wallet = GetComponentInParent<GoldWallet>() ?? FindFirstObjectByType<GoldWallet>();
+            if (wallet == null || !Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.IsObjectLocalAuthority(wallet))
+                wallet = Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.ResolveLocalPlayerComponent<GoldWallet>(this);
             if (wallet == null || subscribed) return;
             wallet.GoldChanged += Render;
             subscribed = true;

@@ -89,7 +89,8 @@ public sealed class PlayerArmorVisuals : MonoBehaviour
     {
         if (equipment != null) return;
         equipment = GetComponentInParent<PlayerEquipment>();
-        if (equipment == null && useLocalPlayerEquipment) equipment = FindFirstObjectByType<PlayerEquipment>();
+        if (equipment == null && useLocalPlayerEquipment)
+            equipment = Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.ResolveLocalPlayerComponent<PlayerEquipment>(this);
         if (equipment == null) return;
         equipment.Changed += Refresh; Refresh();
     }

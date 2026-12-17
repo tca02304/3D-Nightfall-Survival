@@ -108,12 +108,17 @@ namespace Nightfall.Stats
             return instance;
         }
 
+        public static void BindLocalPlayerCamera(FirstPersonCamera cam)
+        {
+            cachedPlayerCamera = cam;
+        }
+
         private static FirstPersonCamera ResolvePlayerCamera()
         {
-            if (cachedPlayerCamera != null && cachedPlayerCamera.isActiveAndEnabled)
+            if (cachedPlayerCamera != null && cachedPlayerCamera.isActiveAndEnabled && cachedPlayerCamera.HasLocalInputAuthority)
                 return cachedPlayerCamera;
 
-            cachedPlayerCamera = FindFirstObjectByType<FirstPersonCamera>();
+            cachedPlayerCamera = NetworkPlayerAuthorityBridge.ResolveLocalPlayerComponent<FirstPersonCamera>();
             return cachedPlayerCamera;
         }
 

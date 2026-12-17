@@ -195,12 +195,18 @@ public sealed class InventoryPlayerPreviewController : MonoBehaviour
         initialized = true;
     }
 
+    public void BindOwner(GameObject localPlayer)
+    {
+        if (localPlayer != null && playerPrefabSource == null)
+            playerPrefabSource = localPlayer;
+    }
+
     private void BuildCharacterRig()
     {
         GameObject source = playerPrefabSource;
         if (source == null)
         {
-            var livePlayer = FindFirstObjectByType<PlayerEquipment>();
+            var livePlayer = Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.ResolveLocalPlayerComponent<PlayerEquipment>(this);
             if (livePlayer != null) source = livePlayer.gameObject;
         }
 

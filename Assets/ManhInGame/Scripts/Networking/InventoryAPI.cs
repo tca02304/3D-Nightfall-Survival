@@ -5,6 +5,7 @@ using System.IO;
 using System.Text;
 using UnityEngine;
 using UnityEngine.Networking;
+using UnityEngine.SceneManagement;
 
 // Keep the legacy InventoryAPI component and public methods, while selecting local or server persistence.
 public sealed class InventoryAPI : MonoBehaviour
@@ -28,14 +29,100 @@ public sealed class InventoryAPI : MonoBehaviour
     private bool isApplyingLoad;
     private bool isSubscribed;
     private bool isSaving;
+    private bool isEphemeralMultiplayerMode;
     private long changeVersion;
     private long savedVersion;
     private Coroutine saveRoutine;
 
     public bool IsLoaded => isLoaded;
+    public bool IsEphemeralMultiplayerMode => isEphemeralMultiplayerMode;
     public PersistenceMode Mode => mode;
     private string SavePath => Path.Combine(Application.persistentDataPath,
         $"nightfall_player_{playerId}_inventory_v1.json");
+
+    private static bool IsMultiplayerSessionActive()
+    {
+        if (Nightfall.Multiplayer.NightfallMultiplayerManager.Instance != null &&
+            Nightfall.Multiplayer.NightfallMultiplayerManager.Instance.IsMultiplayerActive)
+            return true;
+
+        var runner = FindFirstObjectByType<Fusion.NetworkRunner>();
+        return runner != null && runner.IsRunning;
+    }
+
+    private void OnEnable()
+    {
+        SceneManager.sceneLoaded -= HandleSceneLoaded;
+        SceneManager.sceneLoaded += HandleSceneLoaded;
+    }
+
+    private void OnDisable()
+    {
+        SceneManager.sceneLoaded -= HandleSceneLoaded;
+    }
+
+    private void HandleSceneLoaded(Scene scene, LoadSceneMode loadMode)
+    {
+        if (IsMultiplayerSessionActive())
+        {
+            EnterEphemeralMultiplayerRuntime();
+        }
+        else if (isEphemeralMultiplayerMode && string.Equals(scene.name, "GamePlay", StringComparison.OrdinalIgnoreCase))
+        {
+            // Exiting Multiplayer back into Single-player GamePlay: restore untouched Single-player save!
+            ExitEphemeralMultiplayerAndReloadSinglePlayer();
+        }
+        else if (isEphemeralMultiplayerMode && string.Equals(scene.name, "Home", StringComparison.OrdinalIgnoreCase))
+        {
+            // Returning to Home menu after Multiplayer: clear transient multiplayer items cleanly in RAM.
+            ClearRuntimeInventoryWithoutDiskWrite();
+        }
+    }
+
+    /// <summary>
+    /// Isolates Multiplayer inventory strictly in RAM (fresh per match, zero disk overwrites or file-lock conflicts
+    /// when running Host + Client on the same machine).
+    /// </summary>
+    public void EnterEphemeralMultiplayerRuntime()
+    {
+        if (saveRoutine != null)
+        {
+            StopCoroutine(saveRoutine);
+            saveRoutine = null;
+        }
+        isEphemeralMultiplayerMode = true;
+        changeVersion = savedVersion;
+        ClearRuntimeInventoryWithoutDiskWrite();
+        isLoaded = true;
+    }
+
+    private void ClearRuntimeInventoryWithoutDiskWrite()
+    {
+        isApplyingLoad = true;
+        try
+        {
+            if (craftingController == null)
+                craftingController = GetComponent<GridCraftingController>();
+            if (craftingController != null)
+                craftingController.TryLoadGridFromResponse(Array.Empty<InventorySlotResponse>());
+            if (InventoryManager.Instance != null)
+                InventoryManager.Instance.ClearAllRuntimeState();
+        }
+        finally
+        {
+            isApplyingLoad = false;
+        }
+    }
+
+    private void ExitEphemeralMultiplayerAndReloadSinglePlayer()
+    {
+        isEphemeralMultiplayerMode = false;
+        ClearRuntimeInventoryWithoutDiskWrite();
+        changeVersion = savedVersion = 0;
+        isLoaded = false;
+        if (loadOnStart && isActiveAndEnabled)
+            StartCoroutine(GetInventory());
+    }
 
     // Wait for local item definitions, then initialize selected persistence safely.
     private IEnumerator Start()
@@ -65,6 +152,13 @@ public sealed class InventoryAPI : MonoBehaviour
             yield break;
         }
 #endif
+        if (IsMultiplayerSessionActive())
+        {
+            EnterEphemeralMultiplayerRuntime();
+            Subscribe();
+            yield break;
+        }
+
         if (loadOnStart)
         {
             yield return GetInventory();
@@ -86,22 +180,29 @@ public sealed class InventoryAPI : MonoBehaviour
         isSubscribed = true;
     }
 
-    // Unsubscribe and attempt final local save if state changed.
+    // Unsubscribe and attempt final local save if state changed (Single-player only).
     private void OnDestroy()
     {
+        SceneManager.sceneLoaded -= HandleSceneLoaded;
         if (isSubscribed && InventoryManager.Instance != null)
             InventoryManager.Instance.OnInventoryChanged -= HandleInventoryChanged;
         if (isSubscribed && craftingController != null)
             craftingController.OnGridChanged -= HandleInventoryChanged;
         isSubscribed = false;
-        if (mode == PersistenceMode.Local && isLoaded && changeVersion > savedVersion)
+        if (!isEphemeralMultiplayerMode && !IsMultiplayerSessionActive() &&
+            mode == PersistenceMode.Local && isLoaded && changeVersion > savedVersion)
             SaveLocalSnapshot();
     }
 
-    // Mark the snapshot dirty when gameplay changes inventory or crafting.
+    // Mark the snapshot dirty when gameplay changes inventory or crafting (disabled during Multiplayer RAM-only mode).
     private void HandleInventoryChanged()
     {
         if (!isLoaded || isApplyingLoad) return;
+        if (isEphemeralMultiplayerMode || IsMultiplayerSessionActive())
+        {
+            isEphemeralMultiplayerMode = true;
+            return;
+        }
         changeVersion++;
         if (saveRoutine == null)
             saveRoutine = StartCoroutine(AutoSaveRoutine());
@@ -317,6 +418,8 @@ public sealed class InventoryAPI : MonoBehaviour
     // Atomically replace the local save file and retain the previous file as backup.
     private bool SaveLocalSnapshot()
     {
+        if (isEphemeralMultiplayerMode || IsMultiplayerSessionActive())
+            return false;
         InventoryResponse snapshot = CaptureSnapshot();
         if (snapshot == null || !ValidateSnapshot(snapshot))
         {

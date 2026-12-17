@@ -1,6 +1,8 @@
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Nightfall.Crafting;
+using Nightfall.Multiplayer;
 
 /// <summary>
 /// Coordinates gameplay overlays, pause state and cursor visibility.
@@ -38,9 +40,50 @@ public class UIManager : MonoBehaviour
 
     private Nightfall.Stats.PowerupDrawerUI ResolvePowerupDrawer()
     {
+        if (powerupDrawer != null && !NetworkPlayerAuthorityBridge.IsObjectLocalAuthority(powerupDrawer))
+            powerupDrawer = null;
+
         if (powerupDrawer == null)
-            powerupDrawer = FindFirstObjectByType<Nightfall.Stats.PowerupDrawerUI>(FindObjectsInactive.Include);
+        {
+            foreach (var drawer in FindObjectsByType<Nightfall.Stats.PowerupDrawerUI>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (drawer != null && NetworkPlayerAuthorityBridge.IsObjectLocalAuthority(drawer))
+                {
+                    powerupDrawer = drawer;
+                    break;
+                }
+            }
+        }
         return powerupDrawer;
+    }
+
+    private static bool IsMultiplayerSessionActive()
+    {
+        if (NightfallMultiplayerManager.Instance != null && NightfallMultiplayerManager.Instance.IsMultiplayerActive)
+            return true;
+        var runner = FindFirstObjectByType<Fusion.NetworkRunner>();
+        return runner != null && runner.IsRunning;
+    }
+
+    public void BindLocalPlayerHud(Transform localHudCanvas)
+    {
+        gameplayHudRoot = null;
+        gameplayHotbarRoot = null;
+        powerupDrawer = null;
+        if (localHudCanvas != null)
+        {
+            Transform hud = localHudCanvas.Find("HUD");
+            if (hud != null)
+            {
+                gameplayHudRoot = hud.gameObject;
+                Transform hb = hud.Find("HotbarContainer");
+                if (hb != null)
+                    gameplayHotbarRoot = hb.gameObject;
+            }
+            powerupDrawer = localHudCanvas.GetComponentInChildren<Nightfall.Stats.PowerupDrawerUI>(true);
+        }
+        UpdateHotbarVisibility();
+        RefreshCursor();
     }
 
     public bool CanOpenPowerupDrawer()
@@ -80,6 +123,7 @@ public class UIManager : MonoBehaviour
     private void OnEnable()
     {
         GameEvents.OnPlayerDied += ShowGameOver;
+        GameEvents.OnRestartGame += HandleRestartGame;
         GameEvents.OnReturnToMainMenu += LoadHomeScene;
         GameEvents.OnPauseGame += ShowPauseMenu;
         GameEvents.OnResumeGame += HidePauseMenu;
@@ -93,6 +137,7 @@ public class UIManager : MonoBehaviour
     private void OnDisable()
     {
         GameEvents.OnPlayerDied -= ShowGameOver;
+        GameEvents.OnRestartGame -= HandleRestartGame;
         GameEvents.OnReturnToMainMenu -= LoadHomeScene;
         GameEvents.OnPauseGame -= ShowPauseMenu;
         GameEvents.OnResumeGame -= HidePauseMenu;
@@ -246,18 +291,34 @@ public class UIManager : MonoBehaviour
             InventoryManager.Instance.TryReturnCursorToInventory();
     }
 
-    // Resolve the HUD nested under HUDCanvas, including dynamically spawned players.
+    // Resolve the HUD nested under HUDCanvas of the LOCAL player only (never a remote proxy).
     private GameObject ResolveGameplayHud()
     {
+        if (gameplayHudRoot != null && !NetworkPlayerAuthorityBridge.IsObjectLocalAuthority(gameplayHudRoot.transform))
+            gameplayHudRoot = null;
+
         if (gameplayHudRoot != null)
             return gameplayHudRoot;
 
-        // Search once at the moment visibility is changed; do not scan every frame.
+        if (NetworkPlayerAuthorityBridge.LocalInstance != null)
+        {
+            Transform localHud = NetworkPlayerAuthorityBridge.LocalInstance.transform.Find("HUDCanvas/HUD");
+            if (localHud != null)
+            {
+                gameplayHudRoot = localHud.gameObject;
+                return gameplayHudRoot;
+            }
+        }
+
+        // Search once at the moment visibility is changed; filter strictly by local authority.
         Canvas[] canvases = FindObjectsByType<Canvas>(
             FindObjectsInactive.Include, FindObjectsSortMode.None);
 
         foreach (Canvas canvas in canvases)
         {
+            if (canvas == null || !NetworkPlayerAuthorityBridge.IsObjectLocalAuthority(canvas))
+                continue;
+
             Transform current = canvas.transform;
             while (current != null)
             {
@@ -346,7 +407,7 @@ public class UIManager : MonoBehaviour
         SetGameplayHudVisible(false);
         SetPausePanel(false);
         SetPanel(uiSetting, true);
-        if (IsGameplayScene())
+        if (IsGameplayScene() && !IsMultiplayerSessionActive())
             Time.timeScale = 0f;
         RefreshCursor();
     }
@@ -360,7 +421,7 @@ public class UIManager : MonoBehaviour
 
         if (origin == "Home" && SceneManager.GetActiveScene().name != "Home")
         {
-            LoadSceneSafely("Home");
+            _ = ShutdownMultiplayerAndLoadSceneAsync("Home");
             return;
         }
 
@@ -378,7 +439,7 @@ public class UIManager : MonoBehaviour
         RefreshCursor();
     }
 
-    // Show game over as an exclusive, paused overlay.
+    // Show game over overlay on the dying player's screen without freezing Time.timeScale in Multiplayer.
     private void ShowGameOver()
     {
         SetGameplayHudVisible(false);
@@ -390,8 +451,35 @@ public class UIManager : MonoBehaviour
             uiGameOver.gameObject.SetActive(true);
             uiGameOver.Show();
         }
-        Time.timeScale = 0f;
+        if (!IsMultiplayerSessionActive())
+            Time.timeScale = 0f;
         RefreshCursor();
+    }
+
+    // Handle Restart button on UiGameOver: respawn local player over network in Multiplayer, or reload scene in Single-player.
+    private void HandleRestartGame()
+    {
+        if (isChangingScene)
+            return;
+
+        if (uiGameOver != null)
+        {
+            if (uiGameOver.gameObject.activeSelf)
+                uiGameOver.Hide();
+            uiGameOver.gameObject.SetActive(false);
+        }
+
+        if (IsMultiplayerSessionActive() && FusionPlayerNetworkBehaviour.LocalInstance != null)
+        {
+            Time.timeScale = 1f;
+            SetGameplayHudVisible(true);
+            UpdateHotbarVisibility();
+            FusionPlayerNetworkBehaviour.LocalInstance.RequestNetworkRespawn();
+            RefreshCursor();
+            return;
+        }
+
+        LoadSceneSafely(gameplaySceneName);
     }
 
     // Open crafting only when gameplay is not paused, game-over, or showing Powerup Drawer.
@@ -441,9 +529,12 @@ public class UIManager : MonoBehaviour
                !IsOpen(uiPause) && !IsOpen(uiSetting) && !IsOpen(uiGameOver);
     }
 
-    // Switch to Home without keeping pause state or gameplay panels active.
+    // Switch to Home cleanly: await NetworkRunner.Shutdown() first so no stale Photon room remains active.
     private void LoadHomeScene()
     {
+        if (isChangingScene)
+            return;
+
         SetGameplayHudVisible(false);
         CloseGameplayPanels();
         SetPausePanel(false);
@@ -454,10 +545,33 @@ public class UIManager : MonoBehaviour
             uiGameOver.gameObject.SetActive(false);
         }
         previousSceneName = "";
-        LoadSceneSafely("Home");
+        _ = ShutdownMultiplayerAndLoadSceneAsync("Home");
     }
 
-    // Pause gameplay and close any inventory or crafting panel first.
+    private async Task ShutdownMultiplayerAndLoadSceneAsync(string sceneName)
+    {
+        isChangingScene = true;
+        Time.timeScale = 1f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        if (NightfallMultiplayerManager.Instance != null)
+        {
+            try
+            {
+                await NightfallMultiplayerManager.Instance.LeaveRoomAsync();
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[UIManager] ShutdownMultiplayer before {sceneName} warning: {ex.Message}");
+            }
+        }
+
+        if (this == null) return;
+        LoadSceneSafely(sceneName);
+    }
+
+    // Pause gameplay locally (without freezing Time.timeScale in Multiplayer) and close inventory/crafting panels first.
     private void ShowPauseMenu()
     {
         if (!IsGameplayScene() || isChangingScene || IsOpen(uiGameOver) || IsOpen(uiSetting))
@@ -466,7 +580,8 @@ public class UIManager : MonoBehaviour
         CloseGameplayPanels();
         SetGameplayHudVisible(false);
         SetPausePanel(true);
-        Time.timeScale = 0f;
+        if (!IsMultiplayerSessionActive())
+            Time.timeScale = 0f;
         RefreshCursor();
     }
 

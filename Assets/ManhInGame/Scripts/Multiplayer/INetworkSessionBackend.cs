@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
+using Fusion;
 using UnityEngine;
 
 namespace Nightfall.Multiplayer
@@ -20,6 +22,26 @@ namespace Nightfall.Multiplayer
         Client
     }
 
+    public enum PlayerInputButton
+    {
+        Sprint = 0,
+        Jump = 1,
+        AttackPressed = 2,
+        AttackHeld = 3
+    }
+
+    /// <summary>
+    /// Authoritative per-tick input struct collected ONLY on the local HasInputAuthority machine
+    /// via NetworkRunner OnInput and consumed inside FixedUpdateNetwork().
+    /// </summary>
+    public struct PlayerNetworkInputData : INetworkInput
+    {
+        public Vector2 moveInput;
+        public float lookYaw;
+        public float lookPitch;
+        public NetworkButtons buttons;
+    }
+
     [Serializable]
     public struct NetworkPlayerSummary
     {
@@ -37,10 +59,12 @@ namespace Nightfall.Multiplayer
         public int playerId;
         public Vector3 position;
         public float yaw;
+        public float pitch;
         public float moveSpeed;
         public bool grounded;
         public bool jumping;
         public bool consuming;
+        public bool isDead;
         public int heldItemId;
         public int helmetId;
         public int torsoId;
@@ -73,6 +97,7 @@ namespace Nightfall.Multiplayer
 
         void CreateOrJoinRoom(string roomName, string nickname, MultiplayerSessionMode mode, int maxPlayers);
         void LeaveRoom();
+        Task LeaveRoomAsync();
         void SetLocalPlayerColor(int colorIndex);
         void SetLocalPlayerReady(bool isReady);
         void BroadcastPickupClaim(string pickupKey);

@@ -91,11 +91,28 @@ public class UiPauseGame : UiBase
     }
 
     /// <summary>
-    /// Khôi phục thời gian và quay trở lại Scene Home
+    /// Khôi phục thời gian, ngắt kết nối phòng Multiplayer nếu đang trong trận, và quay trở lại Scene Home
     /// </summary>
     public void ReturnToMenu()
     {
-        if (UIManager.Instance != null) GameEvents.OnReturnToMainMenu?.Invoke();
-        else { Time.timeScale = 1f; SceneManager.LoadScene(string.IsNullOrEmpty(homeSceneName) ? "Home" : homeSceneName); }
+        if (UIManager.Instance != null)
+        {
+            GameEvents.OnReturnToMainMenu?.Invoke();
+        }
+        else
+        {
+            _ = FallbackReturnToMenuAsync();
+        }
+    }
+
+    private async System.Threading.Tasks.Task FallbackReturnToMenuAsync()
+    {
+        Time.timeScale = 1f;
+        if (Nightfall.Multiplayer.NightfallMultiplayerManager.Instance != null)
+        {
+            try { await Nightfall.Multiplayer.NightfallMultiplayerManager.Instance.LeaveRoomAsync(); }
+            catch { }
+        }
+        SceneManager.LoadScene(string.IsNullOrEmpty(homeSceneName) ? "Home" : homeSceneName);
     }
 }

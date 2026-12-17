@@ -64,7 +64,10 @@ public class FirstPersonCamera : MonoBehaviour
     // =========================================================
 
     private float pitch;
+    private float yaw;
     private float bobTimer;
+    private bool isNetworkDriven;
+    private bool hasLocalInputAuthority = true;
 
     private Vector3 startPosition;
     private Quaternion startRotation = Quaternion.identity;
@@ -79,6 +82,9 @@ public class FirstPersonCamera : MonoBehaviour
 
     public float MouseX { get; private set; }
     public float MouseY { get; private set; }
+    public float CurrentYaw => yaw;
+    public float CurrentPitch => pitch;
+    public bool HasLocalInputAuthority => hasLocalInputAuthority;
 
     // =========================================================
     // INITIALIZATION
@@ -86,6 +92,8 @@ public class FirstPersonCamera : MonoBehaviour
 
     private void Awake()
     {
+        yaw = transform.eulerAngles.y;
+
         if (cameraEffects != null)
         {
             startPosition = cameraEffects.localPosition;
@@ -99,8 +107,45 @@ public class FirstPersonCamera : MonoBehaviour
             );
     }
 
+    public void ConfigureNetworkAuthority(bool networkDriven, bool inputAuthority)
+    {
+        isNetworkDriven = networkDriven;
+        hasLocalInputAuthority = inputAuthority;
+        yaw = transform.eulerAngles.y;
+
+        if (!hasLocalInputAuthority)
+        {
+            MouseX = 0f;
+            MouseY = 0f;
+            enabled = false;
+        }
+        else
+        {
+            enabled = true;
+            SetFOV(fieldOfView);
+        }
+    }
+
+    public void ResetViewAngles(float yawDegrees, float pitchDegrees = 0f)
+    {
+        yaw = Mathf.Repeat(yawDegrees, 360f);
+        pitch = Mathf.Clamp(pitchDegrees, minPitch, maxPitch);
+        MouseX = 0f;
+        MouseY = 0f;
+        if (hasLocalInputAuthority)
+        {
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            if (cameraPivot != null)
+                cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
+    }
+
     private void Start()
     {
+        if (!hasLocalInputAuthority)
+            return;
+
+        yaw = transform.eulerAngles.y;
         SetFOV(fieldOfView);
         // UIManager is the sole cursor owner when it is present.
         if (UIManager.Instance != null && UIManager.Instance.OwnsGameplayCursor) return;
@@ -115,15 +160,49 @@ public class FirstPersonCamera : MonoBehaviour
     }
 
     // =========================================================
-    // UPDATE
+    // UPDATE / FUSION RENDER
     // =========================================================
 
     private void Update()
     {
+        if (!hasLocalInputAuthority)
+            return;
+
         HandleCursor();
 
-        // Chỉ quay camera khi game không pause và chuột đang bị khóa điều khiển game
-        if (Time.timeScale > 0f && Cursor.lockState == CursorLockMode.Locked)
+        // In Fusion Multiplayer, local look & camera effects run inside RenderLocalCamera()
+        // ordered right after NetworkTransform.Render() so NetworkTransform never overwrites local yaw.
+        if (isNetworkDriven)
+            return;
+
+        StepLocalCameraFrame();
+    }
+
+    private void LateUpdate()
+    {
+        if (!hasLocalInputAuthority || isNetworkDriven)
+            return;
+
+        ApplyCameraEffects();
+    }
+
+    /// <summary>
+    /// Invoked from FusionPlayerNetworkBehaviour.Render() ONLY when Object.HasInputAuthority is true.
+    /// </summary>
+    public void RenderLocalCamera()
+    {
+        if (!hasLocalInputAuthority)
+            return;
+
+        StepLocalCameraFrame();
+        ApplyCameraEffects();
+    }
+
+    private void StepLocalCameraFrame()
+    {
+        bool blocked = (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked);
+        // Chỉ quay camera khi game không pause, không mở UI và chuột đang bị khóa điều khiển game
+        if (!blocked && Time.timeScale > 0f && Cursor.lockState == CursorLockMode.Locked)
         {
             HandleMouseLook();
             HandleBobbing();
@@ -133,18 +212,16 @@ public class FirstPersonCamera : MonoBehaviour
         {
             MouseX = 0f;
             MouseY = 0f;
+            if (isNetworkDriven)
+                transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
             bobOffset = Vector3.Lerp(
                 bobOffset,
                 Vector3.zero,
                 Time.unscaledDeltaTime * bobSmooth
             );
+            HandleShake();
         }
-    }
-
-    private void LateUpdate()
-    {
-        ApplyCameraEffects();
     }
 
     // =========================================================
@@ -178,16 +255,29 @@ public class FirstPersonCamera : MonoBehaviour
 
     private void HandleMouseLook()
     {
+        if (!hasLocalInputAuthority)
+            return;
+
         Vector2 delta = ReadMouseDelta() * mouseSensitivity;
 
         MouseX = delta.x;
         MouseY = invertMouseY ? -delta.y : delta.y;
 
+        yaw = Mathf.Repeat(yaw + MouseX, 360f);
+
         // Xoay ngang Player
-        transform.Rotate(
-            Vector3.up * MouseX,
-            Space.Self
-        );
+        if (isNetworkDriven)
+        {
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        }
+        else
+        {
+            transform.Rotate(
+                Vector3.up * MouseX,
+                Space.Self
+            );
+            yaw = transform.eulerAngles.y;
+        }
 
         // Xoay dọc Camera
         pitch -= MouseY;
@@ -411,12 +501,14 @@ public class FirstPersonCamera : MonoBehaviour
 
     public void LockCursor()
     {
+        if (!hasLocalInputAuthority) return;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
 
     public void UnlockCursor()
     {
+        if (!hasLocalInputAuthority) return;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }

@@ -164,4 +164,19 @@ public sealed class InventoryManager : MonoBehaviour
         NotifyChanged();
         return true;
     }
+
+    /// <summary>
+    /// Clears all runtime inventory slots & cursor in RAM without touching single-player disk persistence.
+    /// Used when entering an isolated Multiplayer match so Host and Client start with clean, separate inventories.
+    /// </summary>
+    public void ClearAllRuntimeState()
+    {
+        for (int i = 0; i < Slots.Count; i++)
+        {
+            if (Slots[i] != null)
+                Slots[i].Clear();
+        }
+        CursorSlot.Clear();
+        NotifyChanged();
+    }
 }

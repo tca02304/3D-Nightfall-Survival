@@ -56,6 +56,11 @@ public sealed class InventoryPlayerPreviewStage : MonoBehaviour
         if (rawImage != null) targetRawImage = rawImage;
     }
 
+    public void BindOwner(PlayerEquipment localEquipment)
+    {
+        cachedEquipment = localEquipment;
+    }
+
     private void OnEnable()
     {
         EnsureBuilt();
@@ -213,9 +218,9 @@ public sealed class InventoryPlayerPreviewStage : MonoBehaviour
             PlayerColorCustomization.ApplyColorToCharacter(characterGo, colorIdx);
         }
 
-        if (cachedEquipment == null)
+        if (cachedEquipment == null || !Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.IsObjectLocalAuthority(cachedEquipment))
         {
-            cachedEquipment = GetComponentInParent<PlayerEquipment>() ?? FindFirstObjectByType<PlayerEquipment>();
+            cachedEquipment = Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.ResolveLocalPlayerComponent<PlayerEquipment>(this);
         }
 
         int h = cachedEquipment != null ? cachedEquipment.GetId(ArmorSlot.Helmet) : 0;

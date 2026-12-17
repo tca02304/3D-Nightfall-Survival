@@ -7,11 +7,11 @@ namespace Nightfall.Stats
         private float next;
         private void Update()
         {
+            if (!Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.IsObjectLocalAuthority(this))
+                return;
             if (bound || Time.unscaledTime < next) return;
             next = Time.unscaledTime + 1f;
             foreach (var t in GetComponentsInChildren<RectTransform>(true))
-                if ((t.name == "PowerupGrid" || t.name == "PowerupsGrid")) { Attach(t); return; }
-            foreach (var t in FindObjectsByType<RectTransform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if ((t.name == "PowerupGrid" || t.name == "PowerupsGrid")) { Attach(t); return; }
         }
         private void Attach(RectTransform t)

@@ -15,8 +15,29 @@ public class HotbarManager : MonoBehaviour
     private int currentSlot = 0;
 
     private InventoryManager subscribedInventory;
+    private GameObject ownerPlayer;
+    private DucThanh.PlayerStats ownerPlayerStats;
 
+    public GameObject OwnerPlayer => ownerPlayer;
     public int CurrentSlot => currentSlot;
+
+    public void BindLocalPlayerOwner(GameObject localPlayer)
+    {
+        ownerPlayer = localPlayer;
+        ownerPlayerStats = localPlayer != null ? localPlayer.GetComponent<DucThanh.PlayerStats>() : null;
+        TrySubscribeInventory();
+        NotifyHotbarChanged();
+        NotifySelectedItemChanged();
+    }
+
+    public void ClearLocalPlayerOwner(GameObject player)
+    {
+        if (ownerPlayer == player)
+        {
+            ownerPlayer = null;
+            ownerPlayerStats = null;
+        }
+    }
 
     public int HotbarSize
     {
@@ -81,8 +102,9 @@ public class HotbarManager : MonoBehaviour
 
     private void HandleKeyboardInput()
     {
-        // Do not change equipped items when typing or interacting with gameplay menus.
+        // Do not change equipped items when typing, dead, or interacting with gameplay menus.
         if (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked) return;
+        if (ownerPlayerStats != null && ownerPlayerStats.IsDead) return;
         Keyboard keyboard = Keyboard.current;
 
         if (keyboard == null)

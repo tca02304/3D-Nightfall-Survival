@@ -26,19 +26,37 @@ namespace DucThanh
 
         private void Start()
         {
-            if (playerStats == null)
+            if (playerStats == null || !Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.IsObjectLocalAuthority(playerStats))
             {
-                playerStats = FindAnyObjectByType<PlayerStats>();
+                playerStats = GetComponentInParent<PlayerStats>();
+                if (playerStats != null && !Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.IsObjectLocalAuthority(playerStats))
+                    playerStats = null;
+                if (playerStats == null)
+                    playerStats = Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.ResolveLocalPlayerComponent<PlayerStats>(this);
             }
 
             if (playerStats != null)
             {
+                playerStats.OnStatsChanged -= UpdateUI;
                 playerStats.OnStatsChanged += UpdateUI;
                 UpdateUI();
             }
             else
             {
                 Debug.LogError("<color=red>[PlayerUI] Không tìm thấy PlayerStats trong Scene!</color>");
+            }
+        }
+
+        public void BindOwner(PlayerStats localStats)
+        {
+            if (playerStats != null)
+                playerStats.OnStatsChanged -= UpdateUI;
+
+            playerStats = localStats;
+            if (playerStats != null)
+            {
+                playerStats.OnStatsChanged += UpdateUI;
+                UpdateUI();
             }
         }
 

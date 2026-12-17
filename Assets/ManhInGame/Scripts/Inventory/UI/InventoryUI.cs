@@ -14,6 +14,45 @@ public class InventoryUI : MonoBehaviour
     private Canvas canvas;
     private readonly List<ItemSlot> inventorySlots = new();
     private bool isSubscribed;
+    private GameObject ownerPlayer;
+
+    public GameObject OwnerPlayer => ownerPlayer;
+
+    /// <summary>
+    /// Assigns the authoritative local Player (Object.HasInputAuthority) to this InventoryUI
+    /// and all embedded Equipment / Stats / 3D Preview binders so remote proxies never hijack local UI.
+    /// </summary>
+    public void BindLocalPlayerOwner(GameObject localPlayer)
+    {
+        ownerPlayer = localPlayer;
+        if (localPlayer != null)
+        {
+            var equip = localPlayer.GetComponent<PlayerEquipment>();
+            var statProvider = localPlayer.GetComponent<Nightfall.Stats.PlayerStatProvider>();
+            var playerStats = localPlayer.GetComponent<DucThanh.PlayerStats>();
+            var wallet = localPlayer.GetComponent<Nightfall.Stats.GoldWallet>();
+
+            foreach (var eqSlot in GetComponentsInChildren<EquipmentSlotUI>(true))
+            {
+                if (eqSlot != null) eqSlot.BindOwner(equip);
+            }
+            foreach (var statsUi in GetComponentsInChildren<InventoryFullStatsUI>(true))
+            {
+                if (statsUi != null) statsUi.BindOwner(statProvider, playerStats, wallet);
+            }
+            foreach (var previewCtrl in GetComponentsInChildren<InventoryPlayerPreviewController>(true))
+            {
+                if (previewCtrl != null) previewCtrl.BindOwner(localPlayer);
+            }
+            foreach (var previewStage in GetComponentsInChildren<InventoryPlayerPreviewStage>(true))
+            {
+                if (previewStage != null) previewStage.BindOwner(equip);
+            }
+        }
+
+        SubscribeInventoryEvent();
+        RefreshInventory();
+    }
 
     private void Awake()
     {

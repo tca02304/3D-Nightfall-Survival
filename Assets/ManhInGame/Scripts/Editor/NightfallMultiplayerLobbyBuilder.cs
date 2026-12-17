@@ -27,6 +27,8 @@ public static class NightfallMultiplayerLobbyBuilder
     private const string HomeScenePath = "Assets/Hoanng/Home/Home.unity";
     private const string MultiplayerRoomPrefabPath = "Assets/ManhInGame/Prefabs/MultiplayerRoomPanel.prefab";
     private const string PlayerPrefabPath = "Assets/Tca/Player.prefab";
+    private const string PlayerAnimatorControllerPath = "Assets/Tca/Animations/PlayerHumanoid.controller";
+    private const string PlayerIdleClipPath = "Assets/Tca/Animations/Player_Idle.anim";
     private const string RoundedSpritePath = "Assets/ManhInGame/UI/RoundedPanelSprite.png";
     private const string CircleSpritePath = "Assets/ManhInGame/UI/CircleSwatchSprite.png";
     private const string ReadyTickSpritePath = "Assets/ManhInGame/UI/ReadyTickBadgeSprite.png";
@@ -56,9 +58,12 @@ public static class NightfallMultiplayerLobbyBuilder
         Sprite closeXSprite = EnsureCloseXCircleSprite(CloseXSpritePath, 96);
         sb.AppendLine("[OK] Generated smooth anti-aliased UI sprites (rounded, circle, golden ready tick, circular X).");
 
+        // 1.5 Ensure PlayerHumanoid.controller has an explicit "Player_Idle" state bound to Player_Idle.anim (Generic Rig)
+        RuntimeAnimatorController lobbyAnimCtrl = EnsurePlayerIdleStateOnController();
+
         // 2. Build full-screen 3D Stage MultiplayerRoomPanel.prefab
         GameObject playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
-        GameObject panel = BuildFullScreenStageLobbyPanel(roundedSprite, circleSprite, readyTickSprite, closeXSprite, playerPrefab);
+        GameObject panel = BuildFullScreenStageLobbyPanel(roundedSprite, circleSprite, readyTickSprite, closeXSprite, playerPrefab, lobbyAnimCtrl);
         try
         {
             PrefabUtility.SaveAsPrefabAsset(panel, MultiplayerRoomPrefabPath);
@@ -128,12 +133,51 @@ public static class NightfallMultiplayerLobbyBuilder
         Debug.Log(sb.ToString());
     }
 
+    public static RuntimeAnimatorController EnsurePlayerIdleStateOnController()
+    {
+        var ctrl = AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(PlayerAnimatorControllerPath);
+        var idleClip = AssetDatabase.LoadAssetAtPath<AnimationClip>(PlayerIdleClipPath);
+        if (ctrl == null) return null;
+
+        if (ctrl.layers != null && ctrl.layers.Length > 0 && idleClip != null)
+        {
+            var sm = ctrl.layers[0].stateMachine;
+            UnityEditor.Animations.AnimatorState existingIdle = null;
+            foreach (var childState in sm.states)
+            {
+                if (childState.state != null && childState.state.name == "Player_Idle")
+                {
+                    existingIdle = childState.state;
+                    break;
+                }
+            }
+
+            if (existingIdle == null)
+            {
+                existingIdle = sm.AddState("Player_Idle", new Vector3(280f, -60f, 0f));
+                existingIdle.motion = idleClip;
+                existingIdle.writeDefaultValues = false;
+                EditorUtility.SetDirty(ctrl);
+                AssetDatabase.SaveAssets();
+            }
+            else if (existingIdle.motion != idleClip)
+            {
+                existingIdle.motion = idleClip;
+                EditorUtility.SetDirty(ctrl);
+                AssetDatabase.SaveAssets();
+            }
+        }
+
+        return ctrl;
+    }
+
     private static GameObject BuildFullScreenStageLobbyPanel(
         Sprite roundedSprite,
         Sprite circleSprite,
         Sprite readyTickSprite,
         Sprite closeXSprite,
-        GameObject playerPrefab)
+        GameObject playerPrefab,
+        RuntimeAnimatorController lobbyAnimCtrl)
     {
         TMP_FontAsset font = TMP_Settings.defaultFontAsset;
 
@@ -154,6 +198,7 @@ public static class NightfallMultiplayerLobbyBuilder
         var stage = panel.AddComponent<LobbyPlayerPreviewStage>();
         var stageSo = new SerializedObject(stage);
         stageSo.FindProperty("playerPrefab").objectReferenceValue = playerPrefab;
+        stageSo.FindProperty("lobbyAnimatorController").objectReferenceValue = lobbyAnimCtrl;
         stageSo.FindProperty("renderWidth").intValue = 1600;
         stageSo.FindProperty("renderHeight").intValue = 900;
         stageSo.FindProperty("msaaSamples").intValue = 4;
@@ -269,6 +314,42 @@ public static class NightfallMultiplayerLobbyBuilder
         leaveColors.pressedColor = new Color(0.88f, 0.42f, 0.42f, 1f);
         leaveColors.fadeDuration = 0.08f;
         leaveBtn.colors = leaveColors;
+
+        // =====================================================================
+        // 3B. TOP-RIGHT: PROMINENT "OUT ROOM" BUTTON (AWAITS RUNNER.SHUTDOWN -> CREATE/FIND ROOM)
+        // =====================================================================
+        var outRoomShadow = CreateRoundedCard("OutRoomButtonShadow", panel.transform, roundedSprite, new Color(0f, 0f, 0f, 0.34f));
+        var orsRt = (RectTransform)outRoomShadow.transform;
+        orsRt.anchorMin = new Vector2(1f, 1f);
+        orsRt.anchorMax = new Vector2(1f, 1f);
+        orsRt.pivot = new Vector2(1f, 1f);
+        orsRt.anchoredPosition = new Vector2(-28f, -30f);
+        orsRt.sizeDelta = new Vector2(168f, 54f);
+        outRoomShadow.GetComponent<Image>().raycastTarget = false;
+
+        var outRoomGo = CreateRoundedCard("OutRoomButton", panel.transform, roundedSprite, new Color(0.84f, 0.26f, 0.26f, 0.96f));
+        var orRt = (RectTransform)outRoomGo.transform;
+        orRt.anchorMin = new Vector2(1f, 1f);
+        orRt.anchorMax = new Vector2(1f, 1f);
+        orRt.pivot = new Vector2(1f, 1f);
+        orRt.anchoredPosition = new Vector2(-30f, -26f);
+        orRt.sizeDelta = new Vector2(164f, 52f);
+
+        var outRoomBgImg = outRoomGo.GetComponent<Image>();
+        var outRoomBtn = outRoomGo.AddComponent<Button>();
+        outRoomBtn.targetGraphic = outRoomBgImg;
+        var orCols = outRoomBtn.colors;
+        orCols.normalColor = Color.white;
+        orCols.highlightedColor = new Color(1.08f, 0.92f, 0.92f, 1f);
+        orCols.pressedColor = new Color(0.78f, 0.65f, 0.65f, 1f);
+        orCols.disabledColor = new Color(0.70f, 0.72f, 0.76f, 0.65f);
+        orCols.fadeDuration = 0.08f;
+        outRoomBtn.colors = orCols;
+
+        var outRoomLabel = CreateLabel("OutRoomLabel", outRoomGo.transform, font, "OUT ROOM",
+            17f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
+        outRoomLabel.characterSpacing = 1.4f;
+        StretchFull(outRoomLabel.rectTransform, 10f, 2f, 10f, 2f);
 
         // =====================================================================
         // 4. TOP-CENTER: PROMINENT ROOM CODE PILL (CLICK TO COPY) + STATUS LINE
@@ -442,7 +523,7 @@ public static class NightfallMultiplayerLobbyBuilder
         pCols.fadeDuration = 0.08f;
         primaryBtn.colors = pCols;
 
-        var primaryLabel = CreateLabel("PrimaryActionLabel", primaryBtnGo.transform, font, "START GAME",
+        var primaryLabel = CreateLabel("PrimaryActionLabel", primaryBtnGo.transform, font, "CREATE ROOM",
             22f, FontStyles.Bold, new Color(0.16f, 0.12f, 0.06f, 1f), TextAlignmentOptions.Center);
         primaryLabel.characterSpacing = 1.5f;
         StretchFull(primaryLabel.rectTransform, 14f, 4f, 14f, 4f);
@@ -478,6 +559,9 @@ public static class NightfallMultiplayerLobbyBuilder
         uiSo.FindProperty("previewStage").objectReferenceValue = stage;
         uiSo.FindProperty("stageRawImage").objectReferenceValue = stageRawImage;
         uiSo.FindProperty("leaveCloseButton").objectReferenceValue = leaveBtn;
+        uiSo.FindProperty("outRoomButton").objectReferenceValue = outRoomBtn;
+        uiSo.FindProperty("outRoomBackground").objectReferenceValue = outRoomBgImg;
+        uiSo.FindProperty("outRoomLabel").objectReferenceValue = outRoomLabel;
         uiSo.FindProperty("roomCodeCopyButton").objectReferenceValue = roomCodeBtn;
         uiSo.FindProperty("roomCodeValueLabel").objectReferenceValue = roomCodeValueLabel;
         uiSo.FindProperty("roomCodeHintLabel").objectReferenceValue = roomCodeHintLabel;
@@ -487,7 +571,7 @@ public static class NightfallMultiplayerLobbyBuilder
         uiSo.FindProperty("primaryActionLabel").objectReferenceValue = primaryLabel;
         uiSo.FindProperty("joinCodeInput").objectReferenceValue = joinCodeInput;
         uiSo.FindProperty("joinRoomButton").objectReferenceValue = joinRoomBtn;
-        uiSo.FindProperty("autoCreateRoomOnEnable").boolValue = true;
+        uiSo.FindProperty("autoCreateRoomOnEnable").boolValue = false;
 
         var overlaysProp = uiSo.FindProperty("slotOverlays");
         overlaysProp.arraySize = LobbyPlayerPreviewStage.MaxSlots;
@@ -550,24 +634,18 @@ public static class NightfallMultiplayerLobbyBuilder
                                rt.offsetMin == Vector2.zero && rt.offsetMax == Vector2.zero;
             Assert(fullStretch, "1.3 Full-screen stretch layout (anchors 0..1, zero offsets)");
 
-            // Confirm legacy "Name Room" / "Create Room" controls are completely gone
-            bool hasLegacyCreateOrRoomName = false;
-            foreach (var txt in panelPrefab.GetComponentsInChildren<TMP_Text>(true))
-            {
-                string t = txt.text ?? string.Empty;
-                if (t.IndexOf("Create Room", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    t.IndexOf("Room Name", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    t.IndexOf("Name Room", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    hasLegacyCreateOrRoomName = true;
-                }
-            }
-            Assert(!hasLegacyCreateOrRoomName, "1.4 Legacy 'Room Name' & 'Create Room' UI completely removed");
-
-            // Check required UI controls & positions
+            // Check required UI controls & positions (including Out Room button & Generic Player_Idle Animator)
             var uiPrefab = panelPrefab.GetComponent<MultiplayerRoomUI>();
+            var stagePrefab = panelPrefab.GetComponent<LobbyPlayerPreviewStage>();
+            var stagePrefabSo = new SerializedObject(stagePrefab);
+            var assignedPlayerPrefab = stagePrefabSo.FindProperty("playerPrefab").objectReferenceValue as GameObject;
+            var assignedAnimCtrl = stagePrefabSo.FindProperty("lobbyAnimatorController").objectReferenceValue as RuntimeAnimatorController;
+            Assert(assignedPlayerPrefab != null && AssetDatabase.GetAssetPath(assignedPlayerPrefab) == PlayerPrefabPath && assignedAnimCtrl != null,
+                "1.4 LobbyPlayerPreviewStage references Assets/Tca/Player.prefab & PlayerHumanoid.controller");
+
             var so = new SerializedObject(uiPrefab);
             var leaveBtn = so.FindProperty("leaveCloseButton").objectReferenceValue as Button;
+            var outBtn = so.FindProperty("outRoomButton").objectReferenceValue as Button;
             var joinBtn = so.FindProperty("joinRoomButton").objectReferenceValue as Button;
             var joinInput = so.FindProperty("joinCodeInput").objectReferenceValue as TMP_InputField;
             var primaryBtn = so.FindProperty("primaryActionButton").objectReferenceValue as Button;
@@ -576,11 +654,12 @@ public static class NightfallMultiplayerLobbyBuilder
 
             bool layoutAnchorsOk =
                 leaveBtn != null && ((RectTransform)leaveBtn.transform).anchorMin == new Vector2(0f, 1f) &&
+                outBtn != null && ((RectTransform)outBtn.transform).anchorMin == new Vector2(1f, 1f) &&
                 codeLabel != null &&
                 joinInput != null && joinBtn != null &&
                 primaryBtn != null && ((RectTransform)primaryBtn.transform).anchorMin == new Vector2(0.5f, 0f) &&
                 colorBtnsProp.arraySize == PlayerColorCustomization.Count;
-            Assert(layoutAnchorsOk, "1.5 All required controls anchored cleanly (Top-Left X, Top-Center Code, Bottom-Center Colors+CTA, Bottom-Left Join)",
+            Assert(layoutAnchorsOk, "1.5 All required controls anchored cleanly (Top-Left X, Top-Right Out Room, Top-Center Code, Bottom-Center Colors+CTA, Bottom-Left Join)",
                 $"colors={colorBtnsProp.arraySize}");
         }
 
@@ -604,19 +683,27 @@ public static class NightfallMultiplayerLobbyBuilder
             var ui = panelInst.GetComponent<MultiplayerRoomUI>();
             var stage = panelInst.GetComponent<LobbyPlayerPreviewStage>();
 
-            // Simulate opening Multiplayer (Awake + OnEnable)
+            // Simulate opening Multiplayer (Awake + OnEnable): starts cleanly at Offline Create/Find Room screen!
             InvokeNonPublic(ui, "Awake");
             InvokeNonPublic(ui, "OnEnable");
 
-            // Test 2.1: Auto Room Code generation on open
+            bool startsCleanOffline = mockBackend.State == MultiplayerConnectionState.Offline &&
+                                      ui.PrimaryActionLabel.text == "CREATE ROOM" &&
+                                      ui.PrimaryActionButton.interactable &&
+                                      ui.OutRoomButton != null && !ui.OutRoomButton.interactable;
+            Assert(startsCleanOffline, "2.0 Opening Multiplayer starts cleanly at Create/Find Room screen without auto-joining stale room");
+
+            // Click CREATE ROOM -> hosts a fresh 6-char room and enables Out Room button!
+            ui.OnClickPrimaryAction();
             string autoCode = ui.DisplayedRoomCode;
             bool codeValid = !string.IsNullOrEmpty(autoCode) && autoCode.Length == 6 &&
                              autoCode == NightfallMultiplayerManager.NormalizeRoomCode(autoCode) &&
                              !autoCode.Contains("O") && !autoCode.Contains("0") && !autoCode.Contains("I") && !autoCode.Contains("1") &&
                              mockBackend.CurrentRoomName == autoCode &&
                              mockBackend.LastMode == MultiplayerSessionMode.Host &&
-                             ui.RoomCodeValueLabel.text == autoCode;
-            Assert(codeValid, "2.1 Auto-generates valid 6-char Room Code & hosts room immediately on open",
+                             ui.RoomCodeValueLabel.text == autoCode &&
+                             ui.OutRoomButton != null && ui.OutRoomButton.interactable;
+            Assert(codeValid, "2.1 Clicking CREATE ROOM generates valid 6-char Room Code, hosts room, and enables Out Room button",
                 $"code={autoCode}, mode={mockBackend.LastMode}");
 
             // Test 2.2: Host alone can START GAME; unready Client blocks START GAME; Ready Client unlocks START GAME!
@@ -684,6 +771,8 @@ public static class NightfallMultiplayerLobbyBuilder
                                  stage.GetSlotColorIndex(3) == 8;
 
             bool allFourEyesAndHeads = true;
+            bool allFourGenericIdle = true;
+            int idleHash = Animator.StringToHash("Player_Idle");
             for (int i = 0; i < 4; i++)
             {
                 if (!stage.HasSlotHeadAndEyes(i) || !stage.TryGetSlotHeadViewportPoint(i, out Vector2 vp) ||
@@ -691,10 +780,16 @@ public static class NightfallMultiplayerLobbyBuilder
                 {
                     allFourEyesAndHeads = false;
                 }
+                GameObject slotChar = stage.GetSlotCharacter(i);
+                Animator slotAnim = slotChar != null ? slotChar.GetComponentInChildren<Animator>(true) : null;
+                if (slotAnim == null || slotAnim.avatar != null || slotAnim.runtimeAnimatorController == null || !slotAnim.HasState(0, idleHash))
+                {
+                    allFourGenericIdle = false;
+                }
             }
-            Assert(allFourSynced && allFourEyesAndHeads,
-                "2.5 All 4 standing 3D models sync distinct colors, have Head+Pupil tracking rigs, and project overhead tags inside screen",
-                $"synced={allFourSynced}, eyesAndHeads={allFourEyesAndHeads}");
+            Assert(allFourSynced && allFourEyesAndHeads && allFourGenericIdle,
+                "2.5 All 4 standing 3D models sync colors, use Generic Rig (Avatar=None) + Player_Idle state, and project overhead tags cleanly",
+                $"synced={allFourSynced}, eyesAndHeads={allFourEyesAndHeads}, genericIdle={allFourGenericIdle}");
 
             // Render actual 1600x900 4x MSAA 3D stage and inspect pixels!
             stage.RenderStageNow();
@@ -731,13 +826,24 @@ public static class NightfallMultiplayerLobbyBuilder
                 "2.6 Full-screen 1600x900 4x MSAA 3D Lobby Stage renders rich lit 4-player scene",
                 $"msaa={rt?.antiAliasing}, avgBright={avgBright:F2}, contrast={colorVariance:F2}");
 
-            // Test 2.7: Top-Left circular "X" leaves room and closes panel
-            int leavesBefore = mockBackend.LeaveCallCount;
-            ui.OnClickLeaveAndClose();
-            bool leftAndClosed = mockBackend.LeaveCallCount > leavesBefore &&
+            // Test 2.7: "Out Room" button disconnects Runner & returns to Create/Find Room screen while keeping panel open!
+            int leavesBeforeOut = mockBackend.LeaveCallCount;
+            ui.OutRoomAsync().GetAwaiter().GetResult();
+            bool outRoomWorked = mockBackend.LeaveCallCount > leavesBeforeOut &&
+                                 mockBackend.State == MultiplayerConnectionState.Offline &&
+                                 panelInst.activeSelf &&
+                                 ui.PrimaryActionLabel.text == "CREATE ROOM" &&
+                                 ui.RoomCodeValueLabel.text == "------";
+            Assert(outRoomWorked, "2.7 'Out Room' button shuts down room and returns to Create/Find Room screen");
+
+            // Re-create room and verify Top-Left circular "X" leaves room and closes panel back to Home
+            ui.OnClickPrimaryAction();
+            int leavesBeforeClose = mockBackend.LeaveCallCount;
+            ui.LeaveAndCloseToHomeAsync().GetAwaiter().GetResult();
+            bool leftAndClosed = mockBackend.LeaveCallCount > leavesBeforeClose &&
                                  mockBackend.State == MultiplayerConnectionState.Offline &&
                                  !panelInst.activeSelf;
-            Assert(leftAndClosed, "2.7 Top-Left circular 'X' button leaves room and closes Multiplayer panel");
+            Assert(leftAndClosed, "2.8 Top-Left circular 'X' button shuts down room and closes Multiplayer panel back to Home");
         }
         finally
         {
@@ -886,6 +992,12 @@ public static class NightfallMultiplayerLobbyBuilder
             players.Clear();
             OnStateChanged?.Invoke(state, "Offline");
             OnPlayersChanged?.Invoke(players);
+        }
+
+        public System.Threading.Tasks.Task LeaveRoomAsync()
+        {
+            LeaveRoom();
+            return System.Threading.Tasks.Task.CompletedTask;
         }
 
         public void SetLocalPlayerColor(int colorIndex)

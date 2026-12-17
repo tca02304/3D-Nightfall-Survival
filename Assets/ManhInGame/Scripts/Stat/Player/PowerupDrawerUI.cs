@@ -198,7 +198,7 @@ namespace Nightfall.Stats
         private Sprite ResolveIconSprite()
         {
             if (buttonIconSprite != null) return buttonIconSprite;
-            var provider = GetComponentInParent<PlayerStatProvider>() ?? FindFirstObjectByType<PlayerStatProvider>();
+            var provider = Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.ResolveLocalPlayerComponent<PlayerStatProvider>(this);
             if (provider != null && provider.Powerups != null && provider.Powerups.Catalog != null)
             {
                 var def = provider.Powerups.Catalog.Find("adrenaline") ?? provider.Powerups.Catalog.Find("wings_of_glory");

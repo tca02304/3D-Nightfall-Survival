@@ -27,11 +27,23 @@ namespace Nightfall.Stats
             subscribed = false;
         }
 
+        public void BindOwner(PlayerStatProvider localProvider, GoldWallet localWallet)
+        {
+            if (provider != null) provider.StatsChanged -= Render;
+            if (wallet != null) wallet.GoldChanged -= OnGoldChanged;
+            subscribed = false;
+            provider = localProvider;
+            wallet = localWallet;
+            Connect();
+        }
+
         // Bind only once and redraw final effective stats, not raw item data.
         private void Connect()
         {
-            if (provider == null) provider = GetComponentInParent<PlayerStatProvider>() ?? FindFirstObjectByType<PlayerStatProvider>();
-            if (wallet == null) wallet = GetComponentInParent<GoldWallet>() ?? FindFirstObjectByType<GoldWallet>();
+            if (provider == null || !Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.IsObjectLocalAuthority(provider))
+                provider = Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.ResolveLocalPlayerComponent<PlayerStatProvider>(this);
+            if (wallet == null || !Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.IsObjectLocalAuthority(wallet))
+                wallet = Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.ResolveLocalPlayerComponent<GoldWallet>(this);
             if (output == null) output = GetComponent<TMP_Text>();
             if (subscribed || provider == null || wallet == null || output == null) return;
             subscribed = true;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -54,9 +55,36 @@ namespace Nightfall.Multiplayer
         }
         public bool IsLocalHost => IsHostAuthority;
         public bool LocalIsReady => activeBackend != null && activeBackend.LocalIsReady;
-        public bool ShouldOverrideSinglePlayerSpawn => IsMultiplayerActive && activeBackend != null && activeBackend.IsSdkInstalled;
+        public bool ShouldOverrideSinglePlayerSpawn =>
+            (IsMultiplayerActive && activeBackend != null && activeBackend.IsSdkInstalled) ||
+            (activeBackend is FusionSessionBackend fbRun && fbRun.Runner != null && fbRun.Runner.IsRunning);
         public string CurrentRoomName => activeBackend != null ? activeBackend.CurrentRoomName : string.Empty;
-        public int SharedMapSeed => activeBackend != null ? activeBackend.MapSeed : 0;
+        public int SharedMapSeed
+        {
+            get
+            {
+                int backendSeed = activeBackend != null ? activeBackend.MapSeed : 0;
+                if (backendSeed != 0) return backendSeed;
+                string room = CurrentRoomName;
+                if (!string.IsNullOrWhiteSpace(room))
+                    return ComputeDeterministicRoomSeed(room);
+                return 0;
+            }
+        }
+
+        public static int ComputeDeterministicRoomSeed(string roomCode)
+        {
+            if (string.IsNullOrWhiteSpace(roomCode)) return 100001;
+            unchecked
+            {
+                int hash = 216613626;
+                string norm = NormalizeRoomCode(roomCode);
+                for (int i = 0; i < norm.Length; i++)
+                    hash = (hash ^ norm[i]) * 16777619;
+                int positive = Mathf.Abs(hash);
+                return positive > 0 ? positive : 100001;
+            }
+        }
         public int DefaultMaxPlayers => defaultMaxPlayers;
         public GameObject PlayerPrefab => playerPrefab;
         public IReadOnlyList<NetworkPlayerSummary> Players => activeBackend != null ? activeBackend.Players : emptyPlayers;
@@ -302,6 +330,12 @@ namespace Nightfall.Multiplayer
             activeBackend?.LeaveRoom();
         }
 
+        public async Task LeaveRoomAsync()
+        {
+            if (activeBackend != null)
+                await activeBackend.LeaveRoomAsync();
+        }
+
         public void StartMultiplayerGameplay()
         {
             if (activeBackend == null) return;
@@ -386,6 +420,12 @@ namespace Nightfall.Multiplayer
                 players.Clear();
                 OnStateChanged?.Invoke(state, "Disconnected (Offline).");
                 OnPlayersChanged?.Invoke(players);
+            }
+
+            public Task LeaveRoomAsync()
+            {
+                LeaveRoom();
+                return Task.CompletedTask;
             }
 
             public void SetLocalPlayerColor(int colorIndex)

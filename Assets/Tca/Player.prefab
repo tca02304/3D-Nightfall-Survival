@@ -3246,6 +3246,8 @@ GameObject:
   - component: {fileID: 379042426968915780}
   - component: {fileID: 2151253343139251663}
   - component: {fileID: 2166893712444575362}
+  - component: {fileID: 2814188958067187830}
+  - component: {fileID: 1869050740127926280}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -3261,8 +3263,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3110114742508631718}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.6344607, z: 0, w: 0.7729552}
-  m_LocalPosition: {x: 263.38257, y: -25.89737, z: 252.2952}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -4021,6 +4023,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   isLocalAuthority: 1
+  hasNetworkStateAuthority: 1
+  isNetworkSpawned: 0
   networkPlayerId: 0
   playerNickname: Survivor
   positionLerpSpeed: 14
@@ -4042,8 +4046,67 @@ MonoBehaviour:
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
-  NetworkedBehaviours: []
+  NetworkedBehaviours:
+  - {fileID: 2814188958067187830}
+  - {fileID: 1869050740127926280}
   ForceRemoteRenderTimeframe: 0
+--- !u!114 &2814188958067187830
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3110114742508631718}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 158639473, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _stateAuthorityChangeErrorCorrectionDelta: 0
+  SyncScale: 0
+  SyncParent: 0
+  _autoAOIOverride: 1
+  DisableSharedModeInterpolation: 0
+--- !u!114 &1869050740127926280
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3110114742508631718}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 607a77aee1ce43443b8e501b9b31a9d5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _NetworkNickname:
+    _length: 0
+    _data:
+      Data: 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+  _NetColorIndex: 0
+  _NetworkMapSeed: 0
+  _NetHorizontalVelocity: {x: 0, y: 0, z: 0}
+  _NetVerticalVelocity: 0
+  _NetAirJumpsUsed: 0
+  _NetLookPitch: 0
+  _NetMoveSpeed: 0
+  _NetGrounded:
+    _value: 0
+  _NetJumping:
+    _value: 0
+  _NetConsuming:
+    _value: 0
+  _NetCurrentHealth: 0
+  _NetMaxHealth: 0
+  _NetIsDead:
+    _value: 0
+  _NetHeldItemId: 0
+  _NetHelmetId: 0
+  _NetTorsoId: 0
+  _NetPantsId: 0
+  _NetBootsId: 0
+  _NetAttackSequence: 0
+  _NetAttackComboIndex: 0
 --- !u!1 &3189695152462586032
 GameObject:
   m_ObjectHideFlags: 0

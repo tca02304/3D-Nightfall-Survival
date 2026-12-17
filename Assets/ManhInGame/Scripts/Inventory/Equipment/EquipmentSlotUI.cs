@@ -82,11 +82,40 @@ public sealed class EquipmentSlotUI : MonoBehaviour, IDropHandler, IPointerClick
         owner = null;
     }
 
+    public void BindOwner(PlayerEquipment localEquipment)
+    {
+        if (owner == localEquipment && owner != null)
+        {
+            Render();
+            return;
+        }
+        if (owner != null) owner.Changed -= Render;
+        owner = null;
+        CacheChildRefs();
+        owner = localEquipment;
+        EnsureIconImage();
+        if (owner != null && isActiveAndEnabled)
+        {
+            owner.Changed += Render;
+            Render();
+        }
+    }
+
     private void Bind()
     {
         if (owner != null) return;
         CacheChildRefs();
-        owner = FindFirstObjectByType<PlayerEquipment>();
+        owner = Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.ResolveLocalPlayerComponent<PlayerEquipment>(this);
+        EnsureIconImage();
+        if (owner != null)
+        {
+            owner.Changed += Render;
+            Render();
+        }
+    }
+
+    private void EnsureIconImage()
+    {
         if (icon == null)
         {
             var go = new GameObject("ItemIcon", typeof(RectTransform), typeof(Image));
@@ -98,11 +127,6 @@ public sealed class EquipmentSlotUI : MonoBehaviour, IDropHandler, IPointerClick
             rect.offsetMax = new Vector2(-6, -6);
             icon = go.GetComponent<Image>();
             icon.raycastTarget = false;
-        }
-        if (owner != null)
-        {
-            owner.Changed += Render;
-            Render();
         }
     }
 

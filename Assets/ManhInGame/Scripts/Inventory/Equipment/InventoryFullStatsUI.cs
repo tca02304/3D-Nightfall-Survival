@@ -53,10 +53,22 @@ public sealed class InventoryFullStatsUI : MonoBehaviour
             if (value != null && value.TryGetComponent<TMP_Text>(out var tmp)) values[key] = tmp;
         }
     }
+    public void BindOwner(PlayerStatProvider localProvider, PlayerStats localHealth, GoldWallet localWallet)
+    {
+        provider = localProvider;
+        health = localHealth;
+        wallet = localWallet;
+        next = 0f;
+    }
+
     private void Update()
     {
         if (Time.unscaledTime < next) return; next = Time.unscaledTime + .2f;
-        if (provider == null) { provider = FindFirstObjectByType<PlayerStatProvider>(); if (provider != null) { health = provider.GetComponent<PlayerStats>(); wallet = provider.GetComponent<GoldWallet>(); } }
+        if (provider == null || !Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.IsObjectLocalAuthority(provider))
+        {
+            provider = Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.ResolveLocalPlayerComponent<PlayerStatProvider>(this);
+            if (provider != null) { health = provider.GetComponent<PlayerStats>(); wallet = provider.GetComponent<GoldWallet>(); }
+        }
         if (provider == null) return;
         float S(StatType t) => provider.GetStat(t);
         string N(StatType t) => S(t).ToString("0.##");

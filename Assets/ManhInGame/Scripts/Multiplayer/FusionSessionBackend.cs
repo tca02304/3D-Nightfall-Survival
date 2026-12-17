@@ -109,8 +109,15 @@ namespace Nightfall.Multiplayer
 
         public void LeaveRoom()
         {
+            _ = LeaveRoomAsync();
+        }
+
+        public async Task LeaveRoomAsync()
+        {
             int myGen = ++sessionGeneration;
-            activeTransitionTask = ShutdownSessionQueuedAsync(myGen, "Left room.", activeTransitionTask);
+            Task shutdownTask = ShutdownSessionQueuedAsync(myGen, "Left room.", activeTransitionTask);
+            activeTransitionTask = shutdownTask;
+            await shutdownTask;
         }
 
         public void SetLocalPlayerColor(int colorIndex)
@@ -228,8 +235,15 @@ namespace Nightfall.Multiplayer
                 int activeBuildIndex = SceneManager.GetActiveScene().buildIndex;
                 SceneRef currentSceneRef = activeBuildIndex >= 0 ? SceneRef.FromIndex(activeBuildIndex) : default;
 
+                Dictionary<string, SessionProperty> sessionProps = null;
                 if (gameMode == GameMode.Host || gameMode == GameMode.AutoHostOrClient)
+                {
                     mapSeed = UnityEngine.Random.Range(100000, 999999);
+                    sessionProps = new Dictionary<string, SessionProperty>
+                    {
+                        ["mapSeed"] = mapSeed
+                    };
+                }
 
                 var args = new StartGameArgs
                 {
@@ -237,7 +251,8 @@ namespace Nightfall.Multiplayer
                     SessionName = roomName,
                     PlayerCount = maxPlayers,
                     Scene = currentSceneRef,
-                    SceneManager = sceneManager
+                    SceneManager = sceneManager,
+                    SessionProperties = sessionProps
                 };
 
                 StartGameResult result = await newRunner.StartGame(args);
@@ -271,6 +286,16 @@ namespace Nightfall.Multiplayer
                 currentRoomName = newRunner.SessionInfo.IsValid && !string.IsNullOrEmpty(newRunner.SessionInfo.Name)
                     ? newRunner.SessionInfo.Name
                     : roomName;
+
+                if (newRunner.SessionInfo.IsValid &&
+                    newRunner.SessionInfo.Properties != null &&
+                    newRunner.SessionInfo.Properties.TryGetValue("mapSeed", out SessionProperty syncedSeedProp))
+                {
+                    int propSeed = (int)syncedSeedProp;
+                    if (propSeed != 0) mapSeed = propSeed;
+                }
+                if (mapSeed == 0)
+                    mapSeed = NightfallMultiplayerManager.ComputeDeterministicRoomSeed(currentRoomName);
 
                 localColorIndex = PlayerColorCustomization.GetSavedColorIndex();
                 localReady = newRunner.IsServer;
@@ -321,13 +346,37 @@ namespace Nightfall.Multiplayer
             if (oldRunner != null)
             {
                 oldRunner.RemoveCallbacks(this);
-                if (oldRunner.IsRunning)
-                    await oldRunner.Shutdown(destroyGameObject: true);
-                else if (oldRunner.gameObject != null)
+                try
+                {
+                    if (oldRunner.IsRunning)
+                        await oldRunner.Shutdown(destroyGameObject: true);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning($"[FusionSessionBackend] Runner.Shutdown warning: {ex.Message}");
+                }
+
+                if (oldRunner != null && oldRunner.gameObject != null)
                     Destroy(oldRunner.gameObject);
             }
 
+            // Ensure zero stray NetworkRunner instances survive across BackMenu / Out Room transitions
+            foreach (var stray in FindObjectsByType<NetworkRunner>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (stray == null) continue;
+                stray.RemoveCallbacks(this);
+                try
+                {
+                    if (stray.IsRunning)
+                        await stray.Shutdown(destroyGameObject: true);
+                }
+                catch { }
+                if (stray != null && stray.gameObject != null)
+                    Destroy(stray.gameObject);
+            }
+
             currentRoomName = string.Empty;
+            mapSeed = 0;
             localReady = false;
             playerNicknames.Clear();
             playerColors.Clear();
@@ -349,6 +398,7 @@ namespace Nightfall.Multiplayer
             runner = null;
             sceneManager = null;
             currentRoomName = string.Empty;
+            mapSeed = 0;
             localReady = false;
             playerNicknames.Clear();
             playerColors.Clear();
@@ -539,6 +589,67 @@ namespace Nightfall.Multiplayer
             pendingSpawnCoroutine = StartCoroutine(SpawnActivePlayersWhenReady());
         }
 
+        /// <summary>
+        /// Computes a deterministic co-op cluster spawn pose (2.4m lateral spacing, identical forward look direction,
+        /// terrain-grounded at each player's spot) so all players spawn side-by-side cleanly.
+        /// </summary>
+        public void ResolveClusterSpawnPoseForPlayer(PlayerRef targetPlayer, out Vector3 spawnPos, out Quaternion spawnRot)
+        {
+            RandomMapManager mapMgr = FindFirstObjectByType<RandomMapManager>();
+            Vector3 basePos = mapMgr != null && mapMgr.HasResolvedSpawnTransform
+                ? mapMgr.LastResolvedSpawnPosition
+                : new Vector3(0f, 3f, 0f);
+            Quaternion baseRot = mapMgr != null && mapMgr.HasResolvedSpawnTransform
+                ? Quaternion.Euler(0f, mapMgr.LastResolvedSpawnRotation.eulerAngles.y, 0f)
+                : Quaternion.identity;
+
+            int slotIndex = GetDeterministicPlayerSlotIndex(targetPlayer);
+            Vector3 localClusterOffset = ComputeClusterFormationOffset(slotIndex);
+            Vector3 desiredWorldPos = basePos + (baseRot * localClusterOffset);
+
+            spawnPos = mapMgr != null && mapMgr.HasResolvedSpawnTransform
+                ? mapMgr.ResolveClusterGroundPosition(desiredWorldPos)
+                : desiredWorldPos;
+            spawnRot = baseRot;
+        }
+
+        private int GetDeterministicPlayerSlotIndex(PlayerRef targetPlayer)
+        {
+            if (runner == null || !runner.IsRunning)
+                return 0;
+
+            var ordered = new List<PlayerRef>();
+            foreach (PlayerRef p in runner.ActivePlayers)
+                ordered.Add(p);
+
+            ordered.Sort((a, b) =>
+            {
+                bool aHost = a == runner.LocalPlayer && runner.IsServer;
+                bool bHost = b == runner.LocalPlayer && runner.IsServer;
+                if (aHost != bHost) return aHost ? -1 : 1;
+                return a.PlayerId.CompareTo(b.PlayerId);
+            });
+
+            int idx = ordered.IndexOf(targetPlayer);
+            return idx >= 0 ? idx : Mathf.Max(0, ordered.Count);
+        }
+
+        private static Vector3 ComputeClusterFormationOffset(int slotIndex)
+        {
+            // Neat side-by-side cluster (2.4m - 2.7m spacing), all facing the exact same forward direction!
+            switch (slotIndex)
+            {
+                case 0: return Vector3.zero;
+                case 1: return new Vector3(2.4f, 0f, 0f);
+                case 2: return new Vector3(-2.4f, 0f, 0f);
+                case 3: return new Vector3(1.2f, 0f, -2.4f);
+                default:
+                    int row = slotIndex / 3;
+                    int col = (slotIndex % 3) - 1;
+                    return new Vector3(col * 2.5f, 0f, -row * 2.5f);
+            }
+        }
+
         private IEnumerator SpawnActivePlayersWhenReady()
         {
             float deadline = Time.realtimeSinceStartup + 8f;
@@ -568,35 +679,51 @@ namespace Nightfall.Multiplayer
                 yield break;
             }
 
-            Vector3 basePos = mapMgr != null && mapMgr.HasResolvedSpawnTransform
-                ? mapMgr.LastResolvedSpawnPosition
-                : new Vector3(0f, 3f, 0f);
-            Quaternion baseRot = mapMgr != null && mapMgr.HasResolvedSpawnTransform
-                ? mapMgr.LastResolvedSpawnRotation
-                : Quaternion.identity;
+            var orderedPlayers = new List<PlayerRef>();
+            foreach (PlayerRef p in runner.ActivePlayers)
+                orderedPlayers.Add(p);
 
-            int index = 0;
-            foreach (PlayerRef pRef in runner.ActivePlayers)
+            orderedPlayers.Sort((a, b) =>
             {
-                if (spawnedPlayers.TryGetValue(pRef, out NetworkObject existing) && existing != null)
-                {
-                    index++;
+                bool aHost = a == runner.LocalPlayer && runner.IsServer;
+                bool bHost = b == runner.LocalPlayer && runner.IsServer;
+                if (aHost != bHost) return aHost ? -1 : 1;
+                return a.PlayerId.CompareTo(b.PlayerId);
+            });
+
+            for (int i = 0; i < orderedPlayers.Count; i++)
+            {
+                PlayerRef pRef = orderedPlayers[i];
+                if (spawnedPlayers.TryGetValue(pRef, out NetworkObject existing) && existing != null && existing.IsValid)
                     continue;
-                }
 
-                // Spread players slightly on spawn so they don't overlap on the exact same capsule center.
-                float angle = index * 1.25f;
-                Vector3 offset = index == 0
-                    ? Vector3.zero
-                    : new Vector3(Mathf.Cos(angle) * 2.0f, 0f, Mathf.Sin(angle) * 2.0f);
+                ResolveClusterSpawnPoseForPlayer(pRef, out Vector3 spawnPos, out Quaternion spawnRot);
 
-                NetworkObject spawned = runner.Spawn(prefab, basePos + offset, baseRot, pRef);
+                string initNick = playerNicknames.TryGetValue(pRef, out string kn) && !string.IsNullOrWhiteSpace(kn)
+                    ? kn
+                    : (pRef == runner.LocalPlayer ? localNickname : $"Survivor_{pRef.PlayerId}");
+                int initColor = playerColors.TryGetValue(pRef, out int kc)
+                    ? PlayerColorCustomization.ClampIndex(kc)
+                    : (pRef == runner.LocalPlayer ? localColorIndex : PlayerColorCustomization.ClampIndex(pRef.PlayerId));
+                int currentSeed = mapSeed;
+
+                NetworkObject spawned = runner.Spawn(
+                    prefab,
+                    spawnPos,
+                    spawnRot,
+                    pRef,
+                    (r, obj) =>
+                    {
+                        var netPlayer = obj.GetComponent<FusionPlayerNetworkBehaviour>();
+                        if (netPlayer != null)
+                            netPlayer.InitializePreSpawnState(spawnPos, spawnRot, initNick, initColor, currentSeed);
+                    });
+
                 if (spawned != null)
                 {
                     spawnedPlayers[pRef] = spawned;
                     runner.SetPlayerObject(pRef, spawned);
                 }
-                index++;
             }
 
             pendingSpawnCoroutine = null;
@@ -679,7 +806,16 @@ namespace Nightfall.Multiplayer
 
         public void OnConnectedToServer(NetworkRunner r) { }
         public void OnConnectRequest(NetworkRunner r, NetworkRunnerCallbackArgs.ConnectRequest request, byte[] token) => request.Accept();
-        public void OnInput(NetworkRunner r, NetworkInput input) { }
+        public void OnInput(NetworkRunner r, NetworkInput input)
+        {
+            if (r != runner || !r.IsRunning) return;
+
+            var localPlayer = FusionPlayerNetworkBehaviour.LocalInstance ?? GetLocalPlayerNetworkBehaviour();
+            if (localPlayer != null && localPlayer.TryBuildLocalNetworkInput(out PlayerNetworkInputData data))
+            {
+                input.Set(data);
+            }
+        }
         public void OnInputMissing(NetworkRunner r, PlayerRef player, NetworkInput input) { }
         public void OnUserSimulationMessage(NetworkRunner r, SimulationMessagePtr message) { }
         public void OnSessionListUpdated(NetworkRunner r, List<SessionInfo> sessionList) { }

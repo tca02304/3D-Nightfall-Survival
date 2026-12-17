@@ -18,6 +18,7 @@ public class RandomMapManager : MonoBehaviour
     public Vector3 LastResolvedSpawnPosition { get; private set; }
     public Quaternion LastResolvedSpawnRotation { get; private set; } = Quaternion.identity;
     public bool HasResolvedSpawnTransform { get; private set; }
+    private GameObject activeSpawnedMap;
 
     private IEnumerator Start()
     {
@@ -28,7 +29,11 @@ public class RandomMapManager : MonoBehaviour
         }
 
         var mp = Nightfall.Multiplayer.NightfallMultiplayerManager.Instance;
-        if (mp != null && mp.IsMultiplayerActive && mp.SharedMapSeed != 0)
+        var activeRunner = FindFirstObjectByType<Fusion.NetworkRunner>();
+        bool isMultiplayerRun = (mp != null && mp.ShouldOverrideSinglePlayerSpawn) ||
+                                (activeRunner != null && activeRunner.IsRunning);
+
+        if (isMultiplayerRun && mp != null && mp.SharedMapSeed != 0)
             Random.InitState(mp.SharedMapSeed);
 
         int index = Random.Range(0, mapPrefabs.Length);
@@ -39,6 +44,7 @@ public class RandomMapManager : MonoBehaviour
         }
 
         GameObject spawnedMap = Instantiate(mapPrefabs[index], Vector3.zero, Quaternion.identity);
+        activeSpawnedMap = spawnedMap;
         Debug.Log($"<color=#00FFFF><b>[SAFE SPAWN] MAP: {spawnedMap.name} | INDEX: {index}</b></color>", spawnedMap);
 
         // Let the map run its initial Start/Update before testing physics.
@@ -111,8 +117,9 @@ public class RandomMapManager : MonoBehaviour
 
         Debug.Log($"<color=#00FF88><b>[SAFE SPAWN] GROUND FOUND</b></color>\nMap: {spawnedMap.name}\nMarker: {spawnPoint.name} {spawnPoint.position}\nCollider: {ground.name} | Layer: {LayerMask.LayerToName(groundLayer)}\nSurface Y: {groundHit.point.y:F2} | Highest sample: {highest:F2}\nBottom offset: {bottomOffset:F2}\nActual requested spawn: {spawnPosition}", spawnedMap);
 
-        // In active multiplayer with Photon Fusion, NetworkRunner spawns networked players using LastResolvedSpawnPosition.
-        if (mp != null && mp.ShouldOverrideSinglePlayerSpawn)
+        // In active multiplayer with Photon Fusion, ONLY NetworkRunner.Spawn() on StateAuthority spawns players.
+        activeRunner = FindFirstObjectByType<Fusion.NetworkRunner>();
+        if ((mp != null && mp.ShouldOverrideSinglePlayerSpawn) || (activeRunner != null && activeRunner.IsRunning))
         {
             StartCoroutine(BindChestTerrain(spawnedMap));
             yield break;
@@ -127,6 +134,45 @@ public class RandomMapManager : MonoBehaviour
         yield return null;
         if (player != null)
             Debug.Log($"<color=#FFFF00><b>[SAFE SPAWN] NEXT FRAME</b></color> Root: {player.transform.position} | Bottom: {runtimeCC.bounds.min.y:F2} | Grounded: {runtimeCC.isGrounded}", player);
+    }
+
+    /// <summary>
+    /// Computes a safe terrain-grounded spawn position at a nearby cluster offset (2-3m from base spawn),
+    /// ensuring the capsule bottom clears sloped terrain so co-op players spawn side-by-side cleanly.
+    /// </summary>
+    public Vector3 ResolveClusterGroundPosition(Vector3 desiredWorldPos)
+    {
+        if (!HasResolvedSpawnTransform || activeSpawnedMap == null || playerPrefab == null)
+            return desiredWorldPos;
+
+        CharacterController cc = playerPrefab.GetComponent<CharacterController>();
+        if (cc == null)
+            return desiredWorldPos;
+
+        Physics.SyncTransforms();
+        if (!TryFindGround(activeSpawnedMap, desiredWorldPos, out _, out RaycastHit hit, out _))
+            return new Vector3(desiredWorldPos.x, LastResolvedSpawnPosition.y, desiredWorldPos.z);
+
+        Quaternion rotation = LastResolvedSpawnRotation;
+        Vector3 scale = playerPrefab.transform.localScale;
+        float radius = cc.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
+        float halfHeight = Mathf.Max(cc.height * Mathf.Abs(scale.y) * 0.5f, radius);
+        Vector3 centerOffset = rotation * Vector3.Scale(cc.center, scale);
+        float bottomOffset = halfHeight - centerOffset.y;
+
+        float highest = hit.point.y;
+        Vector3 centerXZ = new Vector3(desiredWorldPos.x + centerOffset.x, 0f, desiredWorldPos.z + centerOffset.z);
+        Vector3[] sampleDirs =
+        {
+            Vector3.right, Vector3.left, Vector3.forward, Vector3.back
+        };
+        for (int i = 0; i < sampleDirs.Length; i++)
+        {
+            if (TryFindGround(activeSpawnedMap, centerXZ + sampleDirs[i] * radius, out _, out RaycastHit nearby, out _))
+                highest = Mathf.Max(highest, nearby.point.y);
+        }
+
+        return new Vector3(desiredWorldPos.x, highest + bottomOffset + spawnClearance, desiredWorldPos.z);
     }
 
     private static Transform FindPlayerSpawnPoint(Transform mapRoot)

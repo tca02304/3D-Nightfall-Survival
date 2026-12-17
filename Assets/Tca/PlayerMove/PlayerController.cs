@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using Nightfall.Multiplayer;
 using Nightfall.Stats;
 using DucThanh;
 
@@ -114,6 +115,19 @@ namespace DucThanh
         private Vector3 groundNormal = Vector3.up;
 
         private bool isSprinting;
+
+        // =========================================================
+        // PHOTON FUSION NETWORK AUTHORITY & INPUT LATCH
+        // =========================================================
+        private bool isNetworkDriven;
+        private bool hasLocalInputAuthority = true;
+        private bool hasNetworkStateAuthority = true;
+        private Vector2 polledLocalMoveInput;
+        private bool polledLocalSprintHeld;
+        private bool latchedLocalJumpPressed;
+
+        public bool IsNetworkDriven => isNetworkDriven;
+        public bool HasLocalInputAuthority => hasLocalInputAuthority;
 
         // =========================================================
         // COMBAT STATE
@@ -243,6 +257,8 @@ namespace DucThanh
 
         private Camera ResolveCombatCamera()
         {
+            if (isNetworkDriven && !hasLocalInputAuthority)
+                return null;
             if (combatCamera != null && combatCamera.isActiveAndEnabled) return combatCamera;
             foreach (var cam in GetComponentsInChildren<Camera>(true))
             {
@@ -252,8 +268,61 @@ namespace DucThanh
                     return combatCamera;
                 }
             }
-            if (Camera.main != null) combatCamera = Camera.main;
+            if (!isNetworkDriven && Camera.main != null) combatCamera = Camera.main;
             return combatCamera;
+        }
+
+        public void ConfigureNetworkAuthority(bool networkDriven, bool inputAuthority, bool stateAuthority)
+        {
+            isNetworkDriven = networkDriven;
+            hasLocalInputAuthority = inputAuthority;
+            hasNetworkStateAuthority = stateAuthority;
+            polledLocalMoveInput = Vector2.zero;
+            polledLocalSprintHeld = false;
+            latchedLocalJumpPressed = false;
+            if (!inputAuthority)
+            {
+                CancelPendingAttackHit();
+                combatCamera = null;
+            }
+        }
+
+        public void GetNetworkMotionState(out Vector3 horizVel, out float vertVel, out int airJumps)
+        {
+            horizVel = horizontalVelocity;
+            vertVel = verticalVelocity;
+            airJumps = airJumpsUsed;
+        }
+
+        public void SetNetworkMotionState(Vector3 horizVel, float vertVel, int airJumps)
+        {
+            horizontalVelocity = horizVel;
+            verticalVelocity = vertVel;
+            airJumpsUsed = airJumps;
+        }
+
+        public void ResetMotionState()
+        {
+            moveInput = Vector2.zero;
+            polledLocalMoveInput = Vector2.zero;
+            polledLocalSprintHeld = false;
+            latchedLocalJumpPressed = false;
+            horizontalVelocity = Vector3.zero;
+            verticalVelocity = 0f;
+            airJumpsUsed = 0;
+            isSprinting = false;
+            isConsuming = false;
+            lastGroundedTime = Time.time;
+            lastJumpPressedTime = -999f;
+            spawnGraceUntil = Time.time + 0.35f;
+            wasGroundedForLanding = true;
+            airborneTimeForLanding = 0f;
+            peakFallSpeedForLanding = 0f;
+            CancelPendingAttackHit();
+            if (animator != null)
+            {
+                animator.speed = 1f;
+            }
         }
 
         private void OnEnable()
@@ -289,83 +358,202 @@ namespace DucThanh
 
         private void Update()
         {
+            if (isNetworkDriven)
+            {
+                // Strictly isolate input gathering to the local owner (Object.HasInputAuthority).
+                // Movement is NEVER executed in Update() when network-driven; it runs in FixedUpdateNetwork().
+                if (!hasLocalInputAuthority)
+                    return;
+
+                GatherLocalNetworkFrameInput();
+                UpdateAnimation();
+                return;
+            }
+
             GatherInput();
-            HandleMovement();
+            HandleMovement(Time.deltaTime);
             UpdateAnimation();
+        }
+
+        /// <summary>
+        /// Samples local keyboard/mouse ONLY on the HasInputAuthority client, latching transient jump presses
+        /// for Fusion's OnInput callback and handling local-only combat swings.
+        /// </summary>
+        private void GatherLocalNetworkFrameInput()
+        {
+            if (!hasLocalInputAuthority)
+                return;
+
+            polledLocalMoveInput = Vector2.zero;
+            polledLocalSprintHeld = false;
+
+            if (IsDead || Time.timeScale == 0f || Cursor.lockState != CursorLockMode.Locked ||
+                (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked))
+            {
+                latchedLocalJumpPressed = false;
+                return;
+            }
+
+            ReadRawLocalControls(
+                out Vector2 rawMove,
+                out bool sprintHeld,
+                out bool jumpPressed,
+                out bool attackPressed,
+                out bool attackHeld);
+
+            polledLocalMoveInput = rawMove;
+            polledLocalSprintHeld = sprintHeld;
+            if (jumpPressed)
+                latchedLocalJumpPressed = true;
+
+            if (!isConsuming && (attackPressed || (autoAttackWhileHeld && attackHeld)))
+                TryAttack(attackHeld && !attackPressed);
+        }
+
+        /// <summary>
+        /// Builds the Fusion NetworkInput payload ONLY for the local player (HasInputAuthority).
+        /// Consumes any latched jump press so quick Space taps between network ticks are never dropped.
+        /// </summary>
+        public bool TryCollectFusionInput(FirstPersonCamera localCamera, out PlayerNetworkInputData inputData)
+        {
+            inputData = default;
+            if (!hasLocalInputAuthority)
+                return false;
+
+            bool blocked = IsDead || Time.timeScale == 0f || Cursor.lockState != CursorLockMode.Locked ||
+                           (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked);
+
+            float yaw = localCamera != null ? localCamera.CurrentYaw : transform.eulerAngles.y;
+            float pitch = localCamera != null ? localCamera.CurrentPitch : 0f;
+
+            inputData.lookYaw = yaw;
+            inputData.lookPitch = pitch;
+
+            if (blocked)
+            {
+                inputData.moveInput = Vector2.zero;
+                latchedLocalJumpPressed = false;
+                return true;
+            }
+
+            inputData.moveInput = polledLocalMoveInput;
+            inputData.buttons.Set((int)PlayerInputButton.Sprint, polledLocalSprintHeld);
+            inputData.buttons.Set((int)PlayerInputButton.Jump, latchedLocalJumpPressed);
+            latchedLocalJumpPressed = false;
+            return true;
+        }
+
+        /// <summary>
+        /// Authoritative tick movement executed strictly inside FusionPlayerNetworkBehaviour.FixedUpdateNetwork()
+        /// using ONLY this player's NetworkInput. Host and Client can never drive each other's bodies.
+        /// </summary>
+        public void SimulateNetworkTick(PlayerNetworkInputData netInput, float tickDeltaTime)
+        {
+            if (characterController == null || !characterController.enabled)
+                return;
+
+            if (IsDead)
+            {
+                moveInput = Vector2.zero;
+                isSprinting = false;
+                horizontalVelocity = Vector3.zero;
+                return;
+            }
+
+            transform.rotation = Quaternion.Euler(0f, netInput.lookYaw, 0f);
+
+            moveInput = netInput.moveInput;
+            if (moveInput.sqrMagnitude > 1f)
+                moveInput.Normalize();
+
+            bool sprintHeld = netInput.buttons.IsSet((int)PlayerInputButton.Sprint);
+            bool jumpPressed = netInput.buttons.IsSet((int)PlayerInputButton.Jump);
+
+            isSprinting =
+                sprintHeld &&
+                IsMoving &&
+                (playerStats == null || playerStats.CanSprint);
+
+            if (jumpPressed)
+                lastJumpPressedTime = Time.time;
+
+            HandleMovement(tickDeltaTime);
         }
 
         // =========================================================
         // INPUT
         // =========================================================
 
+        private static void ReadRawLocalControls(
+            out Vector2 rawMove,
+            out bool sprintHeld,
+            out bool jumpPressed,
+            out bool attackPressed,
+            out bool attackHeld)
+        {
+            float horizontal = 0f;
+            float vertical = 0f;
+            sprintHeld = false;
+            jumpPressed = false;
+            attackPressed = false;
+            attackHeld = false;
+
+#if ENABLE_INPUT_SYSTEM
+            Keyboard kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.wKey.isPressed || kb.upArrowKey.isPressed)
+                    vertical += 1f;
+                if (kb.sKey.isPressed || kb.downArrowKey.isPressed)
+                    vertical -= 1f;
+                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed)
+                    horizontal -= 1f;
+                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed)
+                    horizontal += 1f;
+
+                sprintHeld = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+                jumpPressed = kb.spaceKey.wasPressedThisFrame;
+            }
+
+            Mouse mouse = Mouse.current;
+            if (mouse != null)
+            {
+                attackPressed = mouse.leftButton.wasPressedThisFrame;
+                attackHeld = mouse.leftButton.isPressed;
+            }
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            horizontal = Input.GetAxisRaw("Horizontal");
+            vertical = Input.GetAxisRaw("Vertical");
+            sprintHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            jumpPressed = Input.GetButtonDown("Jump");
+            attackPressed = Input.GetMouseButtonDown(0);
+            attackHeld = Input.GetMouseButton(0);
+#endif
+
+            rawMove = new Vector2(horizontal, vertical);
+            if (rawMove.sqrMagnitude > 1f)
+                rawMove.Normalize();
+        }
+
         private void GatherInput()
         {
+            if (isNetworkDriven && !hasLocalInputAuthority)
+                return;
+
             moveInput = Vector2.zero;
             isSprinting = false;
             if (IsDead || Time.timeScale == 0f || Cursor.lockState != CursorLockMode.Locked ||
                 (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked))
                 return;
 
-            float horizontal = 0f;
-            float vertical = 0f;
+            ReadRawLocalControls(
+                out Vector2 rawMove,
+                out bool sprintHeld,
+                out bool jumpPressed,
+                out bool attackPressed,
+                out bool attackHeld);
 
-            bool sprintHeld = false;
-            bool jumpPressed = false;
-            bool attackPressed = false;
-            bool attackHeld = false;
-
-#if ENABLE_INPUT_SYSTEM
-
-            Keyboard kb = Keyboard.current;
-
-            if (kb != null)
-            {
-                if (kb.wKey.isPressed || kb.upArrowKey.isPressed)
-                    vertical += 1f;
-
-                if (kb.sKey.isPressed || kb.downArrowKey.isPressed)
-                    vertical -= 1f;
-
-                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed)
-                    horizontal -= 1f;
-
-                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed)
-                    horizontal += 1f;
-
-                sprintHeld =
-                    kb.leftShiftKey.isPressed ||
-                    kb.rightShiftKey.isPressed;
-
-                jumpPressed = kb.spaceKey.wasPressedThisFrame;
-            }
-
-            Mouse mouse = Mouse.current;
-
-            if (mouse != null)
-            {
-                attackPressed = mouse.leftButton.wasPressedThisFrame;
-                attackHeld = mouse.leftButton.isPressed;
-            }
-
-#elif ENABLE_LEGACY_INPUT_MANAGER
-
-            horizontal = Input.GetAxisRaw("Horizontal");
-            vertical = Input.GetAxisRaw("Vertical");
-
-            sprintHeld =
-                Input.GetKey(KeyCode.LeftShift) ||
-                Input.GetKey(KeyCode.RightShift);
-
-            jumpPressed = Input.GetButtonDown("Jump");
-            attackPressed = Input.GetMouseButtonDown(0);
-            attackHeld = Input.GetMouseButton(0);
-
-#endif
-
-            moveInput = new Vector2(horizontal, vertical);
-
-            if (moveInput.sqrMagnitude > 1f)
-                moveInput.Normalize();
+            moveInput = rawMove;
 
             isSprinting =
                 sprintHeld &&
@@ -384,12 +572,11 @@ namespace DucThanh
         // =========================================================
 
 
-        private void HandleMovement()
+        private void HandleMovement(float dt)
         {
-            if (characterController == null)
+            if (characterController == null || !characterController.enabled)
                 return;
 
-            float dt = Time.deltaTime;
             bool grounded = characterController.isGrounded;
 
             if (grounded && verticalVelocity <= 0f)
@@ -594,6 +781,9 @@ namespace DucThanh
 
         private void TryAttack(bool fromHold = false)
         {
+            if (isNetworkDriven && !hasLocalInputAuthority)
+                return;
+
             // Strict bare-hand block: left-click with empty hand does not swing, deal damage, or play any sound.
             if (IsDead || IsAttacking || isConsuming || IsBareHanded() || (requireWeapon && !hasWeapon))
                 return;
@@ -724,6 +914,9 @@ namespace DucThanh
 
         private void CheckHitAndDamageEnemies()
         {
+            if (isNetworkDriven && !hasLocalInputAuthority)
+                return;
+
             if (IsDead || isConsuming || Time.timeScale == 0f || Cursor.lockState != CursorLockMode.Locked ||
                 (UIManager.Instance != null && UIManager.Instance.IsGameplayInputBlocked))
                 return;

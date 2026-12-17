@@ -185,9 +185,16 @@ namespace Nightfall.Stats
             if (detailAccentStrip != null) detailAccentStrip.color = rColor;
         }
 
+        public void BindOwner(PlayerStatProvider localProvider)
+        {
+            provider = localProvider;
+            Bind();
+        }
+
         private void Bind()
         {
-            if (provider == null) provider = GetComponentInParent<PlayerStatProvider>() ?? FindFirstObjectByType<PlayerStatProvider>();
+            if (provider == null || !Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.IsObjectLocalAuthority(provider))
+                provider = Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.ResolveLocalPlayerComponent<PlayerStatProvider>(this);
             var runtime = provider == null ? null : provider.Powerups;
             var buffs = provider == null ? null : provider.Buffs;
             if (runtime == bound && buffs == boundBuffs) return;

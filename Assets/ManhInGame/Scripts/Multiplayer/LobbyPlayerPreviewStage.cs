@@ -47,6 +47,10 @@ namespace Nightfall.Multiplayer
         private float stageCharHeight = 2.0f;
         private bool built;
 
+        private static readonly int PlayerIdleStateHash = Animator.StringToHash("Player_Idle");
+        private static readonly int IdleStateHash = Animator.StringToHash("Idle");
+        private static readonly int LocomotionStateHash = Animator.StringToHash("Locomotion");
+
         public bool IsBuilt => built && stageRoot != null && stageCamera != null;
         public bool HasPlayerPrefab => playerPrefab != null;
         public int ActiveRenderWidth => renderWidth;
@@ -150,13 +154,12 @@ namespace Nightfall.Multiplayer
             if (s.characterGo != null && s.characterGo.activeSelf != occupied)
                 s.characterGo.SetActive(occupied);
 
-            if (becameActive && s.characterGo != null)
+            if (occupied && s.characterGo != null)
             {
                 var anim = s.characterGo.GetComponentInChildren<Animator>(true);
-                if (anim != null && anim.runtimeAnimatorController != null)
+                if (anim != null && anim.runtimeAnimatorController != null && becameActive)
                 {
-                    ApplyIdleAnimatorParameters(anim);
-                    anim.Update(0.02f);
+                    ForcePlayLobbyIdleState(anim, index);
                 }
             }
 
@@ -228,7 +231,20 @@ namespace Nightfall.Multiplayer
 
         public RenderTexture GetSlotRenderTexture(int index) => stageRenderTexture;
 
-        public bool HasSlotHeadAndEyes(int index) => false;
+        public bool HasSlotHeadAndEyes(int index)
+        {
+            if (index < 0 || index >= MaxSlots || slots[index] == null || slots[index].characterGo == null)
+                return false;
+            Transform head = FindChildRecursive(slots[index].characterGo.transform, "Head");
+            if (head == null) return false;
+            for (int i = 0; i < head.childCount; i++)
+            {
+                Transform c = head.GetChild(i);
+                if (c != null && c.name.IndexOf("Eye", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    return true;
+            }
+            return head.Find(PlayerEyesVisual.LeftEyeName) != null;
+        }
 
         public void RenderStageNow()
         {
@@ -273,6 +289,8 @@ namespace Nightfall.Multiplayer
 
                 var pathHolder = new GameObject("GameObject");
                 pathHolder.transform.SetParent(s.characterGo.transform, false);
+                Transform srcHolder = playerPrefab.transform.Find("GameObject");
+                pathHolder.transform.localScale = srcHolder != null ? srcHolder.localScale : Vector3.one;
 
                 GameObject visual = Instantiate(srcVisual.gameObject, pathHolder.transform);
                 visual.name = "NewPlayerVisual";
@@ -293,13 +311,12 @@ namespace Nightfall.Multiplayer
                 if (anim != null)
                 {
                     anim.enabled = true;
+                    anim.avatar = null; // Generic rig: Avatar MUST be None
                     anim.applyRootMotion = false;
                     anim.updateMode = AnimatorUpdateMode.UnscaledTime;
                     anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                     anim.Rebind();
-                    ApplyIdleAnimatorParameters(anim);
-                    // Advance with a small per-slot phase offset so all 4 characters breathe naturally in arms-down Idle
-                    anim.Update(0.05f + index * 0.45f);
+                    ForcePlayLobbyIdleState(anim, index);
                 }
 
                 // Ground character cleanly at y = 0 using actual main body ("Cube") SkinnedMeshRenderer bounds
@@ -534,6 +551,28 @@ namespace Nightfall.Multiplayer
             return anim;
         }
 
+        private static void ForcePlayLobbyIdleState(Animator anim, int slotIndex)
+        {
+            if (anim == null || anim.runtimeAnimatorController == null) return;
+
+            anim.avatar = null; // Generic Rig: Avatar = None
+            anim.speed = 1f;
+            for (int layer = 1; layer < anim.layerCount; layer++)
+                anim.SetLayerWeight(layer, 0f);
+
+            ApplyIdleAnimatorParameters(anim);
+
+            float phase = (slotIndex * 0.23f) % 1f;
+            if (anim.HasState(0, PlayerIdleStateHash))
+                anim.Play(PlayerIdleStateHash, 0, phase);
+            else if (anim.HasState(0, IdleStateHash))
+                anim.Play(IdleStateHash, 0, phase);
+            else if (anim.HasState(0, LocomotionStateHash))
+                anim.Play(LocomotionStateHash, 0, phase);
+
+            anim.Update(0.03f);
+        }
+
         private static void ApplyIdleAnimatorParameters(Animator anim)
         {
             if (anim == null || anim.runtimeAnimatorController == null) return;
@@ -696,6 +735,15 @@ namespace Nightfall.Multiplayer
                 stageRoot.SetActive(true);
             if (stageCamera != null)
                 stageCamera.enabled = true;
+
+            for (int i = 0; i < MaxSlots; i++)
+            {
+                if (slots[i] != null && slots[i].active && slots[i].characterGo != null && slots[i].characterGo.activeInHierarchy)
+                {
+                    var anim = slots[i].characterGo.GetComponentInChildren<Animator>(true);
+                    ForcePlayLobbyIdleState(anim, i);
+                }
+            }
         }
 
         private void OnDisable()

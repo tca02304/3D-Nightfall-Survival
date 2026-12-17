@@ -55,6 +55,8 @@ namespace DucThanh
         private PlayerController playerController;
         private PlayerStatProvider derivedStats;
         private bool isDead = false;
+        private bool isNetworkDriven = false;
+        private bool hasLocalInputAuthority = true;
         [SerializeField, Min(0f)] private float shieldRegenRate = 9f;
         [SerializeField, Min(0f)] private float shieldRegenDelay = 3f;
         private float lastCombatHit = -999f;
@@ -127,9 +129,16 @@ namespace DucThanh
             OnStatsChanged?.Invoke();
         }
 
+        public void ConfigureNetworkAuthority(bool networkDriven, bool localInputAuthority)
+        {
+            isNetworkDriven = networkDriven;
+            hasLocalInputAuthority = localInputAuthority;
+        }
+
         private void Update()
         {
             if (isDead) return;
+            if (isNetworkDriven && !hasLocalInputAuthority) return;
 
             if (!HasCore) HandleHealthRegenLogic();
             if (Time.time - lastCombatHit >= shieldRegenDelay && currentShield < maxShield)
@@ -256,7 +265,8 @@ namespace DucThanh
             if (healthLost > 0f || shieldAbsorbed > 0f)
             {
                 OnDamaged?.Invoke(healthLost, shieldAbsorbed);
-                CombatHitFeedback.TriggerPlayerHurtShake(healthLost, shieldAbsorbed);
+                if (!isNetworkDriven || hasLocalInputAuthority)
+                    CombatHitFeedback.TriggerPlayerHurtShake(healthLost, shieldAbsorbed);
             }
 
             OnStatsChanged?.Invoke();
@@ -461,6 +471,38 @@ namespace DucThanh
             currentShield = maxShield;
             lastCombatHit = -999f;
             OnStatsChanged?.Invoke();
+        }
+
+        public void ReviveFull()
+        {
+            isDead = false;
+            currentHealth = maxHealth;
+            currentShield = maxShield;
+            currentHunger = maxHunger;
+            currentStamina = maxStamina;
+            staminaCooldownTimer = 0f;
+            lastCombatHit = -999f;
+            OnStatsChanged?.Invoke();
+        }
+
+        public void ApplyRemoteNetworkState(float syncedHealth, float syncedMaxHealth, bool syncedDead)
+        {
+            if (syncedMaxHealth > 0f)
+                maxHealth = syncedMaxHealth;
+            currentHealth = Mathf.Clamp(syncedHealth, 0f, Mathf.Max(1f, maxHealth));
+
+            if (syncedDead && !isDead)
+            {
+                Die();
+            }
+            else if (!syncedDead && isDead)
+            {
+                ReviveFull();
+            }
+            else
+            {
+                OnStatsChanged?.Invoke();
+            }
         }
     }
 }

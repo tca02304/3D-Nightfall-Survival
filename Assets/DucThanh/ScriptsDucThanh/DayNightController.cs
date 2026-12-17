@@ -119,6 +119,7 @@ namespace DucThanh
         // Runtime state
         private float currentInGameTime;
         private int currentDay = 1;
+        private Nightfall.Multiplayer.FusionDayNightNetworkSync networkSync;
 
         public float CurrentHour => currentInGameTime;
         public int CurrentDay => currentDay;
@@ -127,6 +128,10 @@ namespace DucThanh
         public float RealSecondsPerInGameHour => realSecondsPerInGameHour;
         public bool IsFastForwardActive => isFastForwardActive;
         public float FastForwardMultiplier => fastForwardMultiplier;
+        public bool IsTimePaused => pauseTime;
+        public bool IsFastForwardEnabled => enableFastForward;
+        public bool AreDebugKeysEnabled => enableDebugKeys;
+        public bool IsNetworkControlled => networkSync != null && networkSync.IsNetworkActive;
 
         public static bool CheckBloodMoonDay(int day) => day > 0 && day % 5 == 0;
 
@@ -201,9 +206,102 @@ namespace DucThanh
             UpdateUI();
         }
 
+        public void AttachNetworkSync(Nightfall.Multiplayer.FusionDayNightNetworkSync sync)
+        {
+            networkSync = sync;
+        }
+
+        public void DetachNetworkSync(Nightfall.Multiplayer.FusionDayNightNetworkSync sync)
+        {
+            if (networkSync == sync)
+            {
+                networkSync = null;
+                isFastForwardActive = false;
+            }
+        }
+
+        /// <summary>
+        /// Applies authoritative [Networked] time & day from FusionDayNightNetworkSync across Host and Clients.
+        /// </summary>
+        public void ApplyNetworkedTime(float syncedHour, int syncedDay, bool syncedFastForward)
+        {
+            isFastForwardActive = syncedFastForward;
+            currentInGameTime = Mathf.Repeat(syncedHour, 24f);
+
+            int clampedDay = Mathf.Max(1, syncedDay);
+            if (clampedDay != currentDay)
+            {
+                currentDay = clampedDay;
+                OnDayChanged?.Invoke(currentDay);
+            }
+
+            bool currentDayState = IsDayTime;
+            if (currentDayState != lastDayState)
+            {
+                lastDayState = currentDayState;
+                OnDayNightStateChanged?.Invoke(currentDayState);
+            }
+
+            AutoFindUI();
+            UpdateLighting();
+            UpdateUI();
+        }
+
+        /// <summary>
+        /// Reads local key M (fast-forward hold) and key N (debug skip) for FusionDayNightNetworkSync RPC dispatch.
+        /// </summary>
+        public void ReadLocalTimeInputKeys(bool inputBlocked, out bool fastForwardHeld, out bool skipNextDayPressed)
+        {
+            fastForwardHeld = false;
+            skipNextDayPressed = false;
+            if (inputBlocked)
+                return;
+
+            if (enableFastForward)
+            {
+#if ENABLE_INPUT_SYSTEM
+                if (Keyboard.current != null)
+                {
+                    Key key = ConvertKeyCodeToInputSystemKey(fastForwardKey);
+                    if (key != Key.None)
+                    {
+                        var keyControl = Keyboard.current[key];
+                        if (keyControl != null)
+                            fastForwardHeld = keyControl.isPressed;
+                    }
+                }
+#else
+                fastForwardHeld = Input.GetKey(fastForwardKey);
+#endif
+            }
+
+            if (enableDebugKeys)
+            {
+#if ENABLE_INPUT_SYSTEM
+                if (Keyboard.current != null)
+                {
+                    Key skipKey = ConvertKeyCodeToInputSystemKey(skipToNextDayKey);
+                    if (skipKey != Key.None)
+                    {
+                        var skipCtrl = Keyboard.current[skipKey];
+                        if (skipCtrl != null)
+                            skipNextDayPressed = skipCtrl.wasPressedThisFrame;
+                    }
+                }
+#else
+                skipNextDayPressed = Input.GetKeyDown(skipToNextDayKey);
+#endif
+            }
+        }
+
         private void Update()
         {
-            AutoFindUI(); // Tự động tìm UI nếu UI được spawn ra trễ
+            AutoFindUI(); // Tự động tìm UI của Local Player
+
+            // When Photon Fusion sync is active, FusionDayNightNetworkSync authoritatively advances & renders [Networked] time.
+            if (IsNetworkControlled)
+                return;
+
             HandleFastForwardInput();
             HandleDebugInput();
 
@@ -232,19 +330,45 @@ namespace DucThanh
             UpdateUI();
         }
 
-        // --- Logic Tự động tìm UI mà không cần kéo thả ---
+        // --- Logic Tự động tìm UI ưu tiên HUDCanvas của Local Player ---
         private void AutoFindUI()
         {
+            if (clockText != null && !Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.IsObjectLocalAuthority(clockText))
+                clockText = null;
+            if (dayText != null && !Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.IsObjectLocalAuthority(dayText))
+                dayText = null;
+
+            var localBridge = Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.LocalInstance;
+            if (localBridge != null)
+            {
+                if (clockText == null)
+                {
+                    foreach (var tmp in localBridge.GetComponentsInChildren<TextMeshProUGUI>(true))
+                    {
+                        if (tmp != null && tmp.name == "Time Text") { clockText = tmp; break; }
+                    }
+                }
+                if (dayText == null)
+                {
+                    foreach (var tmp in localBridge.GetComponentsInChildren<TextMeshProUGUI>(true))
+                    {
+                        if (tmp != null && tmp.name == "Day Text") { dayText = tmp; break; }
+                    }
+                }
+            }
+
             if (clockText == null)
             {
                 GameObject obj = GameObject.Find("Time Text");
-                if (obj != null) clockText = obj.GetComponent<TextMeshProUGUI>();
+                if (obj != null && Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.IsObjectLocalAuthority(obj.transform))
+                    clockText = obj.GetComponent<TextMeshProUGUI>();
             }
 
             if (dayText == null)
             {
                 GameObject obj = GameObject.Find("Day Text");
-                if (obj != null) dayText = obj.GetComponent<TextMeshProUGUI>();
+                if (obj != null && Nightfall.Multiplayer.NetworkPlayerAuthorityBridge.IsObjectLocalAuthority(obj.transform))
+                    dayText = obj.GetComponent<TextMeshProUGUI>();
             }
         }
 

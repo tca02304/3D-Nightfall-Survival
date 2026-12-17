@@ -26,6 +26,24 @@ namespace Nightfall.Stats
         private float nextSaveTime;
         private string SavePath => Path.Combine(Application.persistentDataPath, $"nightfall_player_{playerId}_progress_v1.json");
 
+        private bool IsMultiplayerOrRemoteProxy(out bool isRemoteProxy)
+        {
+            var bridge = GetComponent<Nightfall.Multiplayer.NetworkPlayerAuthorityBridge>();
+            isRemoteProxy = bridge != null && !bridge.IsLocalAuthority;
+            if (isRemoteProxy)
+                return true;
+
+            if (bridge != null && bridge.IsNetworkSpawned)
+                return true;
+
+            if (Nightfall.Multiplayer.NightfallMultiplayerManager.Instance != null &&
+                Nightfall.Multiplayer.NightfallMultiplayerManager.Instance.IsMultiplayerActive)
+                return true;
+
+            var runner = FindFirstObjectByType<Fusion.NetworkRunner>();
+            return runner != null && runner.IsRunning;
+        }
+
         // Resolve the authoritative player-data components without creating extra state.
         private void Awake()
         {
@@ -34,10 +52,24 @@ namespace Nightfall.Stats
             if (equipment == null) equipment = GetComponent<PlayerEquipment>();
         }
 
-        // Restore the Player's progress after all Awake methods have initialized their runtimes.
+        // Restore the Player's progress after all Awake/Spawned methods have initialized their runtimes.
         private IEnumerator Start()
         {
             yield return null;
+            if (IsMultiplayerOrRemoteProxy(out bool isRemote))
+            {
+                dirty = false;
+                initialized = false;
+                if (!isRemote)
+                {
+                    // Multiplayer RAM-only isolation: start clean in RAM without reading or overwriting Single-player JSON save.
+                    if (wallet != null) wallet.TryRestore(0);
+                    if (stats != null) stats.TryRestore(new PlayerStatSnapshot());
+                    if (equipment != null) equipment.TryRestore(new EquipmentSnapshot());
+                }
+                yield break;
+            }
+
             if (wallet == null || stats == null || stats.Powerups == null)
             { Debug.LogError("[PlayerProgress] Missing wallet or powerup catalog.", this); yield break; }
             Load();
@@ -68,6 +100,7 @@ namespace Nightfall.Stats
         // Load and validate a matching player snapshot without modifying current state on parse errors.
         public bool Load()
         {
+            if (IsMultiplayerOrRemoteProxy(out _)) return false;
             if (wallet == null || stats == null || !File.Exists(SavePath)) return false;
             try
             {
@@ -84,6 +117,7 @@ namespace Nightfall.Stats
         // Store the current wallet and powerup/buff state; inventory keeps its own existing persistence.
         public bool Save()
         {
+            if (IsMultiplayerOrRemoteProxy(out _)) return false;
             if (!initialized || wallet == null || stats == null) return false;
             string temp = SavePath + ".tmp";
             saving = true;
